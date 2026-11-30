@@ -482,7 +482,11 @@ function postFormData(input: import('../types').PostInput): FormData {
 }
 
 export const postService = {
-  saved: (page = 0) => apiClient.get<PostPage>(`/posts/saved?page=${page}&size=20`),
+  saved: (page = 0, query = '') => {
+    const params = new URLSearchParams({ page: String(page), size: '20' });
+    if (query.trim()) params.set('q', query.trim());
+    return apiClient.get<PostPage>(`/posts/saved?${params}`);
+  },
   save: (id: string, saved: boolean) => saved
     ? apiClient.put<Post>(`/posts/${id}/save`)
     : apiClient.delete<Post>(`/posts/${id}/save`),
@@ -540,10 +544,10 @@ export const commentService = {
 };
 
 export const reportService = {
-  listMine: (type: MyReport['targetType'], status: MyReport['status'] | '', page: number) => {
-    const params = new URLSearchParams({ type, page: String(page), size: '10' });
+  listMine: (type: MyReport['targetType'], status: MyReport['status'] | '', page: number, size = 10) => {
+    const params = new URLSearchParams({ type, page: String(page), size: String(size) });
     if (status) params.set('status', status);
-    return apiClient.get<{ content: MyReport[]; last: boolean; totalPages: number }>(`/reports/me?${params}`);
+    return apiClient.get<{ content: MyReport[]; last: boolean; totalPages: number; totalElements: number }>(`/reports/me?${params}`);
   },
   create: async (data: CreateReportRequest): Promise<Report> => {
     requireFeature(REPORT_CREATION_AVAILABLE, 'Báo cáo');
@@ -663,6 +667,7 @@ function mapNotification(item: NotificationResponse): NotificationItem {
   let targetUrl = item.postId ? `/post/${item.postId}${item.commentId ? `#comment-${item.commentId}` : ''}` : '/notifications';
   const communityLabel = item.communityName ? `c/${item.communityName}` : 'cộng đồng';
   const messages = {
+    COMMUNITY_LOCKED: `Cộng đồng ${communityLabel} của bạn đã bị khóa bởi quản trị viên.`,
     COMMUNITY_JOIN_CONFIRMED: `Bạn đã tham gia ${communityLabel}.`,
     COMMUNITY_MEMBER_JOINED: `đã tham gia ${communityLabel}.`,
     COMMUNITY_JOIN_REQUEST_SENT: `Bạn đã gửi yêu cầu tham gia ${communityLabel}. Yêu cầu đang chờ duyệt.`,
@@ -695,13 +700,13 @@ function mapNotification(item: NotificationResponse): NotificationItem {
     targetUrl = query.size ? `/reports/mine?${query}` : '/reports/mine';
   }
   const isMembershipNotification = item.type.startsWith('COMMUNITY_JOIN_') || item.type === 'COMMUNITY_MEMBER_JOINED';
-  if (isMembershipNotification && item.communityName) {
+  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED') && item.communityName) {
     const communityPath = `/c/${encodeURIComponent(item.communityName)}`;
     targetUrl = item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED'
       ? `${communityPath}/moderation?tab=join-requests`
       : communityPath;
   }
-  const showActor = !item.type.startsWith('REPORT_') && (!isMembershipNotification
+  const showActor = item.type !== 'COMMUNITY_LOCKED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
     || item.type === 'COMMUNITY_MEMBER_JOINED' || item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED');
   return {
     id: String(item.id), type: item.type,
@@ -711,12 +716,14 @@ function mapNotification(item: NotificationResponse): NotificationItem {
 }
 
 export const notificationService = {
-  getNotifications: async (page = 0, unreadOnly = false) => {
+  getNotifications: async (page = 0, unreadOnly = false, exclude: NotificationItem['type'][] = []) => {
+    const params = new URLSearchParams({ page: String(page), size: '20', unreadOnly: String(unreadOnly) });
+    exclude.forEach(type => params.append('exclude', type));
     const response = await apiClient.get<{ content: NotificationResponse[]; last: boolean; totalElements: number }>(
-      `/notifications?page=${page}&size=20&unreadOnly=${unreadOnly}`);
+      `/notifications?${params}`);
     return { ...response, content: response.content.map(mapNotification) };
   },
-  getUnreadNotificationCount: () => apiClient.get<{ unreadCount: number; totalCount: number; latestId: number | null; lastReadAt: string | null }>('/notifications/unread-count'),
+  getUnreadNotificationCount: (exclude: NotificationItem['type'][] = []) => apiClient.get<{ unreadCount: number; totalCount: number; latestId: number | null; lastReadAt: string | null }>(`/notifications/unread-count${exclude.length ? '?' + new URLSearchParams(exclude.map(type => ['exclude', type])) : ''}`),
   markNotificationAsRead: (id: string) => apiClient.put<void>(`/notifications/${encodeURIComponent(id)}/read`),
   markAllNotificationsAsRead: () => apiClient.put<void>('/notifications/read-all'),
   deleteReadNotifications: () => apiClient.delete<void>('/notifications/read'),

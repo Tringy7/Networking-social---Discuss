@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, Route } from 'react-router-dom';
-import AdminLayout from '../layouts/AdminLayout.jsx';
+const AdminLayout = React.lazy(() => import('../layouts/AdminLayout.jsx'));
 // Admin Pages
 const AdminDashboardPage = React.lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
 const UserManagementPage = React.lazy(() => import('../pages/admin/UserManagementPage.jsx'));
@@ -17,7 +17,7 @@ const routeLoading = <div className="route-loading" role="status">Đang mở tra
 export const adminRoutes = <>
   <Route path="/admin/login" element={<Navigate to="/login" replace />} />
       {/* 3. ADMIN PORTAL (ADMIN SIDEBAR & RESTRICTED ACCESS) */}
-      <Route path="/admin" element={<AdminLayout />}>
+      <Route path="/admin" element={<React.Suspense fallback={routeLoading}><AdminLayout /></React.Suspense>}>
         <Route index element={<React.Suspense fallback={routeLoading}><AdminDashboardPage /></React.Suspense>} />
         <Route path="users" element={<React.Suspense fallback={routeLoading}><UserManagementPage /></React.Suspense>} />
         <Route path="users/:userId" element={<React.Suspense fallback={routeLoading}><UserDetailPage /></React.Suspense>} />

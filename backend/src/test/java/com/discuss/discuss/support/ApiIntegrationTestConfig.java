@@ -4,7 +4,6 @@ import com.discuss.discuss.config.*;
 import com.discuss.discuss.controller.chat.ChatConversationController;
 import com.discuss.discuss.controller.chat.ChatMessageController;
 import com.discuss.discuss.controller.chat.ChatPrivacyController;
-import com.discuss.discuss.controller.chat.ChatRealtimeController;
 import com.discuss.discuss.controller.chat.ChatRequestController;
 import com.discuss.discuss.service.chat.ChatAttachmentService;
 import com.discuss.discuss.service.media.AttachmentMediaService;
@@ -99,7 +98,7 @@ import java.util.Map;
 @EnableJpaRepositories(basePackageClasses = UserRepository.class)
 @Import({SecurityConfiguration.class, CustomAuthenticationEntryPoint.class, CustomAccessDeniedHandler.class,
         ChatConversationController.class, ChatRequestController.class, ChatMessageController.class,
-        ChatPrivacyController.class, ChatRealtimeController.class,
+        ChatPrivacyController.class, ChatWebSocketConfiguration.class,
         ChatServiceConfiguration.class, ChatAttachmentService.class, AttachmentMediaService.class, ChatConversationService.class, ChatMessageService.class, ChatPrivacyService.class, ChatReactionService.class, ChatReportEvidenceService.class, ChatRequestService.class,
         ChatUpdates.class, SessionTokenValidator.class, JwtService.class, GlobalExceptionHandler.class,
         UserController.class, CommunityMemberController.class, CommunityController.class, PostController.class,

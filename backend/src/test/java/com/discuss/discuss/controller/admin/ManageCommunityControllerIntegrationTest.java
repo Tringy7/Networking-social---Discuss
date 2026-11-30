@@ -23,11 +23,15 @@ class ManageCommunityControllerIntegrationTest extends AbstractApiIntegrationTes
     @Test
     void adminCanLockAndUnlockCommunity() throws Exception {
         User admin = user(UserRole.ADMIN);
-        Community community = community(user(UserRole.USER), CommunityVisibility.PUBLIC);
+        User owner = user(UserRole.USER);
+        Community community = community(owner, CommunityVisibility.PUBLIC);
         String path = "/admin/communities/" + community.getId();
 
         mvc.perform(patch(path + "/lock").with(as(admin))).andExpect(status().isOk());
         assertThat(communities.findById(community.getId()).orElseThrow().getStatus()).isEqualTo(CommunityStatus.BANED);
+        mvc.perform(get("/communities/{name}", community.getName()).with(as(owner)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNITY_LOCKED"));
         mvc.perform(patch(path + "/unlock").with(as(admin))).andExpect(status().isOk());
         assertThat(communities.findById(community.getId()).orElseThrow().getStatus()).isEqualTo(CommunityStatus.ACTIVE);
     }

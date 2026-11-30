@@ -64,9 +64,16 @@ class PostControllerIntegrationTest extends AbstractApiIntegrationTest {
         mvc.perform(put("/posts/{id}/save", firstPublished.getId()).with(as(author))).andExpect(status().isOk());
 
         mvc.perform(get("/posts/saved").param("size", "1").with(as(author)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(firstPublished.getId().toString()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(firstPublished.getId().toString()))
+                .andExpect(jsonPath("$.content[0].savedAt").isNotEmpty());
         mvc.perform(get("/posts/saved").param("page", "1").param("size", "1").with(as(author)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(lastPublished.getId().toString()));
+        publishedPost(author, community, "Last published but never saved");
+        mvc.perform(get("/posts/saved").param("q", "Last published").with(as(author)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(lastPublished.getId().toString()));
     }
 
     @Test

@@ -11,6 +11,7 @@ import EditorialTabs from '../../components/ui/EditorialTabs';
 import PostCard from '../../components/post/PostCardView';
 import Avatar from '../../components/ui/Avatar';
 import Badge from '../../components/ui/Badge';
+import { ApiError } from '../../services/apiClient';
 import EntityBanner from '../../components/ui/EntityBanner';
 import EntityImageActions from '../../components/ui/EntityImageActions';
 import CommunityMediaEditor from '../../components/community/CommunityMediaEditor';
@@ -53,6 +54,7 @@ export const CommunityDetailPage: React.FC = () => {
   const [pinPending, setPinPending] = useState(false);
   const [tab, setTab] = useState<'latest' | 'popular'>('latest');
   const [isCommunityLoading, setIsCommunityLoading] = useState(true);
+  const [lockedCommunity, setLockedCommunity] = useState<string>();
   const [communityLoadFailed, setCommunityLoadFailed] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [mediaKind, setMediaKind] = useState<ProfileImageKind | null>(null);
@@ -62,9 +64,14 @@ export const CommunityDetailPage: React.FC = () => {
     let active = true;
     setIsCommunityLoading(true);
     setCommunityLoadFailed(false);
+    setLockedCommunity(undefined);
     hydrateCommunity(communityName)
       .catch((error: unknown) => {
         if (!active) return;
+        if (error instanceof ApiError && error.code === 'COMMUNITY_LOCKED') {
+          setLockedCommunity(communityName);
+          return;
+        }
         setCommunityLoadFailed(true);
         addToast(error instanceof Error ? error.message : 'Không thể tải cộng đồng.', 'error');
       })
@@ -78,7 +85,7 @@ export const CommunityDetailPage: React.FC = () => {
   const isOwner = Boolean(community && !isCommunityLoading && isCommunityOwner(community, user, isAuthenticated));
   const isJoined = Boolean(community && isAuthenticated && (isOwner || community.currentUserRole !== 'NONE'));
   const privateContentLocked = community?.visibility === 'PRIVATE' && (!isJoined || isCommunityLoading || communityLoadFailed);
-  const canLoadPosts = Boolean(community && !isCommunityLoading && !privateContentLocked && !communityLoadFailed);
+  const canLoadPosts = Boolean(lockedCommunity !== communityName && community && !isCommunityLoading && !privateContentLocked && !communityLoadFailed);
 
   React.useEffect(() => {
     if (!communityName || !isAuthenticated || !canLoadPosts) return;
@@ -92,10 +99,18 @@ export const CommunityDetailPage: React.FC = () => {
 
   // Auto-open composer if ?action=create is in URL
   React.useEffect(() => {
-    if (searchParams.get('action') === 'create' && community && isJoined) {
+    if (searchParams.get('action') === 'create' && community && isJoined && lockedCommunity !== communityName) {
       navigate(createPostPath, { replace: true });
     }
-  }, [searchParams, community, isJoined, createPostPath, navigate]);
+  }, [searchParams, community, isJoined, createPostPath, navigate, lockedCommunity, communityName]);
+
+  if (lockedCommunity === communityName && lockedCommunity) {
+    return <section className="editorial-empty" aria-live="polite">
+      <h1>Cộng đồng đã bị khóa</h1>
+      <p>Quản trị viên đã khóa c/{communityName}. Nội dung của cộng đồng hiện không khả dụng.</p>
+      <Link to="/explore" className="underline">Khám phá cộng đồng</Link>
+    </section>;
+  }
 
   if (!community) {
     return (

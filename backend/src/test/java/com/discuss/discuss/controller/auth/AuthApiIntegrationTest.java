@@ -344,6 +344,7 @@ class AuthApiIntegrationTest {
 
         User user = users.findByEmail("google@example.com").orElseThrow();
         assertThat(user.getProvider()).isEqualTo(Provider.GOOGLE);
+        assertThat(user.getUsername()).isEqualTo("google");
         assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
         assertThat(user.getPassword()).isNull();
     }

@@ -29,6 +29,10 @@ public interface CommunityRepository extends
     @Query("SELECT c FROM Community c WHERE c.name = :name")
     Optional<Community> findByNameForUpdate(@Param("name") String name);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Community c WHERE c.id = :id")
+    Optional<Community> findByIdForUpdate(@Param("id") Long id);
+
     Page<Community> findByOwner(User owner, Pageable pageable);
 
     Page<Community> findAllByStatus(

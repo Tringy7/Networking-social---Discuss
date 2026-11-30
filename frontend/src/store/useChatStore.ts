@@ -8,6 +8,7 @@ export const useChatStore = create<{
   launch: number;
   connection: 'connecting' | 'connected' | 'disconnected';
   openWindow: (peer?: string) => void;
+  toggleWindow: () => void;
   minimizeWindow: () => void;
   closeWindow: () => void;
   selectTarget: (target: Record<string, string>) => void;
@@ -25,12 +26,13 @@ export const useChatStore = create<{
     launch: 0,
     connection: 'connecting',
     openWindow: peer => set(state => ({ window: 'open', target: peer ? { to: peer } : state.target, launch: state.launch + (peer ? 1 : 0) })),
+    toggleWindow: () => set(state => ({ window: state.window === 'open' ? 'minimized' : 'open' })),
     minimizeWindow: () => set({ window: 'minimized' }),
     closeWindow: () => set(state => ({ window: 'closed', target: {}, launch: state.launch + 1 })),
     selectTarget: target => set({ target }),
     update: { sequence: 0, id: 0, latestOnly: false },
     connect: () => {
-      let stream: EventSource;
+      let stream: WebSocket;
       let timer: number | undefined;
       let delay = 1000;
       let syncTimer: number | undefined;
@@ -92,22 +94,30 @@ export const useChatStore = create<{
       };
       const open = () => {
         stream = chatService.subscribeToChatEvents();
-        stream.addEventListener('ready', () => {
-          delay = 1000;
-          set({ connection: 'connected' });
-          sync(0);
-        });
-        stream.addEventListener('chat', event => sync(Number((event as MessageEvent<string>).data)));
-        stream.addEventListener('chat-message', event => sync(Number((event as MessageEvent<string>).data), 'message'));
-        stream.addEventListener('chat-read', event => sync(Number((event as MessageEvent<string>).data), 'read'));
-        stream.onerror = () => {
-          stream.close();
+        stream.onmessage = ({ data }) => {
+          if (!active || typeof data !== 'string') return;
+          let event;
+          try { event = JSON.parse(data); } catch { return; }
+          if (!event) return;
+          if (event.type === 'ready') {
+            delay = 1000;
+            set({ connection: 'connected' });
+            sync(0);
+            return;
+          }
+          const id = event.conversationId;
+          if (!Number.isSafeInteger(id) || id < 0) return;
+          if (event.type === 'chat') sync(id);
+          if (event.type === 'chat-message') sync(id, 'message');
+          if (event.type === 'chat-read') sync(id, 'read');
+        };
+        stream.onclose = () => {
           if (!active || timer !== undefined) return;
           set({ connection: 'disconnected' });
           timer = window.setTimeout(async () => {
             delay = Math.min(delay * 2, 30_000);
             try {
-              // EventSource hides HTTP status. The authenticated request refreshes expired cookies via apiClient.
+              // The authenticated REST request can refresh expired cookies before reconnecting.
               await refresh();
             } catch {
               // The stream will retry after backoff if connectivity is still unavailable.

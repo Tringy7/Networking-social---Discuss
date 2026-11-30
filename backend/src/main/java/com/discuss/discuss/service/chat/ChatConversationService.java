@@ -91,7 +91,9 @@ public class ChatConversationService {
             preview = new ChatThreadResponseDTO.Preview(latest.getSenderId().equals(actor), text,
                     latest.getRecalledAt() != null, latest.getCreatedAt());
         }
-        return mapper.toThread(membership, request, users.getById(peer).getUsername(),
+        var peerUser = users.getById(peer);
+        var profile = peerUser.getProfile();
+        return mapper.toThread(membership, request, peerUser.getUsername(), profile == null ? null : profile.getDisplayName(),
                 incoming, blocked, blocks.findByBlockerIdAndBlockedId(actor, peer).isPresent(),
                 !blocked && request.getConversationStatus() == ChatRequest.Status.ACCEPTED && updates.online(peer),
                 messages.countUnread(membership.getConversationId(), actor, ChatAccess.getLastReadMessageId(membership)),

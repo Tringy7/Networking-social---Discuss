@@ -8,6 +8,11 @@ import com.discuss.discuss.repository.AuthSessionRepository;
 import com.discuss.discuss.service.auth.JwtService;
 import com.discuss.discuss.service.chat.ChatUpdates;
 import jakarta.servlet.http.Cookie;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -34,6 +39,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -43,6 +52,8 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
     @Autowired private AuthSessionRepository sessions;
     @Autowired private UserRepository users;
     @Autowired private JwtService tokens;
+    @Autowired private ChatUpdates updates;
+    @Autowired @Qualifier("jwtDecoder") private JwtDecoder decoder;
     @Autowired private ApplicationEventPublisher events;
     @Autowired private PlatformTransactionManager transactions;
     @Autowired
@@ -225,36 +236,39 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
     }
 
     @Test
-    void eventStreamRequiresAuthenticationAndSignalsReadiness() throws Exception {
-        mvc.perform(get("/chat/events")).andExpect(status().isUnauthorized());
-        var user = user(UserRole.USER);
-        mvc.perform(get("/chat/events").with(as(user))).andExpect(status().isOk()).andExpect(request().asyncStarted())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("event:ready")));
+    void webSocketRequiresAuthentication() throws Exception {
+        mvc.perform(get("/chat/events").header("Upgrade", "websocket"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void deliversCommittedChangesAndReconnectsWithTheAccessCookie() throws Exception {
+    void webSocketDeliversCommittedChangesAndCleansUpOnClose() throws Exception {
         var sender = user(UserRole.USER);
         var recipient = user(UserRole.USER);
         var cookie = accessCookie(recipient);
-        var stream = mvc.perform(get("/chat/events").cookie(cookie))
-                .andExpect(request().asyncStarted()).andReturn();
+        var socket = mock(WebSocketSession.class);
+        var token = decoder.decode(cookie.getValue());
+        when(socket.getId()).thenReturn("recipient");
+        when(socket.isOpen()).thenReturn(true);
+        when(socket.getAttributes()).thenReturn(Map.of(ChatUpdates.IDENTITY,
+                new ChatUpdates.Identity(recipient.getId(), token)));
+
+        updates.afterConnectionEstablished(socket);
         try {
+            verify(socket).sendMessage(eq(new TextMessage("{\"type\":\"ready\",\"conversationId\":0}")));
             new TransactionTemplate(transactions).executeWithoutResult(status -> {
                 events.publishEvent(new ChatUpdates.Changed(Set.of(recipient.getId()), 91));
                 status.setRollbackOnly();
             });
-            assertThat(stream.getResponse().getContentAsString()).doesNotContain("event:chat");
             long id = open(sender, recipient, CLIENT_IDS.incrementAndGet());
-            assertThat(stream.getResponse().getContentAsString()).contains("event:chat-message", "data:" + id);
-            stream.getRequest().getAsyncContext().complete();
-            var reconnect = mvc.perform(get("/chat/events").cookie(cookie))
-                    .andExpect(content().string(org.hamcrest.Matchers.containsString("event:ready"))).andReturn();
-            reconnect.getRequest().getAsyncContext().complete();
+            verify(socket, timeout(3000)).sendMessage(eq(new TextMessage(
+                    "{\"type\":\"chat-message\",\"conversationId\":" + id + "}")));
+            verify(socket, never()).sendMessage(eq(new TextMessage("{\"type\":\"chat\",\"conversationId\":91}")));
             mvc.perform(get("/chat").cookie(cookie)).andExpect(jsonPath("$[0].id").value(id));
         } finally {
-            if (stream.getRequest().isAsyncStarted()) stream.getRequest().getAsyncContext().complete();
+            updates.afterConnectionClosed(socket, CloseStatus.NORMAL);
         }
+        assertThat(updates.online(recipient.getId())).isFalse();
     }
 
     private Cookie accessCookie(User user) {

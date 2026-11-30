@@ -1,17 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useChatStore } from '../../store/useChatStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { usePostStore } from '../../store/usePostStore';
 import { useToastStore } from '../../store/useToastStore';
 import { userService } from '../../services';
 import { User } from '../../types';
+import ContextPanel from '../../components/layout/ContextPanel';
 import PostCard from '../../components/post/PostCardView';
 import Avatar from '../../components/ui/Avatar';
 import EntityBanner from '../../components/ui/EntityBanner';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import EntityImageActions from '../../components/ui/EntityImageActions';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../components/ui/tabs';
+import SavedPostsPage from '../saved/SavedPostsPage';
+import MyReportsPage from '../reports/MyReportsPage';
+import './profileLibrary.css';
 import ImageCropEditor from '../../components/profile/ImageCropEditor';
 import {
   Calendar,
@@ -25,6 +30,8 @@ import {
   BadgeCheck,
   Mail,
   UserRound,
+  Bookmark,
+  Flag,
 } from 'lucide-react';
 
 const genderLabels: Record<string, string> = {
@@ -41,6 +48,7 @@ const reputationRankLabels = {
 };
 
 export const UserProfilePage: React.FC = () => {
+  const [params, setParams] = useSearchParams();
   const { username } = useParams<{ username: string }>();
   const { user: currentUser, authStatus, uploadAvatar, uploadBanner } = useAuthStore();
   const { posts, loadUserPosts } = usePostStore();
@@ -53,20 +61,24 @@ export const UserProfilePage: React.FC = () => {
   const [profileUser, setProfileUser] = useState<User | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
 
+  const [postTotal, setPostTotal] = useState<number>();
   const [postPage, setPostPage] = useState(0);
   const [hasMorePosts, setHasMorePosts] = useState(false);
   const [postsLoading, setPostsLoading] = useState(false);
   useEffect(() => {
     if (!username || !currentUser) return;
     let active = true;
-    setPostPage(0); setPostsLoading(true);
-    loadUserPosts(username).then((more) => { if (active) setHasMorePosts(more); })
+    setPostPage(0); setPostsLoading(true); setPostTotal(undefined);
+    loadUserPosts(username).then(result => { if (active) { setHasMorePosts(!result.last); setPostTotal(result.totalElements); } })
       .catch((error: unknown) => { if (active) addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'); })
       .finally(() => { if (active) setPostsLoading(false); });
     return () => { active = false; };
   }, [username, currentUser?.username, loadUserPosts, addToast]);
 
-  const isMe = currentUser?.username === username;
+  const isMe = Boolean(currentUser && currentUser.username === username);
+  const requestedTab = params.get('tab');
+  const profileTab = requestedTab === 'about' || (isMe && (requestedTab === 'saved' || requestedTab === 'reports'))
+    ? requestedTab : 'posts';
 
   useEffect(() => {
     // Wait for session restoration so a link to our own profile does not first
@@ -146,12 +158,12 @@ export const UserProfilePage: React.FC = () => {
   ];
 
   const handleShareProfile = () => {
-    navigator.clipboard?.writeText(window.location.href);
+    navigator.clipboard?.writeText(`${window.location.origin}/u/${encodeURIComponent(profileUser.username)}`);
     addToast('Đã sao chép liên kết trang cá nhân!', 'success');
   };
 
   return (
-    <div className="profile-page w-full pb-8 text-left">
+    <div className="profile-page text-left">
       <section className="profile-editorial" aria-label="Hồ sơ người dùng">
         <header className="profile-masthead">
         <EntityBanner src={profileUser.bannerUrl} alt={`${profileUser.displayName} - ảnh bìa`} variant="user" className="profile-cover">
@@ -187,10 +199,8 @@ export const UserProfilePage: React.FC = () => {
             </div>
             <div className="profile-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
               {isMe ? (
-                <Link to="/settings/profile">
-                  <Button variant="secondary" size="sm" className="px-2.5 sm:px-3" leftIcon={<Edit3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}>
-                    Chỉnh sửa
-                  </Button>
+                <Link to="/settings/profile" className="profile-edit-link">
+                  <Edit3 size={14} aria-hidden="true" /> Chỉnh sửa
                 </Link>
               ) : (
                 <>
@@ -199,10 +209,8 @@ export const UserProfilePage: React.FC = () => {
                       Nhắn tin
                     </Button>
                   ) : (
-                  <Link to={`/messages?to=${encodeURIComponent(username ?? '')}`}>
-                    <Button variant="primary" size="sm" leftIcon={<MessageSquare className="w-4 h-4" />}>
-                      Nhắn tin
-                    </Button>
+                  <Link to={`/messages?to=${encodeURIComponent(username ?? '')}`} className="profile-edit-link">
+                    <MessageSquare size={14} aria-hidden="true" /> Nhắn tin
                   </Link>
                   )}
                 </>
@@ -222,9 +230,19 @@ export const UserProfilePage: React.FC = () => {
         </div>
         </header>
 
-      <div className="profile-columns">
-        <section className="profile-activity min-w-0" aria-labelledby="profile-posts-heading">
-          <h2 id="profile-posts-heading" className="mb-3 font-semibold">Bài viết</h2>
+      <Tabs value={profileTab} className="profile-tabs" onValueChange={value => {
+        const next = new URLSearchParams(params);
+        if (value === 'posts') next.delete('tab'); else next.set('tab', String(value));
+        setParams(next);
+      }}>
+        <TabsList className="profile-tab-list" aria-label="Nội dung hồ sơ">
+          <TabsTrigger value="posts"><FileText size={16} /> Bài viết</TabsTrigger>
+          <TabsTrigger value="about"><UserRound size={16} /> Giới thiệu</TabsTrigger>
+          {isMe && <TabsTrigger value="saved"><Bookmark size={16} /> Đã lưu</TabsTrigger>}
+          {isMe && <TabsTrigger value="reports"><Flag size={16} /> Báo cáo của tôi</TabsTrigger>}
+        </TabsList>
+        <TabsContent value="posts"><div className="workspace-columns">
+        <section className="profile-activity min-w-0" aria-label="Bài viết">
           <div className="discussion-list discussion-cards">
             {userPosts.length > 0 ? (
               userPosts.map((p) => <PostCard key={p.id} post={p} />)
@@ -242,12 +260,21 @@ export const UserProfilePage: React.FC = () => {
 
           {hasMorePosts && <Button disabled={postsLoading} variant="secondary" onClick={async () => {
             setPostsLoading(true);
-            try { setHasMorePosts(await loadUserPosts(profileUser.username, postPage + 1)); setPostPage(postPage + 1); }
+            try { const result = await loadUserPosts(profileUser.username, postPage + 1); setHasMorePosts(!result.last); setPostTotal(result.totalElements); setPostPage(postPage + 1); }
             catch (error) { addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'); }
             finally { setPostsLoading(false); }
           }}>Xem thêm bài viết</Button>}
         </section>
-
+        <ContextPanel title="Tổng quan hồ sơ" subtitle={`@${profileUser.username}`} items={[
+          { label: 'Bài viết', value: postTotal },
+          { label: 'Điểm uy tín', value: reputation?.score },
+          { label: 'Tham gia từ', value: joinedLabel },
+        ]}>
+          {profileUser.bio.trim() && <p className="workspace-context-bio">{profileUser.bio}</p>}
+          {isMe && <Link to="/settings/profile">Chỉnh sửa hồ sơ</Link>}
+        </ContextPanel>
+        </div></TabsContent>
+        <TabsContent value="about">
         <aside className="profile-about" aria-label="Giới thiệu người dùng">
           <section className="profile-about-content">
             <h2 className="font-semibold text-[var(--text-primary)]">Giới thiệu</h2>
@@ -280,10 +307,13 @@ export const UserProfilePage: React.FC = () => {
             </dl>
           </section>
         </aside>
-      </div>
+        </TabsContent>
+        {isMe && <TabsContent value="saved"><SavedPostsPage embedded /></TabsContent>}
+        {isMe && <TabsContent value="reports"><MyReportsPage embedded /></TabsContent>}
+      </Tabs>
       </section>
 
-      <footer className="site-footer flex flex-col gap-2 pt-5 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+      <footer className="site-footer flex flex-col gap-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
         <span>© 2026 DISCUSS Community Network</span>
         <nav aria-label="Liên kết chân trang" className="flex flex-wrap gap-x-4 gap-y-1">
           <Link to="/explore" className="transition-colors hover:text-[var(--text-primary)]">Cộng đồng</Link>

@@ -80,14 +80,21 @@ export const PrivacySettingsPage: React.FC = () => {
       </div>
 
       <div className="space-y-4">
-        <label className="flex items-center justify-between gap-4 setting-group">
+        <div className="flex items-center justify-between gap-4 setting-group">
           <span className="space-y-0.5">
-            <span className="block text-sm font-semibold">Cho phép người khác bắt đầu trò chuyện</span>
-            <span className="block text-xs text-[var(--text-secondary)]">Cho phép người chưa trò chuyện với bạn gửi lời nhắn đầu tiên.</span>
+            <span id="chat-privacy-label" className="block text-sm font-semibold">Cho phép người khác bắt đầu trò chuyện</span>
+            <span id="chat-privacy-description" className="block text-xs text-[var(--text-secondary)]">Cho phép người chưa trò chuyện với bạn gửi lời nhắn đầu tiên.</span>
           </span>
-          <input type="checkbox" disabled={chatPrivacy === undefined || savingChatPrivacy}
-            checked={chatPrivacy ?? false} onChange={() => void toggleChatPrivacy()} />
-        </label>
+          <button type="button" role="switch" aria-checked={chatPrivacy ?? false}
+            aria-labelledby="chat-privacy-label" aria-describedby="chat-privacy-description"
+            disabled={chatPrivacy === undefined || savingChatPrivacy} aria-busy={savingChatPrivacy}
+            onClick={() => void toggleChatPrivacy()}
+            className={`flex h-6 w-12 shrink-0 items-center rounded-full p-1 transition-colors disabled:opacity-50 ${
+              chatPrivacy ? 'bg-[var(--color-orange)]' : 'bg-[var(--bg-elevated)]'
+            }`}>
+            <span aria-hidden="true" className={`size-4 rounded-full bg-white transition-transform ${chatPrivacy ? 'translate-x-6' : ''}`} />
+          </button>
+        </div>
         {/* Toggle 1: DOB */}
         <div className="flex items-center justify-between gap-4 setting-group">
           <div className="space-y-0.5 max-w-md">

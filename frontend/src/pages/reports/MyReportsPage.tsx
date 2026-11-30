@@ -1,6 +1,9 @@
 import { useCallback } from 'react';
+import { Flag, SlidersHorizontal } from 'lucide-react';
+import '../profile/profileLibrary.css';
 import { useSearchParams } from 'react-router-dom';
 import Button from '../../components/ui/Button';
+import ContextPanel from '../../components/layout/ContextPanel';
 import PageHeader from '../../components/ui/PageHeader';
 import useAdminResource from '../../hooks/useAdminResource';
 import { reportService } from '../../services';
@@ -24,7 +27,7 @@ const reasons: Record<ReportReason, string> = {
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 const selectStyle = 'min-h-10 rounded-[var(--radius-control)] border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm';
 
-function MyReportsList() {
+function MyReportsList({ embedded }: { embedded: boolean }) {
   const [params, setParams] = useSearchParams();
   const typeValue = params.get('type') || '';
   const statusValue = params.get('status') || '';
@@ -34,6 +37,13 @@ function MyReportsList() {
   const page = Number.isInteger(requestedPage) && requestedPage >= 0 && requestedPage <= 214748364 ? requestedPage : 0;
   const { data, loading, error, reload } = useAdminResource(
     useCallback(() => reportService.listMine(type, status, page), [type, status, page]),
+  );
+
+  const { data: summary, loading: summaryLoading, error: summaryError, reload: reloadSummary } = useAdminResource(
+    useCallback(async () => Promise.all((Object.keys(statuses) as ReportStatus[]).map(async value => ({
+      label: statuses[value],
+      value: (await reportService.listMine(type, value, 0, 1)).totalElements,
+    }))), [type]),
   );
 
   function changeFilter(key: 'status' | 'type', value: string) {
@@ -54,9 +64,11 @@ function MyReportsList() {
     });
   }
 
-  return <section className="utility-page space-y-4 pb-8" aria-busy={loading}>
-    <PageHeader title="Báo cáo của tôi" description="Theo dõi các báo cáo bạn đã gửi và trạng thái xử lý." />
-    <div className="flex flex-wrap gap-3">
+  return <section className={`profile-library${embedded ? ' is-embedded' : ''}`} aria-label="Báo cáo của tôi" aria-busy={loading}>
+    {!embedded && <PageHeader title="Báo cáo của tôi" description="Theo dõi trạng thái và kết quả xử lý báo cáo." />}
+    <div className="workspace-columns"><div className="workspace-primary">
+    <div className="library-toolbar report-toolbar" role="group" aria-label="Lọc báo cáo">
+      <SlidersHorizontal size={17} aria-hidden="true" />
       <label className="grid gap-1 text-sm">Loại báo cáo
         <select className={selectStyle} value={type} onChange={event => changeFilter('type', event.target.value)}>
           {Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -72,12 +84,12 @@ function MyReportsList() {
     {loading && <p role="status">Đang tải báo cáo…</p>}
     {error && <div role="alert" className="space-y-2"><p>{error}</p><Button variant="secondary" onClick={reload}>Thử lại</Button></div>}
     {data && !loading && !error && <>
-      {data.content.length === 0 && <p role="status" className="py-8 text-[var(--text-secondary)]">Không có báo cáo phù hợp với bộ lọc hiện tại.</p>}
-      <ul className="divide-y divide-[var(--border-color)] rounded-[var(--radius-card)] bg-[var(--bg-surface)]">
-        {data.content.map(report => <li key={report.id} className="space-y-2 p-4 [overflow-wrap:anywhere]">
+      {data.content.length === 0 && <p role="status" className="library-empty"><Flag size={20} aria-hidden="true" />Không có báo cáo phù hợp với bộ lọc hiện tại.</p>}
+      <ul className="library-reports">
+        {data.content.map(report => <li key={report.id} className="library-report">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">{types[report.targetType]} #{report.targetId}</h2>
-            <span className="rounded-full bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium">{statuses[report.status]}</span>
+            <span className="library-report-status" data-status={report.status}>{statuses[report.status]}</span>
           </div>
           <p className="text-sm">{reasons[report.reason] || report.reason}{report.communityName ? ` · c/${report.communityName}` : ''}</p>
           {report.description && <p className="whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{report.description}</p>}
@@ -93,10 +105,19 @@ function MyReportsList() {
         <Button variant="secondary" size="sm" disabled={data.last} onClick={() => changePage(page + 1)}>Trang sau</Button>
       </nav>}
     </>}
+    </div>
+    <ContextPanel title="Tổng quan báo cáo" subtitle={types[type]} items={[
+      { label: 'Tất cả', value: summary?.reduce((total, row) => total + row.value, 0) },
+      ...(summary ?? Object.values(statuses).map(label => ({ label, value: undefined }))),
+    ]}>
+      {summaryLoading && <p role="status">Đang tải số liệu…</p>}
+      {summaryError && <button type="button" onClick={reloadSummary}>Tải lại số liệu</button>}
+    </ContextPanel>
+    </div>
   </section>;
 }
 
-export default function MyReportsPage() {
+export default function MyReportsPage({ embedded = false }: { embedded?: boolean }) {
   const userId = useAuthStore(state => state.user?.id);
-  return <MyReportsList key={userId} />;
+  return <MyReportsList key={userId} embedded={embedded} />;
 }

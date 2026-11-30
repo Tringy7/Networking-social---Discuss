@@ -1,3 +1,5 @@
+import { useAuthStore } from '../../store/useAuthStore';
+import { useNotificationPreferences } from '../../store/useNotificationPreferences';
 import { Maximize2, MessageCircle, Minus, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useChatStore } from '../../store/useChatStore';
@@ -12,7 +14,9 @@ export default function FloatingChat() {
   const minimize = useChatStore(state => state.minimizeWindow);
   const close = useChatStore(state => state.closeWindow);
   const select = useChatStore(state => state.selectTarget);
-  const unread = useChatStore(state => state.threads.some(thread => !thread.hidden && !thread.muted && thread.unread > 0));
+  const userId = useAuthStore(state => state.user?.id);
+  const chatAlerts = useNotificationPreferences(state => !userId || state.accounts[userId]?.chat !== false);
+  const unread = useChatStore(state => chatAlerts && state.threads.some(thread => !thread.hidden && !thread.muted && thread.unread > 0));
 
   return <section className={`chat-dock chat-dock-${mode}`} aria-label="Cửa sổ tin nhắn"
     onKeyDown={event => {

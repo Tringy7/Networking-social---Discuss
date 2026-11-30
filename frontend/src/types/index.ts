@@ -136,6 +136,7 @@ export interface Post {
   isSaved: boolean;
   createdAt: string;
   pinned?: boolean;
+  savedAt?: string | null;
 }
 
 export interface CommentAttachment {
@@ -220,7 +221,7 @@ export type NotificationType = 'COMMUNITY_POST_CREATED' | 'POST_COMMENTED' | 'CO
   | 'REPORT_SUBMITTED' | 'REPORT_REVIEWED' | 'REPORT_WARNING'
   | 'COMMUNITY_JOIN_CONFIRMED' | 'COMMUNITY_MEMBER_JOINED'
   | 'COMMUNITY_JOIN_REQUEST_SENT' | 'COMMUNITY_JOIN_REQUEST_RECEIVED'
-  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED';
+  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED';
 
 export interface NotificationItem {
   id: string;

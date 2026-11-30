@@ -10,6 +10,7 @@ import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.EnumSet;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,21 +30,21 @@ public class NotificationService {
     private final MinioService minioService;
 
     @Transactional(readOnly = true)
-    public PageResponseDTO<NotificationResponseDTO> getCurrentUserNotifications(boolean unreadOnly, Pageable pageable) {
+    public PageResponseDTO<NotificationResponseDTO> getCurrentUserNotifications(boolean unreadOnly, Pageable pageable, List<NotificationType> exclude) {
         Long recipientId = userService.getCurrentUser().getId();
         Pageable newestFirst = PageRequest.of(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
                 Sort.by(Sort.Direction.DESC, "createdAt", "id"));
         var page = unreadOnly
-                ? repository.findByRecipientIdAndTypeNotInAndReadAtIsNull(recipientId, LEGACY_CHAT_TYPES, newestFirst)
-                : repository.findByRecipientIdAndTypeNotIn(recipientId, LEGACY_CHAT_TYPES, newestFirst);
+                ? repository.findByRecipientIdAndTypeNotInAndReadAtIsNull(recipientId, excludedTypes(exclude), newestFirst)
+                : repository.findByRecipientIdAndTypeNotIn(recipientId, excludedTypes(exclude), newestFirst);
         return pageMapper.toResponse(page.map(this::mapNotificationToResponse));
     }
 
     @Transactional(readOnly = true)
-    public NotificationRepository.NotificationSummary getCurrentUserNotificationSummary() {
-        return repository.summarize(userService.getCurrentUser().getId(), LEGACY_CHAT_TYPES);
+    public NotificationRepository.NotificationSummary getCurrentUserNotificationSummary(List<NotificationType> exclude) {
+        return repository.summarize(userService.getCurrentUser().getId(), excludedTypes(exclude));
     }
 
     @Transactional
@@ -61,6 +62,12 @@ public class NotificationService {
     @Transactional
     public void deleteCurrentUserReadNotifications() {
         repository.deleteReadNotifications(userService.getCurrentUser().getId());
+    }
+
+    private List<NotificationType> excludedTypes(List<NotificationType> exclude) {
+        var types = EnumSet.copyOf(LEGACY_CHAT_TYPES);
+        if (exclude != null) types.addAll(exclude);
+        return List.copyOf(types);
     }
 
     private NotificationResponseDTO mapNotificationToResponse(Notification notification) {

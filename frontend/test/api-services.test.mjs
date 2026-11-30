@@ -177,3 +177,19 @@ test('opens My Reports with the matching type and outcome for every reviewed rep
     '/reports/mine?type=MESSAGE&status=REJECTED',
   ]);
 });
+
+test('preserves comment list, reply, edit, delete and vote API requests', async (context) => {
+  const calls = mockRequests(context, () => Response.json({ id: 7 }));
+  await modules.commentService.list('3');
+  await modules.commentService.create('3', 'Phản hồi', '7');
+  await modules.commentService.update('7', 'Đã sửa');
+  await modules.commentService.vote('7', 'UP');
+  await modules.commentService.vote('7', null);
+  await modules.commentService.delete('7');
+  assert.deepEqual(calls.map(({ method, path }) => [method, path]), [
+    ['GET', '/posts/3/comments'], ['POST', '/comments'], ['PATCH', '/comments/7'],
+    ['PUT', '/comments/7/vote'], ['DELETE', '/comments/7/vote'], ['DELETE', '/comments/7'],
+  ]);
+  assert.deepEqual(JSON.parse(calls[1].body), { postId: '3', content: 'Phản hồi', parentId: '7' });
+  assert.deepEqual(JSON.parse(calls[2].body), { content: 'Đã sửa' });
+});

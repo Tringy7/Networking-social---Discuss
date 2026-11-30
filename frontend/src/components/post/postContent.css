@@ -134,18 +134,15 @@
 .comment-media-tile:hover img { opacity: .9; }
 
 .post-create-page {
+  --composer-gutter: clamp(20px, 4vw, 32px);
   max-width: 800px;
-  margin: clamp(8px, 2vw, 26px) auto 0;
-  padding: clamp(20px, 4vw, 40px);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-panel);
-  background: var(--bg-surface);
+  margin-inline: auto;
 }
 .post-create-header {
-  margin-bottom: 26px;
-  padding-bottom: 20px;
+  padding: 20px var(--composer-gutter);
   border-bottom: 1px solid var(--border-color);
 }
+.post-create-content { padding: 24px var(--composer-gutter); }
 .post-create-header h1 {
   font-size: clamp(1.65rem, 3vw, 2.15rem);
   line-height: 1.2;
@@ -153,7 +150,7 @@
   letter-spacing: -.035em;
 }
 .post-create-page .post-composer-fields { gap: 18px; }
-.post-create-page .post-composer footer { position: static; padding-bottom: 0; }
+.post-create-page .post-composer footer { position: static; padding: 16px 0 0; }
 .post-create-page .post-composer input[required] { padding: 14px; }
 .post-create-page .markdown-toolbar { padding: 7px 9px; }
 .post-create-page .markdown-editor textarea { min-height: 200px; }
@@ -255,7 +252,7 @@ body:has(.post-community-dialog[open]) { overflow: hidden; }
 .post-community-empty { padding: 16px 8px; color: var(--text-secondary); font-size: 14px; }
 .post-community-empty a { display: inline-block; margin-top: 8px; color: var(--color-orange-ink); text-decoration: underline; }
 @media (max-width: 480px) {
-  .post-create-page { padding: 16px; }
-  .post-create-header { margin-bottom: 18px; padding-bottom: 14px; }
+  .post-create-page { --composer-gutter: 16px; }
+  .post-create-header,.post-create-content { padding-block: 16px; }
   .post-community-trigger { width: 100%; }
 }

@@ -82,7 +82,7 @@ public class PostService {
 
         List<PostMedia> postAttachments = postAttachmentService.saveAttachments(post, request);
         notificationEvents.enqueuePostCreatedNotification(post);
-        return postMapper.toResponse(post, postContent, postAttachments, 0, 0, null, false);
+        return postMapper.toResponse(post, postContent, postAttachments, 0, 0, null, null);
     }
 
     // ==================== UPDATE ====================

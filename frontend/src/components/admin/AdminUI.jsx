@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, Search, X, ChevronLeft, ChevronRight, RefreshCw, MoreHorizontal, Info } from 'lucide-react';
+import { ArrowLeft, Search, X, ChevronLeft, ChevronRight, RefreshCw, Info } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import Modal from '../ui/Modal';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCaption } from '../ui/table';
 import { useToastStore } from '../../store/useToastStore';
 export const adminNumber = value => value == null ? '—' : value.toLocaleString('vi-VN');
 export const adminDate = value => !value || Number.isNaN(new Date(value).getTime()) ? '—' : new Date(value).toLocaleDateString('vi-VN');
@@ -117,7 +118,25 @@ export function AdminDataTable({
   if (loading) return <AdminLoadingSkeleton />;
   if (error) return <AdminErrorState error={error} retry={retry} />;
   if (!rows.length) return <>{empty || <AdminEmptyState />}</>;
-  return <div className="admin-data-scroll" tabIndex={0} role="region" aria-label={caption}><table className="admin-data-table"><caption className="sr-only">{caption}</caption><thead><tr>{columns.map(column => <th scope="col" key={column.key} className={`${column.numeric ? 'admin-numeric' : ''} ${column.className || ''}`}>{column.label || <span className="sr-only">Thao tác</span>}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={rowKey(row)}>{columns.map(column => <td key={column.key} data-label={column.label} className={`${column.numeric ? 'admin-numeric' : ''} ${column.className || ''}`}>{column.render(row)}</td>)}</tr>)}</tbody></table></div>;
+  return (
+    <div className="admin-data-scroll" role="region" tabIndex={0} aria-label={caption}>
+      <Table className="admin-data-table">
+        <TableCaption className="sr-only">{caption}</TableCaption>
+        <TableHeader><TableRow>{columns.map(column => (
+          <TableHead key={column.key} scope="col" className={`${column.numeric ? 'admin-numeric' : ''} ${column.className || ''}`}>
+            {column.label || <span className="sr-only">Thao tác</span>}
+          </TableHead>
+        ))}</TableRow></TableHeader>
+        <TableBody>{rows.map(row => (
+          <TableRow key={rowKey(row)}>{columns.map(column => (
+            <TableCell key={column.key} className={`${column.numeric ? 'admin-numeric' : ''} ${column.className || ''}`}>
+              {column.render(row)}
+            </TableCell>
+          ))}</TableRow>
+        ))}</TableBody>
+      </Table>
+    </div>
+  );
 }
 export function AdminPagination({
   result,
@@ -141,49 +160,6 @@ export function AdminPagination({
       })}><ChevronLeft size={16} /></button><span>Trang {currentPage + 1}{result?.totalPages ? ` / ${result.totalPages}` : ''}</span><button className="admin-button" aria-label="Trang sau" disabled={disabled || isLast} onClick={() => onChange({
         page: String(currentPage + 1)
       })}><ChevronRight size={16} /></button></div></div>;
-}
-export function AdminRowMenu({
-  label,
-  children
-}) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const close = event => {
-      if (ref.current && !ref.current.contains(event.target)) ref.current.open = false;
-    };
-    const escape = event => {
-      if (event.key === 'Escape' && ref.current?.open) {
-        ref.current.open = false;
-        ref.current.querySelector('summary')?.focus();
-      }
-    };
-    const scroll = () => {
-      if (ref.current) ref.current.open = false;
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', escape);
-    window.addEventListener('scroll', scroll, true);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', escape);
-      window.removeEventListener('scroll', scroll, true);
-    };
-  }, []);
-  const position = () => {
-    if (!ref.current?.open) return;
-    const anchor = ref.current.getBoundingClientRect();
-    const panel = ref.current.querySelector('.admin-menu-panel');
-    if (panel) {
-      panel.style.left = `${Math.max(8, Math.min(anchor.right - 232, innerWidth - 240))}px`;
-      panel.style.top = `${Math.max(8, Math.min(anchor.bottom + 6, innerHeight - panel.offsetHeight - 8))}px`;
-    }
-  };
-  return <details className="admin-row-menu" ref={ref} onToggle={position}><summary aria-label={`Thao tác ${label}`}><MoreHorizontal size={18} /></summary><div className="admin-menu-panel" onClick={event => {
-      if (event.target.closest('button,a') && ref.current) {
-        ref.current.open = false;
-        ref.current.querySelector('summary')?.focus();
-      }
-    }}>{children}</div></details>;
 }
 export function AdminDetailLink({ to, ...props }) {
   const { search } = useLocation();

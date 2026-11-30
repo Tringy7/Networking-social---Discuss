@@ -4,22 +4,13 @@ Khu vực `/admin` phục vụ quản trị viên cần tra cứu, kiểm duyệ
 
 ## Bố cục và nhận diện
 
-| Vùng | Thiết kế hiện tại |
-| --- | --- |
-| Thanh đầu trang | Cao 64 px, đặt logo Discuss và tên khu vực ở trái. Đổi chủ đề, về cộng đồng và menu tài khoản nằm ở phải. |
-| Điều hướng | Sidebar rộng 240 px, có thể thu gọn. Ba nhóm là Tổng quan, Quản lý và Kiểm duyệt. Mục đang mở dùng nền pha màu nhấn. Mục Báo cáo có số chờ xử lý khi số liệu đã tải. |
-| Vùng nội dung | Dùng nền trung tính. Bảng, bộ lọc và biểu mẫu dùng bề mặt riêng với viền mảnh. Tiêu đề trang, mô tả ngắn và hành động chung nằm phía trên. |
-| Màn hình nhỏ | Từ 1100 px trở xuống, sidebar mở dạng ngăn trượt và vùng chính chiếm toàn bộ chiều rộng. Từ 900 px trở xuống, lưới tổng quan còn hai cột. Từ 700 px trở xuống, các hàng bảng chuyển thành nhóm trường có nhãn. |
-
-Admin dùng Nunito Sans và dùng chung chủ đề sáng/tối cùng màu nhấn của Discuss. Chủ đề sáng có nền `#F6F7F9`, sidebar trắng và đường viền `#E1E5EB`. Chủ đề tối dùng nền `#101416`, sidebar `#151C1F` và đường viền `#2C3437`. Màu cam mặc định `#F97316` dành cho hành động chính và trạng thái đang chọn. Trạng thái nghiệp vụ có màu và nhãn chữ riêng.
-
-Xem [AdminLayout](src/layouts/AdminLayout.jsx), [AdminHeader](src/components/admin/AdminHeader.jsx), [AdminSidebar](src/components/admin/AdminSidebar.jsx), [admin.css](src/layouts/admin.css) và [quy tắc thiết kế chung](../DESIGN_README.md).
+Xem khung Sidebar-07, hệ màu Lyra Neutral và các quy tắc trình bày trong [tài liệu thiết kế](../doc/design.md#giao-diện-quản-trị). Bảng chia sẻ thành phần shadcn Table và dùng phân trang từ máy chủ.
 
 ## Các màn hình
 
 | Màn hình | Tuyến đường | Bố cục và thao tác |
 | --- | --- | --- |
-| Tổng quan hệ thống | `/admin` | Khối Kiểm duyệt nằm đầu trang với báo cáo chờ xử lý, báo cáo đã giải quyết, tài khoản bị khóa và cộng đồng bị cấm. Bên dưới là bốn ô tổng số người dùng, cộng đồng, bài viết và bình luận. Số đang hoạt động nằm dưới tổng người dùng và tổng cộng đồng. |
+| Tổng quan hệ thống | `/admin` | Bốn thẻ thống kê nằm phía trên bảng báo cáo theo loại đối tượng và danh sách hạn chế đang áp dụng. Số đang hoạt động nằm dưới tổng người dùng và tổng cộng đồng. |
 | Người dùng | `/admin/users` | Tìm theo tên người dùng hoặc email, lọc vai trò và trạng thái. Hồ sơ riêng tại `/admin/users/:userId` hiển thị ảnh, thông tin tài khoản, giới thiệu và hoạt động. Khóa hoặc mở khóa có xác nhận. |
 | Cộng đồng | `/admin/communities` | Tìm theo tên, lọc trạng thái và quyền hiển thị. Hồ sơ tại `/admin/communities/:communityId` có thông tin cộng đồng và chủ sở hữu. |
 | Bài viết | `/admin/posts` | Tìm nội dung, lọc trạng thái và cộng đồng. Trang `/admin/posts/:postId` hiển thị thông tin bài, tác giả, nội dung và tệp đính kèm. |

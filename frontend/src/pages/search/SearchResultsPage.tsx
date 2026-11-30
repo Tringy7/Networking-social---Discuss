@@ -139,7 +139,7 @@ export const SearchResultsPage: React.FC = () => {
         </section>}
         {!!query && visibleResultsCount === 0 && !loading && !failed && (isAuthenticated || activeTab === 'communities') && <div className="search-results-empty"><Search size={28} /><h2>Không tìm thấy kết quả cho “{query}”</h2><p>Thử từ khóa khác hoặc kiểm tra lại chính tả.</p></div>}
       </div>
-      {showPosts && <aside className="search-community-sidebar" aria-label="Cộng đồng liên quan"><h2>Cộng đồng liên quan</h2>
+      {showPosts && (matchingCommunities.length > 0 || communitiesLoading || communitySearchFailed) && <aside className="search-community-sidebar" aria-label="Cộng đồng liên quan"><h2>Cộng đồng liên quan</h2>
         {communitiesLoading ? <p role="status">Đang tìm cộng đồng…</p> : matchingCommunities.length ? <>{matchingCommunities.slice(0, 5).map(community => communityRow(community, true))}
           <button type="button" className="search-more-communities" onClick={() => setType('communities')}>Xem thêm cộng đồng <ChevronRight size={15} /></button></>
           : <p>{communitySearchFailed ? 'Chưa thể tải cộng đồng.' : 'Chưa có cộng đồng phù hợp với từ khóa này.'}</p>}
