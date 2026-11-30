@@ -1,5 +1,7 @@
 ﻿# Discuss Functional Test Results
 
+Historical baseline from the initial run. For the restructured testing system, see [current execution results](testing/results/execution.md) and [testing documentation](TESTING.md).
+
 Date: 30 November 2026 (Asia/Saigon). Base commit: 584d588; tested the current working tree, including uncommitted changes.
 
 All 150 executed automated tests passed: 132 backend tests and 18 frontend tests. No failures, errors, or skipped tests were reported. This result applies to the automated scenarios below; it does not establish complete functional coverage or production readiness.

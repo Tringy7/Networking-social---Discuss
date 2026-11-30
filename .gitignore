@@ -64,7 +64,18 @@ coverage/
 # Local Storage & Tools
 # ==========================================
 storage/
-tools/
+tools/*
+!tools/testing_inventory.py
+!tools/test_report.py
+!tools/run-tests.ps1
+
+# Generated automated test artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/*-run.log
+backend/*-run.log
+backend/testing-run.log
+backend/browser-backend.log
 
 # Local design inspections and browser fixtures
 .taste-skill/

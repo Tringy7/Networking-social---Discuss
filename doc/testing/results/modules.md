@@ -1,0 +1,39 @@
+# Test Results by Module
+
+| Module | Level | Passed | Failed | Skipped | Blocked | Not run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| admin | Backend Integration | 14 | 0 | 0 | 0 | 0 |
+| admin | Backend Unit | 31 | 0 | 0 | 0 | 0 |
+| api | Frontend Integration | 12 | 0 | 0 | 0 | 0 |
+| audit | Backend Unit | 4 | 0 | 0 | 0 | 0 |
+| auth | Backend Integration | 12 | 0 | 0 | 0 | 0 |
+| auth | Backend Unit | 74 | 0 | 0 | 0 | 0 |
+| auth | Browser E2E | 2 | 0 | 0 | 0 | 0 |
+| auth | Frontend Integration | 4 | 0 | 0 | 0 | 0 |
+| chat | Backend Integration | 11 | 0 | 0 | 0 | 0 |
+| chat | Backend Unit | 41 | 0 | 0 | 0 | 0 |
+| chat | Browser E2E | 0 | 1 | 0 | 0 | 0 |
+| comment | Backend Integration | 6 | 0 | 0 | 0 | 0 |
+| comment | Backend Unit | 20 | 0 | 0 | 0 | 0 |
+| community | Backend Integration | 15 | 0 | 0 | 0 | 0 |
+| community | Backend Unit | 112 | 0 | 0 | 0 | 0 |
+| community | Browser E2E | 1 | 0 | 0 | 0 | 0 |
+| entity | Backend Unit | 5 | 0 | 0 | 0 | 0 |
+| media | Backend Integration | 1 | 0 | 0 | 0 | 0 |
+| media | Backend Unit | 26 | 0 | 0 | 0 | 0 |
+| notification | Backend Integration | 4 | 0 | 0 | 0 | 0 |
+| notification | Backend Unit | 18 | 0 | 0 | 0 | 0 |
+| post | Backend Integration | 10 | 0 | 0 | 0 | 0 |
+| post | Backend Unit | 52 | 0 | 0 | 0 | 0 |
+| redis | Backend Integration | 2 | 0 | 0 | 0 | 0 |
+| report | Backend Integration | 4 | 0 | 0 | 0 | 0 |
+| report | Backend Unit | 22 | 0 | 0 | 0 | 0 |
+| report | Frontend Integration | 2 | 0 | 0 | 0 | 0 |
+| repository | Backend Integration | 4 | 0 | 0 | 0 | 0 |
+| security | Backend Integration | 147 | 0 | 0 | 0 | 0 |
+| stores | Frontend Unit | 2 | 0 | 0 | 0 | 0 |
+| user | Backend Integration | 6 | 0 | 0 | 0 | 0 |
+| user | Backend Unit | 37 | 0 | 0 | 0 | 0 |
+| utils | Frontend Unit | 12 | 0 | 0 | 0 | 0 |
+| validator | Backend Unit | 10 | 0 | 0 | 0 | 0 |
+| workflows | Backend E2E | 13 | 1 | 0 | 0 | 0 |
