@@ -24,7 +24,6 @@ The API client sends requests with credentials so the backend authentication coo
 
 - `npm run build` creates the production bundle.
 - `npm run lint` runs the repository ESLint configuration (currently configured for the legacy JavaScript files).
-- `npm test` checks the frontend's demo content and local-only interactions.
 
 ## Demo content
 
