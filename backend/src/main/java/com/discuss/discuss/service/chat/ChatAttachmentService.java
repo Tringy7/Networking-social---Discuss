@@ -39,13 +39,15 @@ public class ChatAttachmentService {
         }
     }
 
-    public String getMessageAttachmentUrl(long id, long messageId, long attachmentId) {
+    public String getMessageAttachmentUrl(long id, long messageId, long attachmentId, boolean download) {
         long actor = users.getCurrentUser().getId();
         access.requireConversationMember(id, actor);
         Message message = messageStore.findMessage(id, messageId);
         if (ChatMessageStore.hidden(message, actor) || message.getRecalledAt() != null) throw new ChatException(ChatErrorCode.ATTACHMENT_NOT_FOUND);
         MessageAttachment attachment = attachments.findById(attachmentId).filter(item -> item.getMessageId().equals(messageId))
                 .orElseThrow(() -> new ChatException(ChatErrorCode.ATTACHMENT_NOT_FOUND));
-        return media.getChatAttachmentUrl(attachment.getObjectKey());
+        return download
+                ? media.getChatAttachmentDownloadUrl(attachment.getObjectKey(), attachment.getFilename())
+                : media.getChatAttachmentUrl(attachment.getObjectKey());
     }
 }

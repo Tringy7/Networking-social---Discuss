@@ -51,8 +51,9 @@ public class ChatMessageController {
     }
 
     @GetMapping("/{id}/messages/{messageId}/attachments/{attachmentId}")
-    public ResponseEntity<Void> redirectToMessageAttachment(@PathVariable long id, @PathVariable long messageId, @PathVariable long attachmentId) {
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(attachments.getMessageAttachmentUrl(id, messageId, attachmentId)))
+    public ResponseEntity<Void> redirectToMessageAttachment(@PathVariable long id, @PathVariable long messageId,
+            @PathVariable long attachmentId, @RequestParam(defaultValue = "false") boolean download) {
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(attachments.getMessageAttachmentUrl(id, messageId, attachmentId, download)))
                 .header("Cache-Control", "private, no-store").build();
     }
 

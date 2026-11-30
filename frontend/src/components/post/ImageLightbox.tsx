@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import './postContent.css';
 
 function LightboxImage({ url, alt }: { url: string; alt: string }) {
@@ -15,7 +15,7 @@ function LightboxImage({ url, alt }: { url: string; alt: string }) {
 }
 
 export default function ImageLightbox({ images, index, onChange, onClose }: {
-  images: { url: string; alt?: string }[];
+  images: { url: string; alt?: string; downloadUrl?: string }[];
   index: number; onChange: (index: number) => void; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -37,6 +37,7 @@ export default function ImageLightbox({ images, index, onChange, onClose }: {
       if (event.key === 'ArrowRight') { event.preventDefault(); move(1); }
     }}>
     <button autoFocus type="button" className="post-lightbox-close" aria-label="Đóng ảnh" onClick={onClose}><X /></button>
+    {current.downloadUrl && <a className="post-lightbox-download" href={current.downloadUrl} download aria-label="Tải ảnh xuống"><Download /></a>}
     <LightboxImage key={current.url} url={current.url} alt={current.alt || `Ảnh ${index + 1}`} />
     {images.length > 1 && <>
       <button type="button" className="post-lightbox-prev" aria-label="Ảnh trước" onClick={() => move(-1)}><ChevronLeft /></button>

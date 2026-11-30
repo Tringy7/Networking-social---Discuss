@@ -41,6 +41,12 @@ public class AttachmentMediaService {
         return storage.getPresignedUrl(objectKey, 2);
     }
 
+    public String getChatAttachmentDownloadUrl(String objectKey, String filename) {
+        String disposition = ContentDisposition.attachment()
+                .filename(normalizeFilename(filename), StandardCharsets.UTF_8).build().toString();
+        return storage.getPresignedUrl(objectKey, 2, Map.of("response-content-disposition", disposition));
+    }
+
     private String normalizeFilename(String filename) {
         if (filename == null) {
             return "attachment";

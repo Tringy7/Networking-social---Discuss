@@ -229,8 +229,16 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
         long attachment = response.path("attachments").get(0).path("id").asLong();
         String asset = "/chat/{id}/messages/{message}/attachments/{attachment}";
         when(minio.getPresignedUrl(anyString(), eq(2))).thenReturn("https://media.example/signed");
+        when(minio.getPresignedUrl(anyString(), eq(2), eq(Map.of(
+                "response-content-disposition", org.springframework.http.ContentDisposition.attachment()
+                        .filename("notes.txt", java.nio.charset.StandardCharsets.UTF_8).build().toString()))))
+                .thenReturn("https://media.example/download");
         mvc.perform(get(asset, id, message, attachment).with(as(admin))).andExpect(status().isNotFound());
         mvc.perform(get(asset, id, message, attachment).with(as(recipient))).andExpect(status().isFound());
+        mvc.perform(get(asset, id, message, attachment).param("download", "true").with(as(admin)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(asset, id, message, attachment).param("download", "true").with(as(recipient)))
+                .andExpect(status().isFound()).andExpect(redirectedUrl("https://media.example/download"));
         String report = json.writeValueAsString(Map.of("targetType", "MESSAGE", "targetId", message, "reason", "SPAM"));
         mvc.perform(body(post("/reports").with(as(admin)), report)).andExpect(status().isNotFound());
         MvcResult filed = mvc.perform(body(post("/reports").with(as(recipient)), report)).andExpect(status().isCreated()).andReturn();
@@ -247,6 +255,15 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
     void webSocketRequiresAuthentication() throws Exception {
         mvc.perform(get("/chat/events").header("Upgrade", "websocket"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void routesAuthenticatedChatEventsRequestToWebSocketHandler() throws Exception {
+        User user = user(UserRole.USER);
+        Object handler = mvc.perform(get("/chat/events").cookie(accessCookie(user)))
+                .andExpect(status().isBadRequest())
+                .andReturn().getHandler();
+        assertThat(handler).isInstanceOf(org.springframework.web.socket.server.support.WebSocketHttpRequestHandler.class);
     }
 
     @Test
