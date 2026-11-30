@@ -3,7 +3,6 @@ package com.discuss.discuss.controller.chat;
 import com.discuss.discuss.dto.chat.ChatMessageResponseDTO;
 import com.discuss.discuss.dto.chat.ChatReactionRequestDTO;
 import com.discuss.discuss.dto.chat.EditChatMessageRequestDTO;
-import com.discuss.discuss.dto.chat.SendChatMessageRequestDTO;
 import com.discuss.discuss.service.chat.ChatMessageService;
 import com.discuss.discuss.service.chat.ChatAttachmentService;
 import com.discuss.discuss.service.chat.ChatReactionService;
@@ -42,18 +41,6 @@ public class ChatMessageController {
             @PathVariable long id,
             @RequestParam(defaultValue = "9223372036854775807") @Positive Long before) {
         return ResponseEntity.ok(chat.getMessageHistory(id, before));
-    }
-
-    @PostMapping(value = "/{id}/messages", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ChatMessageResponseDTO> sendTextMessage(
-            @PathVariable long id,
-            @Valid @RequestBody SendChatMessageRequestDTO body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                chat.sendMessage(id,
-                        body.getText(),
-                        body.getClientId(),
-                        body.getReplyToId(),
-                        List.of()));
     }
 
     @PostMapping(value = "/{id}/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -38,10 +38,13 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -87,9 +90,8 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
         assertThat(open(recipient, sender, replyKey)).isEqualTo(id);
         mvc.perform(get("/chat/{id}/messages", id).with(as(sender)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
-        var sent = mvc.perform(body(post("/chat/{id}/messages", id).with(as(sender)), sendBody(CLIENT_IDS.incrementAndGet())))
-                .andExpect(status().isCreated()).andReturn();
-        long message = json.readTree(sent.getResponse().getContentAsString()).path("id").asLong();
+        var sent = sendText(sender, id, outgoingText(CLIENT_IDS.incrementAndGet()));
+        long message = sent.path("message").path("id").asLong();
         mvc.perform(body(put("/chat/{id}/read", id).with(as(recipient)), json.writeValueAsString(Map.of("through", message))))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/chat/{id}", id).with(as(sender)))
@@ -115,8 +117,8 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
 
         mvc.perform(get("/chat").with(as(recipient)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].status").value("ACCEPTED"));
-        mvc.perform(body(post("/chat/{id}/messages", id).with(as(recipient)), sendBody(CLIENT_IDS.incrementAndGet())))
-                .andExpect(status().isCreated());
+        assertThat(sendText(recipient, id, outgoingText(CLIENT_IDS.incrementAndGet())).path("message").isObject())
+                .isTrue();
     }
 
     @Test
@@ -133,11 +135,11 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
         mvc.perform(put("/chat/blocks/{username}", sender.getUsername()).with(as(recipient))).andExpect(status().isNoContent());
         mvc.perform(get("/chat").with(as(sender)))
                 .andExpect(jsonPath("$[0].blocked").value(true)).andExpect(jsonPath("$[0].blockedByMe").value(false));
-        mvc.perform(body(post("/chat/{id}/messages", id).with(as(sender)), sendBody(CLIENT_IDS.incrementAndGet())))
-                .andExpect(status().isForbidden());
+        assertThat(sendText(sender, id, outgoingText(CLIENT_IDS.incrementAndGet())).path("error").asText())
+                .isEqualTo("Messaging unavailable");
         mvc.perform(delete("/chat/blocks/{username}", sender.getUsername()).with(as(recipient))).andExpect(status().isNoContent());
-        mvc.perform(body(post("/chat/{id}/messages", id).with(as(sender)), sendBody(CLIENT_IDS.incrementAndGet())))
-                .andExpect(status().isCreated());
+        assertThat(sendText(sender, id, outgoingText(CLIENT_IDS.incrementAndGet())).path("message").isObject())
+                .isTrue();
     }
 
     @Test
@@ -164,11 +166,10 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
         long otherId = open(sender, other, CLIENT_IDS.incrementAndGet());
         long original = latestMessage(id, sender);
         long unrelated = latestMessage(otherId, sender);
-        var invalidReply = json.writeValueAsString(Map.of("text", "reply", "clientId", CLIENT_IDS.incrementAndGet(), "replyToId", unrelated));
-        mvc.perform(body(post("/chat/{id}/messages", id).with(as(recipient)), invalidReply)).andExpect(status().isNotFound());
-        var reply = json.writeValueAsString(Map.of("text", "reply", "clientId", CLIENT_IDS.incrementAndGet(), "replyToId", original));
-        mvc.perform(body(post("/chat/{id}/messages", id).with(as(recipient)), reply))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.replyToId").value(original));
+        var invalidReply = Map.of("text", "reply", "clientId", CLIENT_IDS.incrementAndGet(), "replyToId", unrelated);
+        assertThat(sendText(recipient, id, invalidReply).path("error").asText()).isEqualTo("Message not found");
+        var reply = Map.of("text", "reply", "clientId", CLIENT_IDS.incrementAndGet(), "replyToId", original);
+        assertThat(sendText(recipient, id, reply).path("message").path("replyToId").asLong()).isEqualTo(original);
         long message = latestMessage(id, recipient);
         mvc.perform(body(patch("/chat/{id}/messages/{message}", id, message).with(as(recipient)),
                         json.writeValueAsString(Map.of("text", "updated")))).andExpect(status().isNoContent());
@@ -196,13 +197,13 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
         var sender = user(UserRole.USER);
         var recipient = user(UserRole.USER);
         long id = open(sender, recipient, CLIENT_IDS.incrementAndGet());
-        var payload = sendBody(CLIENT_IDS.incrementAndGet());
+        var payload = outgoingText(CLIENT_IDS.incrementAndGet());
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> mvc.perform(body(post("/chat/{id}/messages", id).with(as(sender)), payload))
-                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-            var second = executor.submit(() -> mvc.perform(body(post("/chat/{id}/messages", id).with(as(sender)), payload))
-                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-            assertThat(first.get(10, TimeUnit.SECONDS)).isEqualTo(second.get(10, TimeUnit.SECONDS));
+            var first = executor.submit(() -> sendText(sender, id, payload).path("message"));
+            var second = executor.submit(() -> sendText(sender, id, payload).path("message"));
+            var saved = first.get(10, TimeUnit.SECONDS);
+            assertThat(saved.isObject()).isTrue();
+            assertThat(saved).isEqualTo(second.get(10, TimeUnit.SECONDS));
         }
         mvc.perform(get("/chat/{id}/messages", id).with(as(recipient))).andExpect(jsonPath("$", hasSize(2)));
     }
@@ -271,6 +272,49 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
         assertThat(updates.online(recipient.getId())).isFalse();
     }
 
+    @Test
+    void webSocketSendsTextAndAcknowledgesRetriesWithoutDuplicatingHistory() throws Exception {
+        var sender = user(UserRole.USER);
+        var recipient = user(UserRole.USER);
+        var outsider = user(UserRole.USER);
+        long id = open(sender, recipient, CLIENT_IDS.incrementAndGet());
+        long clientId = CLIENT_IDS.incrementAndGet();
+        var frame = new TextMessage(json.writeValueAsString(Map.of(
+                "type", "chat.send", "conversationId", id,
+                "message", Map.of("text", "sent over WebSocket", "clientId", clientId))));
+
+        var senderSocket = chatSocket(sender);
+        var outsiderSocket = chatSocket(outsider);
+        try {
+            updates.handleMessage(senderSocket, frame);
+            updates.handleMessage(senderSocket, frame);
+            updates.handleMessage(outsiderSocket, frame);
+            verify(senderSocket, times(2)).sendMessage(argThat(message ->
+                    message instanceof TextMessage reply
+                            && reply.getPayload().contains("\"type\":\"chat.send.result\"")
+                            && reply.getPayload().contains("sent over WebSocket")));
+            verify(outsiderSocket).sendMessage(argThat(message ->
+                    message instanceof TextMessage reply
+                            && reply.getPayload().contains("Conversation not found")));
+            mvc.perform(get("/chat/{id}/messages", id).with(as(recipient)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+                    .andExpect(jsonPath("$[0].text").value("sent over WebSocket"));
+        } finally {
+            updates.afterConnectionClosed(senderSocket, CloseStatus.NORMAL);
+            updates.afterConnectionClosed(outsiderSocket, CloseStatus.NORMAL);
+        }
+    }
+
+    private WebSocketSession chatSocket(User user) throws Exception {
+        var socket = mock(WebSocketSession.class);
+        var token = decoder.decode(accessCookie(user).getValue());
+        when(socket.getId()).thenReturn(UUID.randomUUID().toString());
+        when(socket.isOpen()).thenReturn(true);
+        when(socket.getAttributes()).thenReturn(Map.of(ChatUpdates.IDENTITY, new ChatUpdates.Identity(user.getId(), token)));
+        updates.afterConnectionEstablished(socket);
+        return socket;
+    }
+
     private Cookie accessCookie(User user) {
         Instant now = Instant.now();
         var session = sessions.save(AuthSession.builder().id(UUID.randomUUID().toString()).user(user)
@@ -288,7 +332,22 @@ class ChatControllerIntegrationTest extends AbstractApiIntegrationTest {
         return json.writeValueAsString(Map.of("username", recipient.getUsername(), "text", "hello", "clientId", key));
     }
 
-    private String sendBody(long key) {
-        return json.writeValueAsString(Map.of("text", "follow-up", "clientId", key));
+    private Map<String, ?> outgoingText(long key) {
+        return Map.of("text", "follow-up", "clientId", key);
+    }
+
+    private tools.jackson.databind.JsonNode sendText(User actor, long id, Map<String, ?> message) throws Exception {
+        var socket = chatSocket(actor);
+        try {
+            updates.handleMessage(socket, new TextMessage(json.writeValueAsString(Map.of(
+                    "type", "chat.send", "conversationId", id, "message", message))));
+            return mockingDetails(socket).getInvocations().stream()
+                    .filter(call -> call.getMethod().getName().equals("sendMessage"))
+                    .map(call -> json.readTree(((TextMessage) call.getArgument(0)).getPayload()))
+                    .filter(event -> event.path("type").asText().equals("chat.send.result"))
+                    .findFirst().orElseThrow();
+        } finally {
+            updates.afterConnectionClosed(socket, CloseStatus.NORMAL);
+        }
     }
 }

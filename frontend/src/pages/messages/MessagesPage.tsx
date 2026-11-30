@@ -220,7 +220,9 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
         setTab('chat');
         onSelect({ id: String(opened.id) });
       } else {
-        const entry = await chatService.sendMessage(id, text, key, replyToId, files);
+        const entry = files.length
+          ? await chatService.sendMessageWithAttachments(id, text, key, files, replyToId)
+          : await useChatStore.getState().sendText(id, text, key, replyToId);
         setHistory(current => ({ id, hasMore: current.id === id && current.hasMore,
           entries: [...(current.id === id ? current.entries : []).filter(item => item.id !== entry.id), entry] }));
       }
