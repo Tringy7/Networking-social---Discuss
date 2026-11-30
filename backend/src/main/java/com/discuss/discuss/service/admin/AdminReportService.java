@@ -26,24 +26,28 @@ public class AdminReportService {
     private final AdminCommunityService adminCommunityService;
     private final CommentService commentService;
 
-    public PageResponseDTO<ReportResponseDTO> list(ReportTargetType type, ReportStatus status, String communityName, Pageable pageable) {
+    public PageResponseDTO<ReportResponseDTO> listReports(ReportTargetType type, ReportStatus status, String communityName, Pageable pageable) {
         return switch (type) {
             case MESSAGE -> reviewService.listMessages(status, communityName, pageable);
-            case POST -> postReports.list(status, communityName, pageable);
-            case COMMENT -> commentReports.list(status, communityName, pageable);
-            case COMMUNITY -> communityReports.list(status, communityName, pageable);
+            case POST -> postReports.listPostReports(status, communityName, pageable);
+            case COMMENT -> commentReports.listCommentReports(status, communityName, pageable);
+            case COMMUNITY -> communityReports.listCommunityReports(status, communityName, pageable);
         };
     }
 
-    public ReportResponseDTO getDetail(ReportTargetType type, Long id) { return reviewService.getDetail(type, id); }
+    public ReportResponseDTO getDetail(ReportTargetType type, Long id) {
+        return reviewService.getDetail(type, id);
+    }
 
-    public AdminReportTargetDTO getTarget(ReportTargetType type, Long id) { return reviewService.getTarget(type, id); }
+    public AdminReportTargetDTO getTarget(ReportTargetType type, Long id) {
+        return reviewService.getTarget(type, id);
+    }
 
     @Transactional
     public ReportResponseDTO review(ReportTargetType type, Long id, ReportStatus status, String note,
                                     ReportModerationAction requestedAction) {
-        var action = requestedAction == null ? ReportModerationAction.REVIEWED : requestedAction;
-        var allowedAction = switch (type) {
+        ReportModerationAction action = requestedAction == null ? ReportModerationAction.REVIEWED : requestedAction;
+        ReportModerationAction allowedAction = switch (type) {
             case MESSAGE -> ReportModerationAction.REVIEWED;
             case POST -> ReportModerationAction.REMOVE_POST;
             case COMMENT -> ReportModerationAction.REMOVE_COMMENT;
@@ -53,9 +57,9 @@ public class AdminReportService {
             throw new ReportException(ReportErrorCode.INVALID_MODERATION_ACTION);
         }
 
-        var result = reviewService.review(type, id, status, note, action);
+        ReportResponseDTO result = reviewService.review(type, id, status, note, action);
         switch (action) {
-            case REMOVE_POST -> adminPostService.delete(result.targetId());
+            case REMOVE_POST -> adminPostService.deletePost(result.targetId());
             case REMOVE_COMMENT -> {
                 if (commentService.deleteForAdmin(result.targetId())) {
                     activityLogService.record("DELETE_COMMENT", "COMMENT", result.targetId(), null);

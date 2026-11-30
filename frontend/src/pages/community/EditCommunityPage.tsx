@@ -105,7 +105,7 @@ function CommunitySettings({ community }: { community: Community }) {
     if (activeTab.id === 'appearance') { setAvatarFile(undefined); setBannerFile(undefined); }
   };
 
-  const save = async (event: React.FormEvent) => {
+  const submitCommunityChanges = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pending.current || activeTab.id === 'members' || !dirty[activeTab.id]) return;
     pending.current = true;
@@ -181,7 +181,7 @@ function CommunitySettings({ community }: { community: Community }) {
       </section> : activeTab.id === 'members' ? <section className="settings-content community-settings-panel" aria-labelledby="community-members-section-title">
         <header className="community-settings-section-heading"><h2 id="community-members-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
         <CommunityMembersPanel community={community} />
-      </section> : <form onSubmit={save} className="settings-content community-settings-panel" aria-labelledby="community-settings-section-title">
+      </section> : <form onSubmit={submitCommunityChanges} className="settings-content community-settings-panel" aria-labelledby="community-settings-section-title">
         <header className="community-settings-section-heading"><h2 id="community-settings-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
         <fieldset disabled={saving} className="community-settings-fields">
           {activeTab.id === 'general' && <>

@@ -2,8 +2,8 @@ package com.discuss.discuss.service.report;
 
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.report.ReportResponseDTO;
-import com.discuss.discuss.enums.*;
 import com.discuss.discuss.entity.*;
+import com.discuss.discuss.enums.*;
 import com.discuss.discuss.mapper.page.PageMapper;
 import com.discuss.discuss.mapper.report.ReportMapper;
 import com.discuss.discuss.repository.CommunityReportRepository;
@@ -26,7 +26,7 @@ public class CommunityReportQueryService {
     private final ReportMapper reportMapper;
     private final PageMapper pageMapper;
 
-    public PageResponseDTO<ReportResponseDTO> list(ReportStatus status, String communityName, Pageable pageable) {
+    public PageResponseDTO<ReportResponseDTO> listCommunityReports(ReportStatus status, String communityName, Pageable pageable) {
         userAuthorization.requireAdmin();
         String name = communitySupport.normalize(communityName);
         if (name != null && name.isBlank()) name = null;

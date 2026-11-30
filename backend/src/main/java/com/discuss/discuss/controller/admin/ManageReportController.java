@@ -28,12 +28,12 @@ public class ManageReportController {
     private final AdminReportService adminReportService;
 
     @GetMapping("/admin/reports")
-    public ResponseEntity<PageResponseDTO<ReportResponseDTO>> list(
+    public ResponseEntity<PageResponseDTO<ReportResponseDTO>> listReports(
             @RequestParam ReportTargetType type,
             @RequestParam(required = false) ReportStatus status,
             @RequestParam(required = false) @Size(max = 255) String communityName,
             @PageableDefault(size = 10, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(adminReportService.list(type, status, communityName, pageable));
+        return ResponseEntity.ok(adminReportService.listReports(type, status, communityName, pageable));
     }
 
     // Preserve the original list routes for existing API clients.
@@ -41,21 +41,21 @@ public class ManageReportController {
     public ResponseEntity<PageResponseDTO<ReportResponseDTO>> getPostReports(
             @Valid @ModelAttribute ReportQueryRequestDTO request,
             @RequestParam(required = false) @Size(max = 255) String communityName) {
-        return ResponseEntity.ok(adminReportService.list(ReportTargetType.POST, request.getStatus(), communityName, request.toPageable()));
+        return ResponseEntity.ok(adminReportService.listReports(ReportTargetType.POST, request.getStatus(), communityName, request.toPageable()));
     }
 
     @GetMapping("/reports/comments")
     public ResponseEntity<PageResponseDTO<ReportResponseDTO>> getCommentReports(
             @Valid @ModelAttribute ReportQueryRequestDTO request,
             @RequestParam(required = false) @Size(max = 255) String communityName) {
-        return ResponseEntity.ok(adminReportService.list(ReportTargetType.COMMENT, request.getStatus(), communityName, request.toPageable()));
+        return ResponseEntity.ok(adminReportService.listReports(ReportTargetType.COMMENT, request.getStatus(), communityName, request.toPageable()));
     }
 
     @GetMapping("/reports/communities")
     public ResponseEntity<PageResponseDTO<ReportResponseDTO>> getCommunityReports(
             @Valid @ModelAttribute ReportQueryRequestDTO request,
             @RequestParam(required = false) @Size(max = 255) String communityName) {
-        return ResponseEntity.ok(adminReportService.list(ReportTargetType.COMMUNITY, request.getStatus(), communityName, request.toPageable()));
+        return ResponseEntity.ok(adminReportService.listReports(ReportTargetType.COMMUNITY, request.getStatus(), communityName, request.toPageable()));
     }
 
     @GetMapping("/admin/reports/{type}/{reportId}")
@@ -69,13 +69,13 @@ public class ManageReportController {
     }
 
     @PatchMapping("/admin/reports/{type}/{reportId}/resolve")
-    public ResponseEntity<ReportResponseDTO> resolve(@PathVariable ReportTargetType type, @PathVariable @Positive Long reportId,
+    public ResponseEntity<ReportResponseDTO> resolveReport(@PathVariable ReportTargetType type, @PathVariable @Positive Long reportId,
             @Valid @RequestBody ReviewReportRequestDTO request) {
         return ResponseEntity.ok(adminReportService.review(type, reportId, ReportStatus.RESOLVED, request.resolutionNote(), request.action()));
     }
 
     @PatchMapping("/admin/reports/{type}/{reportId}/reject")
-    public ResponseEntity<ReportResponseDTO> reject(@PathVariable ReportTargetType type, @PathVariable @Positive Long reportId,
+    public ResponseEntity<ReportResponseDTO> rejectReport(@PathVariable ReportTargetType type, @PathVariable @Positive Long reportId,
             @Valid @RequestBody ReviewReportRequestDTO request) {
         return ResponseEntity.ok(adminReportService.review(type, reportId, ReportStatus.REJECTED, request.resolutionNote(), request.action()));
     }

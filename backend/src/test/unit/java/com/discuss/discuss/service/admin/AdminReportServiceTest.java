@@ -53,12 +53,12 @@ class AdminReportServiceTest {
         var page = PageRequest.of(0, 10);
         var response = new PageResponseDTO<ReportResponseDTO>();
         switch (type) {
-            case POST -> when(postReports.list(ReportStatus.PENDING, "java", page)).thenReturn(response);
-            case COMMENT -> when(commentReports.list(ReportStatus.PENDING, "java", page)).thenReturn(response);
-            case COMMUNITY -> when(communityReports.list(ReportStatus.PENDING, "java", page)).thenReturn(response);
+            case POST -> when(postReports.listPostReports(ReportStatus.PENDING, "java", page)).thenReturn(response);
+            case COMMENT -> when(commentReports.listCommentReports(ReportStatus.PENDING, "java", page)).thenReturn(response);
+            case COMMUNITY -> when(communityReports.listCommunityReports(ReportStatus.PENDING, "java", page)).thenReturn(response);
             case MESSAGE -> when(review.listMessages(ReportStatus.PENDING, "java", page)).thenReturn(response);
         }
-        assertThat(reports.list(type, ReportStatus.PENDING, "java", page)).isSameAs(response);
+        assertThat(reports.listReports(type, ReportStatus.PENDING, "java", page)).isSameAs(response);
     }
 
     @Test
@@ -84,7 +84,7 @@ class AdminReportServiceTest {
         if (type == ReportTargetType.COMMENT) when(comments.deleteForAdmin(9L)).thenReturn(true);
         assertThat(reports.review(type, 1L, ReportStatus.RESOLVED, " Decision ", action)).isSameAs(response);
         switch (type) {
-            case POST -> verify(posts).delete(9L);
+            case POST -> verify(posts).deletePost(9L);
             case COMMENT -> {
                 verify(comments).deleteForAdmin(9L);
                 verify(audit).record("DELETE_COMMENT", "COMMENT", 9L, null);

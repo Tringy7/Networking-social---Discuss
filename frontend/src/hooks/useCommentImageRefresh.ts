@@ -10,7 +10,7 @@ function imageExpirations(comments: Comment[]): number[] {
 }
 
 /** One renewal for the whole post, with retries and foreground-tab recovery. */
-function startCommentImageRefresh(comments: Comment[], refresh: () => Promise<void>): () => void {
+function startCommentImageRefresh(comments: Comment[], reloadCommentImages: () => Promise<void>): () => void {
   const expirations = imageExpirations(comments);
   if (!expirations.length) return () => {};
   const valid = expirations.filter(Number.isFinite);
@@ -22,7 +22,7 @@ function startCommentImageRefresh(comments: Comment[], refresh: () => Promise<vo
     if (!active || pending) return;
     pending = true;
     try {
-      await refresh();
+      await reloadCommentImages();
       if (active) timer = setTimeout(renew, 12 * 60 * 1000);
     } catch {
       if (active) timer = setTimeout(renew, 60 * 1000);
@@ -45,9 +45,9 @@ function startCommentImageRefresh(comments: Comment[], refresh: () => Promise<vo
 
 export function useCommentImageRefresh(postId: string | undefined, comments: Comment[] | undefined) {
   const refreshCommentImages = usePostStore(state => state.refreshCommentImages);
-  const refresh = useCallback(() => postId ? refreshCommentImages(postId) : Promise.resolve(), [postId, refreshCommentImages]);
+  const reloadCommentImages = useCallback(() => postId ? refreshCommentImages(postId) : Promise.resolve(), [postId, refreshCommentImages]);
   useEffect(() => {
-    if (postId) return startCommentImageRefresh(comments || [], refresh);
-  }, [postId, comments, refresh]);
-  return refresh;
+    if (postId) return startCommentImageRefresh(comments || [], reloadCommentImages);
+  }, [postId, comments, reloadCommentImages]);
+  return reloadCommentImages;
 }

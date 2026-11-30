@@ -1,8 +1,10 @@
 package com.discuss.discuss.service.post;
 
-import com.discuss.discuss.exception.post.PostException;
 import com.discuss.discuss.exception.post.PostErrorCode;
+import com.discuss.discuss.exception.post.PostException;
+
 import java.util.*;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Only managed image tokens are rendered as images by the frontend. Never resolve user URLs on the server. */
@@ -12,7 +14,7 @@ public final class PostMarkdown {
 
     public static Set<String> imageKeys(String content) {
         Set<String> keys = new LinkedHashSet<>();
-        var matcher = IMAGE.matcher(content == null ? "" : content);
+        Matcher matcher = IMAGE.matcher(content == null ? "" : content);
         while (matcher.find()) keys.add(matcher.group(1));
         if (keys.size() > 20) throw new PostException(PostErrorCode.TOO_MANY_MEDIA);
         return keys;

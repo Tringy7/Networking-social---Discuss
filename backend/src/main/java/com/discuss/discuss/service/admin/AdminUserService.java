@@ -3,6 +3,7 @@ package com.discuss.discuss.service.admin;
 import com.discuss.discuss.dto.admin.AdminResponse;
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.entity.User;
+import com.discuss.discuss.entity.UserProfile;
 import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.UserStatus;
 import com.discuss.discuss.exception.user.UserErrorCode;
@@ -12,6 +13,7 @@ import com.discuss.discuss.service.audit.ActivityLogService;
 import com.discuss.discuss.service.user.UserService;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +29,7 @@ public class AdminUserService {
     private final ActivityLogService activityLogService;
 
     public PageResponseDTO<AdminResponse.UserItem> getUsers(Pageable pageable, String status, UserRole role) {
-        var result = userService.findForManagement(pageable, toUserStatus(status), role, null);
+        Page<User> result = userService.findForManagement(pageable, toUserStatus(status), role, null);
         return pageMapper.toResponse(result.map(this::toItem));
     }
 
@@ -37,7 +39,7 @@ public class AdminUserService {
             String status,
             UserRole role
     ) {
-        var result = userService.findForManagement(pageable, toUserStatus(status), role, search);
+        Page<User> result = userService.findForManagement(pageable, toUserStatus(status), role, search);
         return pageMapper.toResponse(result.map(this::toItem));
     }
 
@@ -85,7 +87,7 @@ public class AdminUserService {
     }
 
     private AdminResponse.UserItem toItem(User user) {
-        var profile = user.getProfile();
+        UserProfile profile = user.getProfile();
         return new AdminResponse.UserItem(
                 user.getId(),
                 user.getUsername(),

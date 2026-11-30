@@ -1,6 +1,6 @@
 # Kiến trúc hệ thống chat
 
-Discuss triển khai hội thoại riêng 1–1. **REST** xử lý gửi tin, tải lịch sử và các thao tác trên hội thoại. **WebSocket** tại `/chat/events` báo cho trình duyệt khi dữ liệu chat thay đổi. MySQL lưu hội thoại, tin nhắn và metadata. Tệp đính kèm được xử lý qua lớp lưu trữ media.
+Discuss triển khai hội thoại riêng 1–1. **WebSocket** tại `/chat/events` xử lý gửi tin văn bản trong hội thoại hiện có và thông báo thay đổi. **REST** xử lý mở hội thoại, tải lịch sử, gửi tin có tệp và các thao tác quản lý. MySQL lưu hội thoại, tin nhắn và metadata. Tệp đính kèm được xử lý qua lớp lưu trữ media.
 
 ## Luồng gửi và nhận tin
 
@@ -12,17 +12,17 @@ sequenceDiagram
     participant B as Trình duyệt B
     B->>S: Mở WebSocket /chat/events
     S-->>B: ready
-    A->>S: Gửi tin nhắn qua REST
+    A->>S: Gửi chat.send qua WebSocket
     S->>D: Kiểm tra và lưu tin nhắn
     D-->>S: Commit
-    S-->>A: Trả dữ liệu tin nhắn
+    S-->>A: chat.send.result
     S-->>B: chat-message và ID hội thoại
     B->>S: Gọi REST lấy dữ liệu mới
     S-->>B: Trả dữ liệu để cập nhật giao diện
 ```
 
 1. Khi A nhắn lần đầu cho B, frontend gọi `POST /chat/requests`. `ChatRequestService.openConversationAndSendMessage()` tái sử dụng hội thoại nếu cặp đã có hội thoại, hoặc tạo hội thoại `DIRECT`, hai thành viên và tin nhắn đầu tiên. Hội thoại mới có trạng thái `ACCEPTED` ngay khi tạo.
-2. Với hội thoại đã mở, `POST /chat/{id}/messages` nhận JSON cho tin văn bản hoặc multipart cho tin có tệp. Backend kiểm tra thành viên và trạng thái chặn. Bộ ba `conversation_id`, `sender_id`, `client_id` giúp tránh tạo tin trùng khi cùng yêu cầu được gửi lại.
+2. Với hội thoại đã mở, frontend gửi tin văn bản qua WebSocket bằng JSON `{"type":"chat.send","conversationId":42,"message":{"text":"Xin chào","clientId":123}}`. Tin có tệp đi qua `POST /chat/{id}/messages` với `multipart/form-data`. Cả hai luồng dùng chung nghiệp vụ kiểm tra thành viên, trạng thái chặn và lưu tin nhắn. Phản hồi WebSocket `chat.send.result` mang cùng `conversationId` và `clientId`, kèm `message` nếu đã lưu hoặc `error` nếu yêu cầu bị từ chối. Khi chưa nhận được xác nhận, frontend giữ bản nháp và dùng lại `clientId` nếu người dùng gửi lại cùng nội dung. Bộ ba `conversation_id`, `sender_id`, `client_id` ngăn tạo bản ghi trùng.
 3. `ChatChangePublisher` phát sự kiện nội bộ cho các tài khoản liên quan. `ChatUpdates` nhận sự kiện sau commit và gửi JSON như `{"type":"chat-message","conversationId":42}` qua socket. Frontend dùng ID để đồng bộ hội thoại và tải lịch sử khi cần.
 4. Khi B đọc tin, frontend gọi `PUT /chat/{id}/read` để cập nhật mốc đã đọc. Sự kiện `chat-read` báo cho phía còn lại đồng bộ trạng thái. Sự kiện `chat` báo các thay đổi chung như chỉnh sửa hoặc thu hồi.
 

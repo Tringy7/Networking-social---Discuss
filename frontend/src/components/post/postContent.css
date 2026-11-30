@@ -85,10 +85,11 @@
 .post-lightbox::backdrop { background: #252a32; }
 .post-lightbox-image { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
 .post-lightbox-status { position:absolute; inset:50% var(--space-12) auto; translate:0 -50%; padding:var(--space-3); text-align:center; pointer-events:none; }
-.post-lightbox button { position: absolute; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #101318; color: #fff; cursor: pointer; }
-.post-lightbox button:hover { background: #3b424c; }
-.post-lightbox button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.post-lightbox :is(button, .post-lightbox-download) { position: absolute; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #101318; color: #fff; cursor: pointer; }
+.post-lightbox :is(button, .post-lightbox-download):hover { background: #3b424c; }
+.post-lightbox :is(button, .post-lightbox-download):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .post-lightbox-close { top: 16px; right: 16px; }
+.post-lightbox-download { top: 16px; right: 72px; }
 .post-lightbox-prev { left: 16px; top: calc(50% - 24px); }
 .post-lightbox-next { right: 16px; top: calc(50% - 24px); }
 .post-lightbox-counter { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 6px 12px; background: #101318; border-radius: 4px; font-size: 13px; text-align: center; overflow-wrap: anywhere; }

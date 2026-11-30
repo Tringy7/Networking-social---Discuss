@@ -3,14 +3,17 @@ package com.discuss.discuss.service.chat;
 import com.discuss.discuss.dto.chat.ChatThreadResponseDTO;
 import com.discuss.discuss.entity.ChatRequest;
 import com.discuss.discuss.entity.ConversationMember;
+import com.discuss.discuss.entity.Message;
+import com.discuss.discuss.entity.User;
+import com.discuss.discuss.entity.UserProfile;
 import com.discuss.discuss.mapper.chat.ChatMapper;
 import com.discuss.discuss.repository.chat.ConversationMemberRepository;
 import com.discuss.discuss.repository.chat.MessageRepository;
 import com.discuss.discuss.repository.chat.UserBlockRepository;
 import com.discuss.discuss.service.user.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,8 +51,8 @@ public class ChatConversationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void markConversationAsRead(long id, long through) {
         long actor = users.getCurrentUser().getId();
-        var request = access.lockConversationForMember(id, actor);
-        var membership = access.requireConversationMember(id, actor);
+        ChatRequest request = access.lockConversationForMember(id, actor);
+        ConversationMember membership = access.requireConversationMember(id, actor);
         messageStore.findMessage(id, through);
         if (through > ChatAccess.getLastReadMessageId(membership)) {
             membership.setReadThrough(through);
@@ -60,8 +63,8 @@ public class ChatConversationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatThreadResponseDTO updateConversationPreferences(long id, Boolean pinned, Boolean hidden, Boolean muted) {
         long actor = users.getCurrentUser().getId();
-        var request = access.lockConversationForMember(id, actor);
-        var membership = access.requireConversationMember(id, actor);
+        ChatRequest request = access.lockConversationForMember(id, actor);
+        ConversationMember membership = access.requireConversationMember(id, actor);
         if (pinned != null) {
             membership.setPinned(pinned);
         }
@@ -71,7 +74,7 @@ public class ChatConversationService {
         if (muted != null) {
             membership.setMuted(muted);
         }
-        changes.changed(actor, id);
+        changes.publishConversationChange(actor, id);
         return buildConversationResponse(membership, request);
     }
 
@@ -80,7 +83,7 @@ public class ChatConversationService {
         boolean incoming = request.getRecipientId().equals(actor);
         long peer = incoming ? request.getSenderId() : request.getRecipientId();
         boolean blocked = access.isPairBlocked(actor, peer);
-        var latest = messages.findVisibleForPreview(membership.getConversationId(), actor, PageRequest.of(0, 1))
+        Message latest = messages.findVisibleForPreview(membership.getConversationId(), actor, PageRequest.of(0, 1))
                 .stream().findFirst().orElse(null);
         ChatThreadResponseDTO.Preview preview = null;
         if (latest != null) {
@@ -91,11 +94,11 @@ public class ChatConversationService {
             preview = new ChatThreadResponseDTO.Preview(latest.getSenderId().equals(actor), text,
                     latest.getRecalledAt() != null, latest.getCreatedAt());
         }
-        var peerUser = users.getById(peer);
-        var profile = peerUser.getProfile();
+        User peerUser = users.getById(peer);
+        UserProfile profile = peerUser.getProfile();
         return mapper.toThread(membership, request, peerUser.getUsername(), profile == null ? null : profile.getDisplayName(),
                 incoming, blocked, blocks.findByBlockerIdAndBlockedId(actor, peer).isPresent(),
-                !blocked && request.getConversationStatus() == ChatRequest.Status.ACCEPTED && updates.online(peer),
+                !blocked && request.getConversationStatus() == ChatRequest.Status.ACCEPTED && updates.isUserOnline(peer),
                 messages.countUnread(membership.getConversationId(), actor, ChatAccess.getLastReadMessageId(membership)),
                 ChatAccess.getLastReadMessageId(access.requirePeerMembership(request, actor)), preview);
     }

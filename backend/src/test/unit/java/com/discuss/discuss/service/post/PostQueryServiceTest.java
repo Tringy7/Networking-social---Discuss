@@ -37,7 +37,7 @@ class PostQueryServiceTest {
         when(repository.findAll(filter, PageRequest.of(0, 10))).thenReturn(new PageImpl<>(List.of(post)));
         var response = mock(PostResponseDTO.class);
         when(support.toResponse(post, user)).thenReturn(response);
-        assertThat(service.list(null, null, "latest", 0, 10, "java").getContent()).containsExactly(response);
+        assertThat(service.listPosts(null, null, "latest", 0, 10, "java").getContent()).containsExactly(response);
     }
 
     @Test
@@ -48,7 +48,7 @@ class PostQueryServiceTest {
         doThrow(new CommunityException(CommunityErrorCode.ACTIVE_MEMBERSHIP_REQUIRED))
                 .when(authorization).requireMembership(community, user);
         assertThatExceptionOfType(CommunityException.class)
-                .isThrownBy(() -> service.list("private", null, "latest", 0, 10, null));
+                .isThrownBy(() -> service.listPosts("private", null, "latest", 0, 10, null));
         verifyNoInteractions(repository, specifications);
     }
 

@@ -13,6 +13,7 @@ import com.discuss.discuss.utils.annotation.auth.HasRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -83,7 +84,7 @@ public class UserService {
     public Page<User> findForManagement(
             Pageable pageable, UserStatus status,
             UserRole role, String search) {
-        var filter = userSpecifications.hasStatus(status).and(userSpecifications.hasRole(role));
+        Specification<User> filter = userSpecifications.hasStatus(status).and(userSpecifications.hasRole(role));
         if (search != null && !search.isBlank()) filter = filter.and(userSpecifications.matchesUsernameOrEmail(search));
         return userRepository.findAll(filter, pageable);
     }

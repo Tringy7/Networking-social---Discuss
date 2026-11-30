@@ -34,7 +34,7 @@ class AdminPostServiceTest {
 
     @Test
     void deleteAuditsAfterSuccessfulDeletion() {
-        service.delete(3L);
+        service.deletePost(3L);
         var order = inOrder(posts, audit);
         order.verify(posts).deleteForAdmin(3L);
         order.verify(audit).record("DELETE_POST", "POST", 3L, null);
@@ -43,7 +43,7 @@ class AdminPostServiceTest {
     @Test
     void deleteDoesNotAuditWhenDeletionFails() {
         doThrow(new IllegalStateException("rejected")).when(posts).deleteForAdmin(3L);
-        assertThatThrownBy(() -> service.delete(3L)).hasMessage("rejected");
+        assertThatThrownBy(() -> service.deletePost(3L)).hasMessage("rejected");
         verifyNoInteractions(audit);
     }
 
@@ -52,7 +52,7 @@ class AdminPostServiceTest {
         var response = mock(PostResponseDTO.class);
         when(response.status()).thenReturn(PostStatus.PUBLISHED);
         when(posts.restoreForAdmin(3L)).thenReturn(response);
-        assertThat(service.restore(3L)).isSameAs(response);
+        assertThat(service.restorePost(3L)).isSameAs(response);
         verify(audit).record("RESTORE_POST", "POST", 3L, "PUBLISHED");
     }
 }

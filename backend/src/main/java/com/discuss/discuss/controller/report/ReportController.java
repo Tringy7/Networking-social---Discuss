@@ -86,7 +86,7 @@ public class ReportController {
     }
 
     @PostMapping("/reports")
-    public ResponseEntity<ReportResponseDTO> create(@Valid @RequestBody CreateReportRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(reportService.create(request));
+    public ResponseEntity<ReportResponseDTO> createReport(@Valid @RequestBody CreateReportRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(reportService.createReport(request));
     }
 }

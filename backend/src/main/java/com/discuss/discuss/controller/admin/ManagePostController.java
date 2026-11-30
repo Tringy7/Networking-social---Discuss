@@ -25,7 +25,7 @@ public class ManagePostController {
     private final AdminPostService adminPostService;
 
     @GetMapping
-    public ResponseEntity<PageResponseDTO<PostResponseDTO>> list(
+    public ResponseEntity<PageResponseDTO<PostResponseDTO>> listPostsForModeration(
             @RequestParam(required = false) PostStatus status,
             @RequestParam(required = false) @Size(max = 255) String communityName,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
@@ -33,7 +33,7 @@ public class ManagePostController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<PageResponseDTO<PostResponseDTO>> search(
+    public ResponseEntity<PageResponseDTO<PostResponseDTO>> searchPostsForModeration(
             @Valid @ModelAttribute AdminContentSearchRequestDTO request,
             @RequestParam(required = false) PostStatus status,
             @RequestParam(required = false) @Size(max = 255) String communityName,
@@ -47,13 +47,13 @@ public class ManagePostController {
     }
 
     @PatchMapping("/{id}/restore")
-    public ResponseEntity<PostResponseDTO> restore(@PathVariable @Positive Long id) {
-        return ResponseEntity.ok(adminPostService.restore(id));
+    public ResponseEntity<PostResponseDTO> restoreModeratedPost(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(adminPostService.restorePost(id));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse> delete(@PathVariable @Positive Long id) {
-        adminPostService.delete(id);
+    public ResponseEntity<ApiResponse> deletePost(@PathVariable @Positive Long id) {
+        adminPostService.deletePost(id);
         return ResponseEntity.ok(
                 new ApiResponse("Post id " + id + " deleted successfully"));
     }

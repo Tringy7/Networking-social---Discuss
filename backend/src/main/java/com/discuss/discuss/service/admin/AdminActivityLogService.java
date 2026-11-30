@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 @HasRole("ADMIN")
 public class AdminActivityLogService {
     private final ActivityLogService activityLogService;
-    public PageResponseDTO<AdminActivityLogResponseDTO> list(Long actorUserId, String action, String targetType, Pageable pageable) {
-        return activityLogService.list(actorUserId, action, targetType, pageable);
+    public PageResponseDTO<AdminActivityLogResponseDTO> listActivityLogs(Long actorUserId, String action, String targetType, Pageable pageable) {
+        return activityLogService.listActivityLogs(actorUserId, action, targetType, pageable);
     }
 }

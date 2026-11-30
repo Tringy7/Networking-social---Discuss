@@ -26,15 +26,15 @@ class ChatAccess {
     }
 
     public ChatRequest lockConversationParticipants(long id) {
-        var request = requireChatRequest(id);
+        ChatRequest request = requireChatRequest(id);
         lockPair(request.getSenderId(), request.getRecipientId());
         entities.refresh(request);
         return request;
     }
 
     public ChatRequest lockConversationForMember(long conversationId, long userId) {
-        var membership = requireConversationMember(conversationId, userId);
-        var request = lockConversationParticipants(conversationId);
+        ConversationMember membership = requireConversationMember(conversationId, userId);
+        ChatRequest request = lockConversationParticipants(conversationId);
         entities.refresh(membership);
         return request;
     }
@@ -49,7 +49,7 @@ class ChatAccess {
     }
 
     public void lockActiveUser(long id) {
-        var user = entities.find(User.class, id, LockModeType.PESSIMISTIC_WRITE);
+        User user = entities.find(User.class, id, LockModeType.PESSIMISTIC_WRITE);
         if (user != null) {
             entities.refresh(user);
         }

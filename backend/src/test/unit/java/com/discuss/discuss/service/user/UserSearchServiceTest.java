@@ -24,7 +24,7 @@ class UserSearchServiceTest {
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
     void searchReturnsEmptyWithoutDatabaseLookupForBlankQuery(String query) {
-        assertThat(service.search(query, pageable)).isEmpty();
+        assertThat(service.searchUsers(query, pageable)).isEmpty();
         verifyNoInteractions(users, minio);
     }
 
@@ -32,7 +32,7 @@ class UserSearchServiceTest {
     void searchUsesUsernameWhenProfileIsMissing() {
         var user = User.builder().id(1L).username("alice").build();
         when(users.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of(user)));
-        assertThat(service.search(" alice ", pageable).getContent()).singleElement().satisfies(dto -> {
+        assertThat(service.searchUsers(" alice ", pageable).getContent()).singleElement().satisfies(dto -> {
             assertThat(dto.username()).isEqualTo("alice");
             assertThat(dto.displayName()).isEqualTo("alice");
             assertThat(dto.avatarUrl()).isNull();
@@ -45,7 +45,7 @@ class UserSearchServiceTest {
                 .displayName("Alice Nguyen").bio("Hello").avatar("users/a.webp").build()).build();
         when(users.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of(user)));
         when(minio.buildFileUrl("users/a.webp")).thenReturn("https://media.example.test/a.webp");
-        assertThat(service.search("alice", pageable).getContent()).singleElement().satisfies(dto -> {
+        assertThat(service.searchUsers("alice", pageable).getContent()).singleElement().satisfies(dto -> {
             assertThat(dto.displayName()).isEqualTo("Alice Nguyen");
             assertThat(dto.bio()).isEqualTo("Hello");
             assertThat(dto.avatarUrl()).isEqualTo("https://media.example.test/a.webp");

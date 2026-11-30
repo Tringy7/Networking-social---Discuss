@@ -25,12 +25,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -127,7 +128,7 @@ public class CommunityDataInitializer implements CommandLineRunner {
                 continue;
             }
 
-            var existingCommunity = communityRepository.findByName(seed.name());
+            Optional<Community> existingCommunity = communityRepository.findByName(seed.name());
             boolean isNew = existingCommunity.isEmpty();
             Community community = existingCommunity.orElseGet(() -> communityRepository.save(Community.builder()
                     .owner(owner)

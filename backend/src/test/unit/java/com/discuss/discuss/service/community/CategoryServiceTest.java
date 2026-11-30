@@ -51,7 +51,7 @@ class CategoryServiceTest {
             saved.setId(9L);
             return saved;
         });
-        var result = service.create(new CategoryRequestDTO("  Java  ", " java "));
+        var result = service.createCategory(new CategoryRequestDTO("  Java  ", " java "));
         assertThat(result.id()).isEqualTo(9L);
         assertThat(result.name()).isEqualTo("Java");
         assertThat(result.slug()).isEqualTo("java");
@@ -62,7 +62,7 @@ class CategoryServiceTest {
     @Test
     void createRejectsDuplicateNameWithoutSaving() {
         when(categories.existsByNameIgnoreCaseAndIdNot("Java", -1L)).thenReturn(true);
-        assertError(() -> service.create(new CategoryRequestDTO("Java", "java")),
+        assertError(() -> service.createCategory(new CategoryRequestDTO("Java", "java")),
                 CommunityErrorCode.CATEGORY_ALREADY_EXISTS);
         verify(categories, never()).saveAndFlush(any());
     }
@@ -70,7 +70,7 @@ class CategoryServiceTest {
     @Test
     void createRejectsDuplicateSlugWithoutSaving() {
         when(categories.existsBySlugIgnoreCaseAndIdNot("java", -1L)).thenReturn(true);
-        assertError(() -> service.create(new CategoryRequestDTO("Java", "java")),
+        assertError(() -> service.createCategory(new CategoryRequestDTO("Java", "java")),
                 CommunityErrorCode.CATEGORY_ALREADY_EXISTS);
         verify(categories, never()).saveAndFlush(any());
     }
@@ -78,14 +78,14 @@ class CategoryServiceTest {
     @Test
     void createTranslatesDatabaseConflictAfterTheUniquenessPrecheck() {
         when(categories.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("concurrent insert"));
-        assertError(() -> service.create(new CategoryRequestDTO("Java", "java")),
+        assertError(() -> service.createCategory(new CategoryRequestDTO("Java", "java")),
                 CommunityErrorCode.CATEGORY_ALREADY_EXISTS);
     }
 
     @Test
     void updateExcludesItsOwnIdentityFromDuplicateChecks() {
         var category = existing();
-        var result = service.update(4L, new CategoryRequestDTO(" Java ", " java "));
+        var result = service.updateCategory(4L, new CategoryRequestDTO(" Java ", " java "));
         assertThat(result.id()).isEqualTo(4L);
         verify(categories).existsByNameIgnoreCaseAndIdNot("Java", 4L);
         verify(categories).existsBySlugIgnoreCaseAndIdNot("java", 4L);
@@ -94,7 +94,7 @@ class CategoryServiceTest {
 
     @Test
     void updateRejectsMissingCategoryWithoutSaving() {
-        assertError(() -> service.update(4L, new CategoryRequestDTO("Java", "java")),
+        assertError(() -> service.updateCategory(4L, new CategoryRequestDTO("Java", "java")),
                 CommunityErrorCode.CATEGORY_NOT_FOUND);
         verify(categories, never()).saveAndFlush(any());
     }
@@ -102,7 +102,7 @@ class CategoryServiceTest {
     @Test
     void deleteRemovesAnUnusedCategoryAndFlushesConstraints() {
         var category = existing();
-        service.delete(4L);
+        service.deleteCategory(4L);
         verify(categories).delete(category);
         verify(categories).flush();
     }
@@ -111,7 +111,7 @@ class CategoryServiceTest {
     void deleteRejectsCategoryReferencedByCommunity() {
         existing();
         when(info.existsByCategoryId(4L)).thenReturn(true);
-        assertError(() -> service.delete(4L), CommunityErrorCode.CATEGORY_IN_USE);
+        assertError(() -> service.deleteCategory(4L), CommunityErrorCode.CATEGORY_IN_USE);
         verify(categories, never()).delete(any());
     }
 
@@ -119,7 +119,7 @@ class CategoryServiceTest {
     void deleteTranslatesConstraintFailureWhenReferenceAppearsAfterPrecheck() {
         existing();
         doThrow(new DataIntegrityViolationException("concurrent reference")).when(categories).flush();
-        assertError(() -> service.delete(4L), CommunityErrorCode.CATEGORY_IN_USE);
+        assertError(() -> service.deleteCategory(4L), CommunityErrorCode.CATEGORY_IN_USE);
     }
 
     private Category category() {

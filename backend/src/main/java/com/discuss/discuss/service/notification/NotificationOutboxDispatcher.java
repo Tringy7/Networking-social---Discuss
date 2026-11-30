@@ -1,12 +1,9 @@
 package com.discuss.discuss.service.notification;
 
 import com.discuss.discuss.config.logging.NotificationSqlLogFilter;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.util.concurrent.ScheduledFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC.MDCCloseable;
 import org.slf4j.MDC;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -16,6 +13,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.concurrent.ScheduledFuture;
 
 @Component
 @RequiredArgsConstructor
@@ -72,7 +74,7 @@ class NotificationOutboxDispatcher {
             scheduledAt = null;
             running = true;
         }
-        try (var ignored = MDC.putCloseable(NotificationSqlLogFilter.WORKER_CONTEXT, "true")) {
+        try (MDCCloseable ignored = MDC.putCloseable(NotificationSqlLogFilter.WORKER_CONTEXT, "true")) {
             worker.processDueNotificationEvents().ifPresent(next -> {
                 Duration wait = Duration.between(LocalDateTime.now(), next);
                 scheduleOutboxDispatch(Instant.now().plus(wait.isNegative() ? Duration.ZERO : wait));

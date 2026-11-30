@@ -53,7 +53,7 @@ class CommentServiceTest {
         when(support.visibleComment(3L)).thenReturn(comment);
 
         assertThatExceptionOfType(CommentException.class)
-                .isThrownBy(() -> comments.update(3L, new UpdateCommentRequestDTO("New")))
+                .isThrownBy(() -> comments.updateComment(3L, new UpdateCommentRequestDTO("New")))
                 .extracting(CommentException::getError).isEqualTo(CommentErrorCode.COMMENT_EDIT_FORBIDDEN);
         assertThat(comment.getContent()).isEqualTo("Original");
         verifyNoInteractions(repository);
@@ -64,7 +64,7 @@ class CommentServiceTest {
         when(users.getCurrentUser()).thenReturn(author);
         when(support.visibleComment(3L)).thenReturn(comment);
 
-        comments.delete(3L);
+        comments.deleteComment(3L);
 
         assertThat(comment.getStatus()).isEqualTo(CommentStatus.DELETED);
         assertThat(comment.getContent()).isEqualTo("[deleted]");
@@ -75,7 +75,7 @@ class CommentServiceTest {
     void createPersistsTrimmedVisibleCommentAndEnqueuesNotification() {
         createContext();
         var request = new CreateCommentRequestDTO(5L, null, " Hello ");
-        comments.create(request);
+        comments.createComment(request);
         verify(repository).saveAndFlush(argThat(c -> c.getUser() == author && c.getPost() == comment.getPost()
                 && c.getContent().equals("Hello") && c.getStatus() == CommentStatus.VISIBLE
                 && c.getParentComment() == null));
@@ -87,7 +87,7 @@ class CommentServiceTest {
     void createReplyKeepsParentFromTheSamePost() {
         createContext();
         when(support.visibleComment(3L)).thenReturn(comment);
-        comments.create(new CreateCommentRequestDTO(5L, 3L, "Reply"), List.of());
+        comments.createComment(new CreateCommentRequestDTO(5L, 3L, "Reply"), List.of());
         verify(repository).saveAndFlush(argThat(c -> c.getParentComment() == comment));
     }
 
@@ -96,21 +96,21 @@ class CommentServiceTest {
         createContext();
         var parent = Comment.builder().post(Post.builder().id(99L).build()).build();
         when(support.visibleComment(3L)).thenReturn(parent);
-        assertError(() -> comments.create(new CreateCommentRequestDTO(5L, 3L, "Reply")),
+        assertError(() -> comments.createComment(new CreateCommentRequestDTO(5L, 3L, "Reply")),
                 CommentErrorCode.PARENT_POST_MISMATCH);
         verifyNoInteractions(repository, events);
     }
 
     @Test
     void createRejectsBlankCommentWithoutAttachments() {
-        assertError(() -> comments.create(new CreateCommentRequestDTO(5L, null, " ")),
+        assertError(() -> comments.createComment(new CreateCommentRequestDTO(5L, null, " ")),
                 CommentErrorCode.EMPTY_COMMENT);
         verifyNoInteractions(repository, users, events);
     }
 
     @Test
     void createRejectsContentOverTenThousandCharacters() {
-        assertError(() -> comments.create(new CreateCommentRequestDTO(5L, null, "x".repeat(10001))),
+        assertError(() -> comments.createComment(new CreateCommentRequestDTO(5L, null, "x".repeat(10001))),
                 CommentErrorCode.CONTENT_TOO_LONG);
         verifyNoInteractions(repository, users, events);
     }
@@ -118,7 +118,7 @@ class CommentServiceTest {
     @Test
     void createAcceptsTenThousandCharacterBoundary() {
         createContext();
-        comments.create(new CreateCommentRequestDTO(5L, null, "x".repeat(10000)));
+        comments.createComment(new CreateCommentRequestDTO(5L, null, "x".repeat(10000)));
         verify(repository).saveAndFlush(argThat(c -> c.getContent().length() == 10000));
     }
 
@@ -127,7 +127,7 @@ class CommentServiceTest {
         when(users.getCurrentUser()).thenReturn(author);
         when(support.notFound(CommentErrorCode.POST_NOT_FOUND))
                 .thenReturn(new CommentException(CommentErrorCode.POST_NOT_FOUND));
-        assertError(() -> comments.create(new CreateCommentRequestDTO(5L, null, "Hello")),
+        assertError(() -> comments.createComment(new CreateCommentRequestDTO(5L, null, "Hello")),
                 CommentErrorCode.POST_NOT_FOUND);
         verifyNoInteractions(repository, events);
     }
@@ -135,7 +135,7 @@ class CommentServiceTest {
     @Test
     void updateChangesAuthorsContentAfterPermissionCheck() {
         existingContext();
-        comments.update(3L, new UpdateCommentRequestDTO(" Updated "));
+        comments.updateComment(3L, new UpdateCommentRequestDTO(" Updated "));
         assertThat(comment.getContent()).isEqualTo("Updated");
         verify(authorization).requireCommentPermission(comment.getPost().getCommunity(), author);
         verify(repository).flush();
@@ -176,7 +176,7 @@ class CommentServiceTest {
         when(support.visibleComment(3L)).thenReturn(comment);
         doThrow(new CommunityException(CommunityErrorCode.MODERATOR_OR_OWNER_REQUIRED))
                 .when(authorization).requireModeratorOrOwner(any(), any());
-        assertThatThrownBy(() -> comments.delete(3L)).isInstanceOf(CommunityException.class);
+        assertThatThrownBy(() -> comments.deleteComment(3L)).isInstanceOf(CommunityException.class);
         assertThat(comment.getStatus()).isEqualTo(CommentStatus.VISIBLE);
         assertThat(comment.getContent()).isEqualTo("Original");
     }

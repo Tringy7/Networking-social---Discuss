@@ -53,7 +53,7 @@ class ReportServiceTest {
             case COMMUNITY -> when(communityReports.saveAndFlush(any())).thenAnswer(c -> { CommunityReport r=c.getArgument(0); r.setId(20L); return r; });
             case MESSAGE -> when(chatReports.saveAndFlush(any())).thenAnswer(c -> { ChatMessageReport r=c.getArgument(0); r.setId(20L); return r; });
         }
-        var result = service.create(request(type));
+        var result = service.createReport(request(type));
         assertThat(result.targetType()).isEqualTo(type);
         assertThat(result.targetId()).isEqualTo(10L);
         assertThat(result.reporterUsername()).isEqualTo("alice");
@@ -67,7 +67,7 @@ class ReportServiceTest {
     @EnumSource(ReportTargetType.class)
     void createRejectsDuplicatePendingReportWithoutSavingOrNotifying(ReportTargetType type) {
         prepareTarget(type, true);
-        assertThatExceptionOfType(ReportException.class).isThrownBy(() -> service.create(request(type)))
+        assertThatExceptionOfType(ReportException.class).isThrownBy(() -> service.createReport(request(type)))
                 .extracting(ReportException::getError).isEqualTo(ReportErrorCode.DUPLICATE_PENDING_REPORT);
         verify(postReports, never()).saveAndFlush(any());
         verify(commentReports, never()).saveAndFlush(any());

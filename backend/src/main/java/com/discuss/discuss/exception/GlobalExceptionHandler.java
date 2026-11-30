@@ -1,18 +1,19 @@
 package com.discuss.discuss.exception;
 
 import com.discuss.discuss.exception.auth.AuthException;
+import com.discuss.discuss.exception.chat.ChatErrorCode;
+import com.discuss.discuss.exception.chat.ChatException;
 import com.discuss.discuss.exception.comment.CommentException;
 import com.discuss.discuss.exception.community.CommunityException;
 import com.discuss.discuss.exception.media.MediaException;
-import com.discuss.discuss.exception.user.UserException;
 import com.discuss.discuss.exception.post.PostException;
 import com.discuss.discuss.exception.report.ReportException;
-import com.discuss.discuss.exception.chat.ChatException;
+import com.discuss.discuss.exception.user.UserException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -53,7 +54,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ChatException.class)
     public ResponseEntity<Map<String, Object>> handleChatException(ChatException ex) {
-        var error = ex.getError();
+        ChatErrorCode error = ex.getError();
         log.warn("[CHAT] error={}, status={}, message={}", error.name(), error.getStatus().value(), ex.getMessage());
         return ResponseEntity.status(error.getStatus())
                 .body(Map.of("status", error.getStatus().value(), "message", ex.getMessage()));

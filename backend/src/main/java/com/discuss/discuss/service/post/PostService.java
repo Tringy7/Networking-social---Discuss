@@ -10,32 +10,34 @@ import com.discuss.discuss.entity.PostVote;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.enums.CommunityStatus;
 import com.discuss.discuss.enums.PostStatus;
-import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.PostType;
+import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.VoteType;
 import com.discuss.discuss.exception.post.PostErrorCode;
 import com.discuss.discuss.exception.post.PostException;
 import com.discuss.discuss.mapper.post.PostMapper;
+import com.discuss.discuss.repository.PostContentRepository;
 import com.discuss.discuss.repository.PostRepository;
 import com.discuss.discuss.repository.PostSaveRepository;
 import com.discuss.discuss.repository.PostVoteRepository;
-import com.discuss.discuss.repository.PostContentRepository;
 import com.discuss.discuss.service.community.CommunityAuthorizationService;
 import com.discuss.discuss.service.community.CommunitySupport;
 import com.discuss.discuss.service.notification.NotificationEvents;
 import com.discuss.discuss.service.user.UserService;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
 import jakarta.validation.Valid;
-import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -199,7 +201,7 @@ public class PostService {
         User user = userService.getCurrentUser();
         Post post = postSupport.lockPublished(id);
         postSupport.requireRead(post, user);
-        var existing = postSaveRepository.findByPostIdAndUserId(id, user.getId());
+        Optional<PostSave> existing = postSaveRepository.findByPostIdAndUserId(id, user.getId());
         if (saved && existing.isEmpty()) {
             postSaveRepository.save(PostSave.builder().post(post).user(user).build());
         } else if (!saved) {

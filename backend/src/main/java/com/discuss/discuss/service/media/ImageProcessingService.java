@@ -1,9 +1,5 @@
 package com.discuss.discuss.service.media;
 
-import java.util.Set;
-import java.util.Optional;
-import java.util.Locale;
-import java.util.List;
 import com.discuss.discuss.enums.ImageKind;
 import com.discuss.discuss.exception.media.MediaErrorCode;
 import com.discuss.discuss.exception.media.MediaException;
@@ -14,13 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.IIOImage;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageWriter;
-import javax.imageio.stream.ImageInputStream;
-import javax.imageio.stream.ImageOutputStream;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -28,7 +17,18 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Semaphore;
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.ImageOutputStream;
 
 /**
  * Validates, resizes/crops and re-encodes uploaded images while preserving
@@ -138,11 +138,11 @@ public class ImageProcessingService {
         try {
             // Decode every upload and store only re-encoded PNG image bytes.
             java.awt.image.BufferedImage image;
-            try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
                 if (input == null) throw new MediaException(MediaErrorCode.INVALID_IMAGE);
-                var readers = ImageIO.getImageReaders(input);
+                Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
                 if (!readers.hasNext()) throw new MediaException(MediaErrorCode.INVALID_IMAGE);
-                var reader = readers.next();
+                ImageReader reader = readers.next();
                 try {
                     String format = reader.getFormatName().toLowerCase(Locale.ROOT);
                     if (!Set.of("jpeg", "jpg", "png", "webp", "gif").contains(format)) {
