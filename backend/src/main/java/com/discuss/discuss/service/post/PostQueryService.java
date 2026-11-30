@@ -15,6 +15,7 @@ import com.discuss.discuss.service.community.CommunitySupport;
 import com.discuss.discuss.service.user.UserService;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -35,7 +36,7 @@ public class PostQueryService {
     private final PostSpecifications postSpecifications;
 
     @Transactional(readOnly = true)
-    public PageResponseDTO<PostResponseDTO> list(String communityName, String username, String tab,
+    public PageResponseDTO<PostResponseDTO> listPosts(String communityName, String username, String tab,
                                                  int page, int size, String searchKeyword) {
         User currentUser = userService.getCurrentUser();
         Community community = resolveListCommunity(communityName, currentUser);
@@ -58,12 +59,12 @@ public class PostQueryService {
     public PageResponseDTO<TrashedPostResponseDTO> listTrash(int page, int size) {
         User user = userService.getCurrentUser();
 
-        var pageable = PageRequest.of(page, size,
+        PageRequest pageable = PageRequest.of(page, size,
                 Sort.by("deletedAt").descending()
                         .and(Sort.by("id").descending()));
 
         Specification<Post> specification = postSpecifications.buildTrashSpecification(user);
-        var result = postRepository.findAll(specification, pageable);
+        Page<Post> result = postRepository.findAll(specification, pageable);
 
         return pageMapper.toResponse(result.map(post -> new TrashedPostResponseDTO(
                 postSupport.toResponse(post, user),

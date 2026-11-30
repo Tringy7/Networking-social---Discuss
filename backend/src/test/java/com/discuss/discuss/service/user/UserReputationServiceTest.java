@@ -1,6 +1,7 @@
 package com.discuss.discuss.service.user;
 
 import com.discuss.discuss.dto.user.UserReputationDTO.Rank;
+import com.discuss.discuss.dto.user.UserReputationDTO;
 import com.discuss.discuss.enums.CommentStatus;
 import com.discuss.discuss.enums.CommunityStatus;
 import com.discuss.discuss.enums.PostStatus;
@@ -27,7 +28,7 @@ class UserReputationServiceTest {
     void appliesRankAtDefaultBoundaries(long upvotes, Rank rank, boolean trusted) {
         postVotes(VoteType.UP, upvotes);
 
-        var result = reputation.getReputation(7L);
+        UserReputationDTO result = reputation.getReputation(7L);
 
         assertThat(result).isEqualTo(new com.discuss.discuss.dto.user.UserReputationDTO(upvotes * 2, rank, trusted));
     }

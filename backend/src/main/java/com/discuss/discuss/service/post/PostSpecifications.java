@@ -13,12 +13,15 @@ import com.discuss.discuss.enums.MembershipStatus;
 import com.discuss.discuss.enums.PostStatus;
 import com.discuss.discuss.enums.VoteType;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Component;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Component;
 
 @Component
 public class PostSpecifications {
@@ -64,8 +67,8 @@ public class PostSpecifications {
     /** Post đã đăng, community còn hoạt động, và (community public hoặc currentUser là memberRoot active). */
     private Specification<Post> visibleTo(User currentUser) {
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
-            var membershipQuery = criteriaQuery.subquery(Long.class);
-            var memberRoot = membershipQuery.from(CommunityMember.class);
+            Subquery<Long> membershipQuery = criteriaQuery.subquery(Long.class);
+            Root<CommunityMember> memberRoot = membershipQuery.from(CommunityMember.class);
             membershipQuery.select(memberRoot.get("id")).where(
                     criteriaBuilder.equal(memberRoot.get("community"), postRoot.get("community")),
                     criteriaBuilder.equal(memberRoot.get("user").get("id"), currentUser.getId()),
@@ -96,8 +99,8 @@ public class PostSpecifications {
         }
         String searchPattern = likePattern(searchKeyword);
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
-            var contentQuery = criteriaQuery.subquery(Long.class);
-            var contentRoot = contentQuery.from(PostContent.class);
+            Subquery<Long> contentQuery = criteriaQuery.subquery(Long.class);
+            Root<PostContent> contentRoot = contentQuery.from(PostContent.class);
 
             contentQuery.select(contentRoot.get("id")).where(
                     criteriaBuilder.equal(contentRoot.get("post"), postRoot),
@@ -115,8 +118,8 @@ public class PostSpecifications {
             List<Order> sortOrders = new ArrayList<>();
             if (sortPinnedFirst) sortOrders.add(criteriaBuilder.desc(postRoot.get("isPinned")));
             if (sortByPopularity) {
-                var voteScoreQuery = criteriaQuery.subquery(Long.class);
-                var voteRoot = voteScoreQuery.from(PostVote.class);
+                Subquery<Long> voteScoreQuery = criteriaQuery.subquery(Long.class);
+                Root<PostVote> voteRoot = voteScoreQuery.from(PostVote.class);
                 voteScoreQuery.select(criteriaBuilder.coalesce(criteriaBuilder.sum(criteriaBuilder.<Long>selectCase()
                         .when(criteriaBuilder.equal(voteRoot.get("voteType"), VoteType.UP), 1L)
                         .otherwise(-1L)), 0L)).where(criteriaBuilder.equal(voteRoot.get("post"), postRoot));
@@ -140,13 +143,13 @@ public class PostSpecifications {
 
     private Specification<Post> savedBy(User user) {
         return (root, query, cb) -> {
-            var saves = query.subquery(Long.class);
-            var saved = saves.from(PostSave.class);
+            Subquery<Long> saves = query.subquery(Long.class);
+            Root<PostSave> saved = saves.from(PostSave.class);
             saves.select(saved.get("id")).where(cb.equal(saved.get("post"), root),
                     cb.equal(saved.get("user").get("id"), user.getId()));
             if (query.getResultType() != Long.class) {
-                var savedAt = query.subquery(LocalDateTime.class);
-                var savedEntry = savedAt.from(PostSave.class);
+                Subquery<LocalDateTime> savedAt = query.subquery(LocalDateTime.class);
+                Root<PostSave> savedEntry = savedAt.from(PostSave.class);
                 savedAt.select(savedEntry.get("createdAt")).where(cb.equal(savedEntry.get("post"), root),
                         cb.equal(savedEntry.get("user").get("id"), user.getId()));
                 query.orderBy(cb.desc(savedAt), cb.desc(saves));

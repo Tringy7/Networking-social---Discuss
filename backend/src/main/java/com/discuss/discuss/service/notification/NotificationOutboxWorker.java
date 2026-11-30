@@ -9,16 +9,17 @@ import com.discuss.discuss.repository.OutboxEventRepository;
 import com.discuss.discuss.service.post.PostSupport;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Component
 @Slf4j
@@ -45,7 +46,7 @@ public class NotificationOutboxWorker {
     }
 
     Optional<LocalDateTime> processDueNotificationEvents() {
-        var ids = events.findDueIds(OutboxStatus.PENDING, LocalDateTime.now(), PageRequest.of(0, BATCH_SIZE));
+        List<Long> ids = events.findDueIds(OutboxStatus.PENDING, LocalDateTime.now(), PageRequest.of(0, BATCH_SIZE));
         for (Long id : ids) {
             try {
                 transaction.executeWithoutResult(ignored -> processNotificationEvent(id));
@@ -61,7 +62,7 @@ public class NotificationOutboxWorker {
     }
 
     private void processNotificationEvent(Long id) {
-        var event = lockDueNotificationEvent(id);
+        OutboxEvent event = lockDueNotificationEvent(id);
         if (event == null) {
             return;
         }
@@ -73,7 +74,7 @@ public class NotificationOutboxWorker {
             case REPORT_REVIEWED -> saveRecipientNotification(event, event.getReporterId(), NotificationType.REPORT_REVIEWED, null);
             case REPORT_WARNING -> notifyReportWarning(event);
             case COMMUNITY_LOCKED -> {
-                var community = entities.find(Community.class, event.getCommunityId());
+                Community community = entities.find(Community.class, event.getCommunityId());
                 if (community != null) {
                     saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.COMMUNITY_LOCKED, community.getName());
                 }
@@ -92,12 +93,12 @@ public class NotificationOutboxWorker {
     }
 
     private void notifyCommunityMembersOfNewPost(OutboxEvent event) {
-        var post = entities.find(Post.class, event.getPostId());
+        Post post = entities.find(Post.class, event.getPostId());
         if (!isPostPublishedInActiveCommunity(post)) {
             return;
         }
-        var community = post.getCommunity();
-        var recipients = memberships.findNotificationRecipientIds(
+        Community community = post.getCommunity();
+        List<Long> recipients = memberships.findNotificationRecipientIds(
                 event.getCommunityId(), MembershipStatus.ACTIVE, event.getActorId());
         for (Long recipient : recipients) {
             saveRecipientNotification(event, recipient, NotificationType.COMMUNITY_POST_CREATED, community.getName());
@@ -105,11 +106,11 @@ public class NotificationOutboxWorker {
     }
 
     private void notifyCommentRecipient(OutboxEvent event) {
-        var comment = entities.find(Comment.class, event.getCommentId());
+        Comment comment = entities.find(Comment.class, event.getCommentId());
         if (comment == null || comment.getStatus() != CommentStatus.VISIBLE || !isPostPublishedInActiveCommunity(comment.getPost())) {
             return;
         }
-        var post = comment.getPost();
+        Post post = comment.getPost();
         Map<Long, NotificationType> recipients = new HashMap<>();
         recipients.put(post.getUser().getId(), NotificationType.POST_COMMENTED);
         if (comment.getParentComment() != null) {
@@ -117,7 +118,7 @@ public class NotificationOutboxWorker {
         }
         recipients.remove(event.getActorId());
         recipients.forEach((recipient, type) -> {
-            var user = entities.find(User.class, recipient);
+            User user = entities.find(User.class, recipient);
             if (user != null && user.getStatus() == UserStatus.ACTIVE && canRecipientReadPost(post, user)) {
                 saveRecipientNotification(event, recipient, type, post.getCommunity().getName());
             }
@@ -125,9 +126,9 @@ public class NotificationOutboxWorker {
     }
 
     private void notifyReportSubmitted(OutboxEvent event) {
-        var community = event.getCommunityId() == null ? null : entities.find(Community.class, event.getCommunityId());
+        Community community = event.getCommunityId() == null ? null : entities.find(Community.class, event.getCommunityId());
         if (event.getReportTargetType() == ReportTargetType.COMMUNITY || event.getReportTargetType() == ReportTargetType.MESSAGE) {
-            var admins = entities.createQuery("""
+            List<Long> admins = entities.createQuery("""
                     select u.id from User u where u.role = :role and u.status = :status and u.id <> :actor
                     """, Long.class).setParameter("role", UserRole.ADMIN).setParameter("status", UserStatus.ACTIVE)
                     .setParameter("actor", event.getActorId()).getResultList();
@@ -140,7 +141,7 @@ public class NotificationOutboxWorker {
     }
 
     private void notifyMembershipDecision(OutboxEvent event, NotificationType applicantType, NotificationType staffType) {
-        var community = entities.find(Community.class, event.getCommunityId());
+        Community community = entities.find(Community.class, event.getCommunityId());
         if (community == null || community.getStatus() != CommunityStatus.ACTIVE) {
             return;
         }
@@ -153,7 +154,7 @@ public class NotificationOutboxWorker {
     }
 
     private void notifyReportWarning(OutboxEvent event) {
-        var community = entities.find(Community.class, event.getCommunityId());
+        Community community = entities.find(Community.class, event.getCommunityId());
         saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.REPORT_WARNING,
                 community == null ? null : community.getName());
     }
@@ -182,13 +183,13 @@ public class NotificationOutboxWorker {
     }
 
     private OutboxEvent lockDueNotificationEvent(Long id) {
-        var event = entities.find(OutboxEvent.class, id, LockModeType.PESSIMISTIC_WRITE);
+        OutboxEvent event = entities.find(OutboxEvent.class, id, LockModeType.PESSIMISTIC_WRITE);
         return event != null && event.getStatus() == OutboxStatus.PENDING
                 && !event.getNextAttemptAt().isAfter(LocalDateTime.now()) ? event : null;
     }
 
     private void recordNotificationEventFailure(Long id, RuntimeException failure) {
-        var event = lockDueNotificationEvent(id);
+        OutboxEvent event = lockDueNotificationEvent(id);
         if (event == null) {
             return;
         }

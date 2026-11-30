@@ -59,7 +59,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   hydrate: () => {
     if (syncing) return syncing;
-    const refresh = enqueue(async (isCurrent) => {
+    const refreshRequest = enqueue(async (isCurrent) => {
       const count = await notificationService.getUnreadNotificationCount(excludedNotificationTypes(currentUserId()));
       const pages = await Promise.all(Array.from({ length: get().page + 1 }, (_, page) =>
         notificationService.getNotifications(page, false, excludedNotificationTypes(currentUserId()))));
@@ -80,7 +80,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         hasMore: !pages[page].last,
       });
     });
-    syncing = refresh.finally(() => {
+    syncing = refreshRequest.finally(() => {
       if (syncing === pending) syncing = undefined;
     });
     const pending = syncing;

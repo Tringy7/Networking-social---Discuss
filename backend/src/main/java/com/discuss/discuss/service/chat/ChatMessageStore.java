@@ -15,8 +15,8 @@ import java.time.temporal.ChronoUnit;
 class ChatMessageStore {
     private final MessageRepository messages;
 
-    public Message insert(long id, long actor, String text, Long clientId) {
-        var message = new Message();
+    public Message saveMessage(long id, long actor, String text, Long clientId) {
+        Message message = new Message();
         message.setConversationId(id);
         message.setSenderId(actor);
         message.setBody(text.strip());
@@ -35,7 +35,7 @@ class ChatMessageStore {
     }
 
     public Message requireVisibleMessage(long conversationId, long messageId, long userId) {
-        var message = findMessage(conversationId, messageId);
+        Message message = findMessage(conversationId, messageId);
         if (hidden(message, userId) || message.getRecalledAt() != null) {
             throw new ChatException(ChatErrorCode.MESSAGE_NOT_FOUND);
         }

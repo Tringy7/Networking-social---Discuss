@@ -44,14 +44,14 @@ class NotificationControllerIntegrationTest extends AbstractApiIntegrationTest {
     void summaryChangesWhenANewNotificationReplacesTheUnreadCountOfAnOlderOne() throws Exception {
         User actor = user(UserRole.USER);
         User recipient = user(UserRole.USER);
-        var original = notification(actor, recipient);
+        Notification original = notification(actor, recipient);
         mvc.perform(get("/notifications/unread-count").with(as(recipient)))
                 .andExpect(jsonPath("$.unreadCount").value(1))
                 .andExpect(jsonPath("$.latestId").value(original.getId()));
 
         mvc.perform(put("/notifications/{id}/read", original.getId()).with(as(recipient)))
                 .andExpect(status().isNoContent());
-        var latest = notification(actor, recipient);
+        Notification latest = notification(actor, recipient);
         mvc.perform(get("/notifications/unread-count").with(as(recipient)))
                 .andExpect(jsonPath("$.unreadCount").value(1))
                 .andExpect(jsonPath("$.latestId").value(latest.getId()))

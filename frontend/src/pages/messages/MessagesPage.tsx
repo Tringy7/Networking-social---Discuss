@@ -71,7 +71,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
 }) {
   const peer = target.to?.trim() ?? '';
   const threads = useChatStore(state => state.threads);
-  const refresh = useChatStore(state => state.refresh);
+  const refreshConversations = useChatStore(state => state.refreshConversations);
   const id = Number(target.id) || threads.find(item => item.peer.toLowerCase() === peer.toLowerCase())?.id || 0;
   const liveUpdate = useChatStore(state => state.update);
   const [reportId, setReportId] = useState<number>();
@@ -112,10 +112,10 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
 
   useEffect(() => {
     let active = true;
-    refresh().catch(() => { if (active) setError('Không thể tải cuộc trò chuyện.'); })
+    refreshConversations().catch(() => { if (active) setError('Không thể tải cuộc trò chuyện.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [refresh]);
+  }, [refreshConversations]);
 
   useEffect(() => {
     if (liveUpdate.sequence && (!liveUpdate.id || liveUpdate.id === id)) {
@@ -153,12 +153,12 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
         await chatService.markConversationAsRead(id, incoming.id);
         if (!current) return;
         readCursor.current.through = incoming.id;
-        if (useChatStore.getState().connection !== 'connected') await refresh();
+        if (useChatStore.getState().connection !== 'connected') await refreshConversations();
       }
     }
     void loadHistory().catch(() => { if (current) setError('Không thể tải lịch sử tin nhắn.'); });
     return () => { current = false; };
-  }, [id, refresh, historyReload, active]);
+  }, [id, refreshConversations, historyReload, active]);
 
   useEffect(() => {
     const last = history.entries.at(-1)?.id ?? 0;
@@ -185,21 +185,25 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
     setDraggingFiles(false);
   }
 
-  async function run(action: () => Promise<unknown>) {
+  async function runChatAction(action: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
     setError('');
-    try { await action(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : 'Không thể thực hiện thao tác.'); }
-    finally { setBusy(false); }
+    try {
+      await action();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Không thể thực hiện thao tác.');
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function send(event: FormEvent<HTMLFormElement>) {
+  function submitChatMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = draft.trim();
     if (!canSend || (!text && (!files.length || !!editing)) || busy) return;
     if (editing) {
-      void run(async () => {
+      void runChatAction(async () => {
         await chatService.editMessage(id, editing.id, text);
         setEditing(undefined);
         setDraft('');
@@ -214,7 +218,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
       && lastAttempt.replyToId === replyToId && lastAttempt.files === files;
     const key = unchanged ? lastAttempt.key : createChatClientId();
     retry.current = { target, text, key, replyToId, files };
-    void run(async () => {
+    void runChatAction(async () => {
       if (!id) {
         const opened = await chatService.openConversationAndSendMessage(peer, text, key);
         setTab('chat');
@@ -230,7 +234,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
       setFiles([]);
       setReply(undefined);
       retry.current = null;
-      await refresh();
+      await refreshConversations();
     });
   }
 
@@ -279,7 +283,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
         <button type="button" className="chat-primary" onClick={openComposer} disabled={busy}><Plus size={17} /> Tin nhắn mới</button>
       </div>
     </header>}
-    {error && <div className="chat-error" role="alert"><span>{error}</span><button type="button" className="chat-control" onClick={() => void run(async () => { await refresh(); setHistoryReload(value => ({ revision: value.revision + 1, latestOnly: false })); })}>Thử lại</button></div>}
+    {error && <div className="chat-error" role="alert"><span>{error}</span><button type="button" className="chat-control" onClick={() => void runChatAction(async () => { await refreshConversations(); setHistoryReload(value => ({ revision: value.revision + 1, latestOnly: false })); })}>Thử lại</button></div>}
     <div className={id || peer || choosingRecipient ? 'chat-frame chat-open' : 'chat-frame'}>
       <aside className="chat-sidebar" aria-label="Cuộc trò chuyện">
         <div className="chat-sidebar-toolbar">
@@ -369,12 +373,12 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
                 if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open');
               }}>
                 {(['pinned', 'hidden', 'muted'] as const).map(setting =>
-                  <button type="button" key={setting} disabled={busy} onClick={() => void run(async () => {
-                    await chatService.updateConversationPreferences(id, { [setting]: !thread[setting] }); await refresh();
+                  <button type="button" key={setting} disabled={busy} onClick={() => void runChatAction(async () => {
+                    await chatService.updateConversationPreferences(id, { [setting]: !thread[setting] }); await refreshConversations();
                   })}>{({ pinned: thread.pinned ? 'Bỏ ghim' : 'Ghim', hidden: thread.hidden ? 'Hiện lại' : 'Ẩn', muted: thread.muted ? 'Bật thông báo' : 'Tắt thông báo' })[setting]}</button>)}
-                <button type="button" disabled={busy || (thread.blocked && !thread.blockedByMe)} onClick={() => void run(async () => {
+                <button type="button" disabled={busy || (thread.blocked && !thread.blockedByMe)} onClick={() => void runChatAction(async () => {
                   await (thread.blockedByMe ? chatService.unblockUserForChat(thread.peer) : chatService.blockUserForChat(thread.peer));
-                  await refresh();
+                  await refreshConversations();
                 })}>{thread.blockedByMe ? 'Gỡ chặn' : 'Chặn người dùng'}</button>
               </div>
             </details>}
@@ -385,7 +389,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
               shouldScroll.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 80;
             }}>
             {id > 0 && history.id !== id && !error && <p role="status">Đang tải lịch sử…</p>}
-            {id > 0 && entries.length > 0 && hasMore && <button type="button" className="chat-older chat-control" disabled={busy} onClick={() => void run(async () => {
+            {id > 0 && entries.length > 0 && hasMore && <button type="button" className="chat-older chat-control" disabled={busy} onClick={() => void runChatAction(async () => {
               const page = await chatService.getMessageHistory(id, entries[0].id);
               setHistory(current => current.id !== id ? current : {
                 id, hasMore: page.length === 30, entries: [...page.reverse(), ...current.entries].filter((entry, index, all) => all.findIndex(item => item.id === entry.id) === index),
@@ -422,20 +426,20 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
                   {!entry.mine && <button type="button" onClick={() => setReportId(entry.id)}>Báo cáo</button>}
                   {entry.mine && thread && <>
                     <button type="button" onClick={() => { setReply(undefined); setFiles([]); setEditing(entry); setDraft(entry.text ?? ''); }}>Sửa</button>
-                    <button type="button" onClick={() => void run(async () => {
+                    <button type="button" onClick={() => void runChatAction(async () => {
                       await chatService.recallMessageForEveryone(id, entry.id); setHistoryReload(value => ({ revision: value.revision + 1, latestOnly: false }));
                     })}>Thu hồi</button>
                   </>}
                   {canSend && reactionOptions.map(([code, icon]) => {
                     const selected = entry.reactions.some(item => item.mine && (item.emoji === code || item.emoji === icon));
                     return <button key={code} type="button" aria-pressed={selected}
-                      aria-label={`Biểu cảm ${icon}`} onClick={() => void run(async () => {
+                      aria-label={`Biểu cảm ${icon}`} onClick={() => void runChatAction(async () => {
                         if (selected) await chatService.removeMessageReaction(id, entry.id);
                         else await chatService.setMessageReaction(id, entry.id, code);
                         setHistoryReload(value => ({ revision: value.revision + 1, latestOnly: false }));
                       })}>{icon}</button>;
                   })}
-                  <button type="button" onClick={() => void run(async () => {
+                  <button type="button" onClick={() => void runChatAction(async () => {
                     await chatService.hideMessageForCurrentUser(id, entry.id); setHistoryReload(value => ({ revision: value.revision + 1, latestOnly: false }));
                   })}>Xóa phía tôi</button>
                 </div></details>}
@@ -448,7 +452,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
             <span>{editing ? 'Đang sửa tin nhắn' : `Trả lời · ${reply?.text}`}</span>
             <button type="button" onClick={() => { if (editing) setDraft(''); setEditing(undefined); setReply(undefined); }}>Hủy</button>
           </div>}
-          {canSend && <form className="chat-composer" onSubmit={send}>
+          {canSend && <form className="chat-composer" onSubmit={submitChatMessage}>
             {!!files.length && <ul className="chat-previews">{files.map((file, index) => <li key={index}>
               {previews[index] && file.type.startsWith('image/') && <img src={previews[index]} alt="" />}
               {previews[index] && file.type.startsWith('video/') && <video src={previews[index]} muted preload="metadata" />}

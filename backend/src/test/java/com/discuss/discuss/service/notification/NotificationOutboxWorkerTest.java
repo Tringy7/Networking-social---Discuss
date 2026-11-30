@@ -48,7 +48,7 @@ class NotificationOutboxWorkerTest {
         worker.processDueNotificationEvents();
         worker.processDueNotificationEvents();
 
-        var notification = ArgumentCaptor.forClass(Notification.class);
+        ArgumentCaptor<Notification> notification = ArgumentCaptor.forClass(Notification.class);
         verify(notifications, times(1)).save(notification.capture());
         assertThat(notification.getValue().getRecipientId()).isEqualTo(3L);
         assertThat(notification.getValue().getType()).isEqualTo(NotificationType.REPORT_REVIEWED);

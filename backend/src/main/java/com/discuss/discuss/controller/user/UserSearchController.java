@@ -21,9 +21,9 @@ public class UserSearchController {
     private final PageMapper pageMapper;
 
     @GetMapping("/search")
-    public ResponseEntity<PageResponseDTO<UserSearchResultDTO>> search(
+    public ResponseEntity<PageResponseDTO<UserSearchResultDTO>> searchUsers(
             @RequestParam(defaultValue = "") @Size(max = 200) String q,
             @PageableDefault(size = 20, sort = "username") Pageable pageable) {
-        return ResponseEntity.ok(pageMapper.toResponse(searchService.search(q, pageable)));
+        return ResponseEntity.ok(pageMapper.toResponse(searchService.searchUsers(q, pageable)));
     }
 }

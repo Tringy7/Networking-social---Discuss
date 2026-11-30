@@ -3,15 +3,15 @@ package com.discuss.discuss.service.community;
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.community.CommunityJoinRequestDTO;
 import com.discuss.discuss.entity.Community;
-import com.discuss.discuss.entity.CommunityJoinRequest;
 import com.discuss.discuss.entity.CommunityJoinRequest.Status;
+import com.discuss.discuss.entity.CommunityJoinRequest;
 import com.discuss.discuss.entity.CommunityMember;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.enums.CommunityRole;
-import com.discuss.discuss.enums.UserStatus;
 import com.discuss.discuss.enums.CommunityVisibility;
 import com.discuss.discuss.enums.MembershipStatus;
 import com.discuss.discuss.enums.NotificationEventType;
+import com.discuss.discuss.enums.UserStatus;
 import com.discuss.discuss.exception.community.CommunityErrorCode;
 import com.discuss.discuss.exception.community.CommunityException;
 import com.discuss.discuss.mapper.page.PageMapper;
@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -161,7 +162,7 @@ public class CommunityMemberService {
         CommunityMember member = getExistingMembership(community, user);
         validateJoinMembership(member);
 
-        var pending = joinRequestRepository.findByCommunityAndApplicantAndStatus(community, user, Status.PENDING);
+        Optional<CommunityJoinRequest> pending = joinRequestRepository.findByCommunityAndApplicantAndStatus(community, user, Status.PENDING);
         if (community.getVisibility() == CommunityVisibility.PRIVATE) {
             if (pending.isEmpty()) {
                 joinRequestRepository.save(new CommunityJoinRequest(community, user));
@@ -185,7 +186,7 @@ public class CommunityMemberService {
         Community community = communitySupport.getCommunityByNameAndStatusActive(name);
         authorization.requireModeratorOrOwner(community, userService.getCurrentUser());
         requirePrivateJoinRequests(community);
-        var requests = history
+        Page<CommunityJoinRequest> requests = history
                 ? joinRequestRepository.findByCommunityAndStatusNot(community, Status.PENDING, pageable)
                 : joinRequestRepository.findByCommunityAndStatus(community, Status.PENDING, pageable);
         return pageMapper.toResponse(requests.map(CommunityJoinRequestDTO::from));

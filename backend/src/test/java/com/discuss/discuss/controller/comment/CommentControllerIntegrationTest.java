@@ -1,7 +1,6 @@
 package com.discuss.discuss.controller.comment;
 
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import com.discuss.discuss.dto.media.StoredCommentImageDTO;
 import com.discuss.discuss.entity.Comment;
 import com.discuss.discuss.entity.Community;
 import com.discuss.discuss.entity.Post;
@@ -12,6 +11,8 @@ import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.repository.CommentRepository;
 import com.discuss.discuss.support.AbstractApiIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -54,7 +55,7 @@ class CommentControllerIntegrationTest extends AbstractApiIntegrationTest {
         Community community = community(author, CommunityVisibility.PUBLIC);
         Post first = publishedPost(author, community);
         Post second = publishedPost(author, community);
-        var parent = comments.save(Comment.builder().post(first).user(author)
+        Comment parent = comments.save(Comment.builder().post(first).user(author)
                 .status(CommentStatus.VISIBLE).content("Parent comment").build());
 
         mvc.perform(body(post("/comments").with(as(author)), """
@@ -86,8 +87,8 @@ class CommentControllerIntegrationTest extends AbstractApiIntegrationTest {
     void acceptsMultipartCommentWithAttachment(String name, String contentType) throws Exception {
         User author = user(UserRole.USER);
         Post post = publishedPost(author, community(author, CommunityVisibility.PUBLIC));
-        var file = new MockMultipartFile("files", name, contentType, new byte[]{1, 2, 3});
-        var stored = new com.discuss.discuss.dto.media.StoredCommentImageDTO("comments/1/" + name, name, contentType, 3);
+        MockMultipartFile file = new MockMultipartFile("files", name, contentType, new byte[]{1, 2, 3});
+        StoredCommentImageDTO stored = new com.discuss.discuss.dto.media.StoredCommentImageDTO("comments/1/" + name, name, contentType, 3);
         boolean video = "video/mp4".equals(contentType);
         org.mockito.Mockito.when(video
                 ? images.storeCommentVideo(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.eq(file))

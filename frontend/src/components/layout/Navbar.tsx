@@ -43,7 +43,7 @@ export const Navbar: React.FC = () => {
   const unreadMessages = useChatStore(state => chatAlerts ? state.threads.reduce((total, thread) => total + (thread.hidden || thread.muted ? 0 : thread.unread), 0) : 0);
   useEffect(() => {
     if (!isAuthenticated || !user?.id) return;
-    const stop = useChatStore.getState().connect();
+    const stop = useChatStore.getState().connectChatSocket();
     return () => {
       stop();
       useChatStore.getState().clear();

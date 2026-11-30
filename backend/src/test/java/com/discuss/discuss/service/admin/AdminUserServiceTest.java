@@ -6,6 +6,7 @@ import com.discuss.discuss.exception.user.UserException;
 import com.discuss.discuss.service.audit.ActivityLogService;
 import com.discuss.discuss.service.user.UserService;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -35,7 +36,7 @@ class AdminUserServiceTest {
         target.setStatus(UserStatus.ACTIVE);
         admin.unlockUser(2L);
 
-        var calls = inOrder(users, activity);
+        InOrder calls = inOrder(users, activity);
         calls.verify(users).requireStatus(target, UserStatus.LOCKED);
         calls.verify(users).updateStatus(target, UserStatus.ACTIVE);
         calls.verify(activity).record("UNLOCK_USER", "USER", 2L, null);

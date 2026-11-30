@@ -3,17 +3,19 @@ package com.discuss.discuss.controller.notification;
 import com.discuss.discuss.dto.common.ApiResponse;
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.notification.NotificationResponseDTO;
+import com.discuss.discuss.enums.NotificationType;
+import com.discuss.discuss.repository.NotificationRepository.NotificationSummary;
 import com.discuss.discuss.service.notification.NotificationService;
 import jakarta.validation.constraints.Positive;
-import com.discuss.discuss.enums.NotificationType;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
-import java.time.LocalDateTime;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @RestController
 @RequestMapping("/notifications")
@@ -33,7 +35,7 @@ public class NotificationController {
 
     @GetMapping("/unread-count")
     public ResponseEntity<UnreadCountResponse> countCurrentUserUnreadNotifications(@RequestParam(required = false) List<NotificationType> exclude) {
-        var summary = notificationService.getCurrentUserNotificationSummary(exclude);
+        NotificationSummary summary = notificationService.getCurrentUserNotificationSummary(exclude);
         Long unread = summary.getUnreadCount();
         return ResponseEntity.ok(new UnreadCountResponse(unread == null ? 0 : unread,
                 summary.getTotalCount(), summary.getLatestId(), summary.getLastReadAt()));

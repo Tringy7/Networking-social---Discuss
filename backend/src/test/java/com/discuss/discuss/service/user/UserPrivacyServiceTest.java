@@ -1,5 +1,6 @@
 package com.discuss.discuss.service.user;
 
+import com.discuss.discuss.dto.user.UserInfoResponseDTO.PrivacySettings;
 import com.discuss.discuss.entity.*;
 import com.discuss.discuss.repository.UserPrivacySettingsRepository;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class UserPrivacyServiceTest {
         when(users.getCurrentUser()).thenReturn(user);
         when(repository.findByUser(user)).thenReturn(Optional.of(settings));
 
-        var response = privacy.updateMyPrivacy(false, null);
+        PrivacySettings response = privacy.updateMyPrivacy(false, null);
 
         assertThat(response.isShowDateOfBirth()).isFalse();
         assertThat(response.isShowLocation()).isTrue();
@@ -33,7 +34,7 @@ class UserPrivacyServiceTest {
     void emptyUpdateReturnsDefaultsWithoutWritingSettings() {
         when(users.getCurrentUser()).thenReturn(user);
 
-        var response = privacy.updateMyPrivacy(null, null);
+        PrivacySettings response = privacy.updateMyPrivacy(null, null);
 
         assertThat(response.isShowDateOfBirth()).isFalse();
         assertThat(response.isShowLocation()).isFalse();

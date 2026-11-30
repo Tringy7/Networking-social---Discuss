@@ -12,24 +12,24 @@ import java.util.Set;
 class ChatChangePublisher {
     private final ApplicationEventPublisher events;
 
-    public void changed(ChatRequest request) {
-        publish(request, "chat");
+    public void publishConversationChange(ChatRequest request) {
+        publishChatEvent(request, "chat");
     }
 
     public void messageSent(ChatRequest request) {
-        publish(request, "chat-message");
+        publishChatEvent(request, "chat-message");
     }
 
     public void read(ChatRequest request) {
-        publish(request, "chat-read");
+        publishChatEvent(request, "chat-read");
     }
 
-    private void publish(ChatRequest request, String event) {
+    private void publishChatEvent(ChatRequest request, String event) {
         events.publishEvent(new ChatUpdates.Changed(
                 Set.of(request.getSenderId(), request.getRecipientId()), request.getConversationId(), event));
     }
 
-    public void changed(long actor, long id) {
+    public void publishConversationChange(long actor, long id) {
         events.publishEvent(new ChatUpdates.Changed(Set.of(actor), id));
     }
 }

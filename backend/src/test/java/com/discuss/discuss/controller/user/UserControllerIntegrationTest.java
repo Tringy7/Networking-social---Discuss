@@ -85,7 +85,7 @@ class UserControllerIntegrationTest extends AbstractApiIntegrationTest {
     @Test
     void avatarAndBannerEndpointsAcceptMultipartForTheCurrentUser() throws Exception {
         User viewer = user(UserRole.USER);
-        var file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1, 2, 3});
+        MockMultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1, 2, 3});
         for (String path : List.of("/users/me/avatar", "/user/me/avatar",
                 "/users/me/banner", "/user/me/banner")) {
             mvc.perform(multipart(HttpMethod.PUT, path).file(file).with(as(viewer)))

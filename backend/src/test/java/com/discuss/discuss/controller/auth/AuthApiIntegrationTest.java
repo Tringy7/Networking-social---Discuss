@@ -49,6 +49,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
@@ -64,10 +65,10 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import tools.jackson.databind.json.JsonMapper;
 
-import javax.sql.DataSource;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import javax.sql.DataSource;
 
 import static com.discuss.discuss.utils.CookieUtil.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -376,7 +377,7 @@ class AuthApiIntegrationTest {
     }
 
     private SessionCookies authCookies(MockHttpServletRequestBuilder request) throws Exception {
-        var response = mvc.perform(request)
+        MockHttpServletResponse response = mvc.perform(request)
                 .andExpect(status().isOk())
                 .andExpect(cookie().httpOnly(ACCESS_TOKEN_COOKIE, true))
                 .andExpect(cookie().secure(ACCESS_TOKEN_COOKIE, true))
@@ -437,7 +438,7 @@ class AuthApiIntegrationTest {
 
         @Bean
         LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
-            var factory = new LocalContainerEntityManagerFactoryBean();
+            LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
             factory.setDataSource(dataSource);
             factory.setPackagesToScan(User.class.getPackageName());
             factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());

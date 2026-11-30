@@ -57,7 +57,7 @@ class CommunityMemberControllerIntegrationTest extends AbstractApiIntegrationTes
         mvc.perform(post("/communities/{name}/members", community.getName()).with(as(applicant)))
                 .andExpect(status().isAccepted());
         assertThat(members.findByCommunityAndUser(community, applicant)).isEmpty();
-        var pending = joinRequests.findByCommunityAndApplicantAndStatus(
+        CommunityJoinRequest pending = joinRequests.findByCommunityAndApplicantAndStatus(
                 community, applicant, CommunityJoinRequest.Status.PENDING).orElseThrow();
         String path = "/communities/" + community.getName() + "/join-requests/" + pending.getId();
 

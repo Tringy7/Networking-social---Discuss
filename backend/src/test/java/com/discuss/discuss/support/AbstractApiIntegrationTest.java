@@ -1,8 +1,8 @@
 package com.discuss.discuss.support;
 
 import com.discuss.discuss.entity.Community;
-import com.discuss.discuss.entity.CommunityMember;
 import com.discuss.discuss.entity.CommunityInfo;
+import com.discuss.discuss.entity.CommunityMember;
 import com.discuss.discuss.entity.Post;
 import com.discuss.discuss.entity.PostContent;
 import com.discuss.discuss.entity.User;
@@ -14,18 +14,18 @@ import com.discuss.discuss.enums.PostStatus;
 import com.discuss.discuss.enums.PostType;
 import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.UserStatus;
-import com.discuss.discuss.repository.CommunityMemberRepository;
 import com.discuss.discuss.repository.CommunityInfoRepository;
+import com.discuss.discuss.repository.CommunityMemberRepository;
 import com.discuss.discuss.repository.CommunityRepository;
-import com.discuss.discuss.repository.PostRepository;
 import com.discuss.discuss.repository.PostContentRepository;
+import com.discuss.discuss.repository.PostRepository;
 import com.discuss.discuss.repository.UserRepository;
 import com.discuss.discuss.service.media.ImageService;
 import com.discuss.discuss.service.media.MinioService;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
@@ -34,8 +34,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -77,7 +77,7 @@ public abstract class AbstractApiIntegrationTest {
     }
 
     protected Community community(User owner, CommunityVisibility visibility) {
-        var community = communities.save(Community.builder().owner(owner)
+        Community community = communities.save(Community.builder().owner(owner)
                 .name("c_" + UUID.randomUUID().toString().substring(0, 12))
                 .status(CommunityStatus.ACTIVE).visibility(visibility).build());
         communityInfo.save(CommunityInfo.builder().community(community).build());

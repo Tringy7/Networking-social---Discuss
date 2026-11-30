@@ -1,33 +1,23 @@
 package com.discuss.discuss.support;
 
 import com.discuss.discuss.config.*;
+import com.discuss.discuss.controller.admin.AdminController;
+import com.discuss.discuss.controller.admin.ManageActivityLogController;
+import com.discuss.discuss.controller.admin.ManageCategoryController;
+import com.discuss.discuss.controller.admin.ManageCommunityController;
+import com.discuss.discuss.controller.admin.ManagePostController;
+import com.discuss.discuss.controller.admin.ManageReportController;
+import com.discuss.discuss.controller.admin.ManageReputationController;
+import com.discuss.discuss.controller.admin.ManageUserController;
 import com.discuss.discuss.controller.chat.ChatConversationController;
 import com.discuss.discuss.controller.chat.ChatMessageController;
 import com.discuss.discuss.controller.chat.ChatPrivacyController;
 import com.discuss.discuss.controller.chat.ChatRequestController;
-import com.discuss.discuss.service.chat.ChatAttachmentService;
-import com.discuss.discuss.service.media.AttachmentMediaService;
-import com.discuss.discuss.service.chat.ChatConversationService;
-import com.discuss.discuss.service.chat.ChatMessageService;
-import com.discuss.discuss.service.chat.ChatPrivacyService;
-import com.discuss.discuss.service.chat.ChatReactionService;
-import com.discuss.discuss.service.chat.ChatReportEvidenceService;
-import com.discuss.discuss.service.chat.ChatRequestService;
-import com.discuss.discuss.service.chat.ChatUpdates;
-import com.discuss.discuss.service.chat.ChatServiceConfiguration;
-import com.discuss.discuss.controller.admin.ManageCategoryController;
-import com.discuss.discuss.controller.admin.ManageCommunityController;
-import com.discuss.discuss.controller.admin.ManagePostController;
-import com.discuss.discuss.controller.admin.ManageReputationController;
-import com.discuss.discuss.controller.admin.ManageUserController;
-import com.discuss.discuss.controller.admin.AdminController;
-import com.discuss.discuss.controller.admin.ManageActivityLogController;
-import com.discuss.discuss.controller.admin.ManageReportController;
 import com.discuss.discuss.controller.comment.CommentController;
 import com.discuss.discuss.controller.comment.PostCommentController;
+import com.discuss.discuss.controller.community.CategoryController;
 import com.discuss.discuss.controller.community.CommunityController;
 import com.discuss.discuss.controller.community.CommunityMemberController;
-import com.discuss.discuss.controller.community.CategoryController;
 import com.discuss.discuss.controller.community.ExploreCommunityController;
 import com.discuss.discuss.controller.notification.CommunityNotificationPreferenceController;
 import com.discuss.discuss.controller.notification.NotificationController;
@@ -48,19 +38,29 @@ import com.discuss.discuss.mapper.report.ReportMapper;
 import com.discuss.discuss.mapper.user.UserMapper;
 import com.discuss.discuss.mapper.user.UserUpdateMapperImpl;
 import com.discuss.discuss.repository.UserRepository;
+import com.discuss.discuss.service.admin.AdminActivityLogService;
 import com.discuss.discuss.service.admin.AdminCategoryService;
 import com.discuss.discuss.service.admin.AdminCommunityService;
 import com.discuss.discuss.service.admin.AdminPostService;
-import com.discuss.discuss.service.admin.AdminReputationService;
-import com.discuss.discuss.service.admin.AdminUserService;
-import com.discuss.discuss.service.admin.AdminService;
-import com.discuss.discuss.service.admin.AdminActivityLogService;
 import com.discuss.discuss.service.admin.AdminReportService;
+import com.discuss.discuss.service.admin.AdminReputationService;
+import com.discuss.discuss.service.admin.AdminService;
+import com.discuss.discuss.service.admin.AdminUserService;
 import com.discuss.discuss.service.audit.ActivityLogService;
 import com.discuss.discuss.service.auth.JwtService;
 import com.discuss.discuss.service.auth.SessionTokenValidator;
+import com.discuss.discuss.service.chat.ChatAttachmentService;
+import com.discuss.discuss.service.chat.ChatConversationService;
+import com.discuss.discuss.service.chat.ChatMessageService;
+import com.discuss.discuss.service.chat.ChatPrivacyService;
+import com.discuss.discuss.service.chat.ChatReactionService;
+import com.discuss.discuss.service.chat.ChatReportEvidenceService;
+import com.discuss.discuss.service.chat.ChatRequestService;
+import com.discuss.discuss.service.chat.ChatServiceConfiguration;
+import com.discuss.discuss.service.chat.ChatUpdates;
 import com.discuss.discuss.service.comment.*;
 import com.discuss.discuss.service.community.*;
+import com.discuss.discuss.service.media.AttachmentMediaService;
 import com.discuss.discuss.service.notification.CommunityNotificationPreferenceService;
 import com.discuss.discuss.service.notification.NotificationEvents;
 import com.discuss.discuss.service.notification.NotificationService;
@@ -87,8 +87,8 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import tools.jackson.databind.json.JsonMapper;
 
-import javax.sql.DataSource;
 import java.util.Map;
+import javax.sql.DataSource;
 
 @Configuration(proxyBeanMethods = false)
 @EnableWebMvc
@@ -135,7 +135,7 @@ class ApiIntegrationTestConfig {
 
     @Bean
     HikariDataSource dataSource() {
-        var dataSource = new HikariDataSource();
+        HikariDataSource dataSource = new HikariDataSource();
         dataSource.setJdbcUrl("jdbc:h2:mem:discuss-api;MODE=MySQL;DB_CLOSE_DELAY=-1");
         dataSource.setUsername("sa");
         return dataSource;
@@ -143,7 +143,7 @@ class ApiIntegrationTestConfig {
 
     @Bean
     LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
-        var factory = new LocalContainerEntityManagerFactoryBean();
+        LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
         factory.setPackagesToScan(User.class.getPackageName());
         factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());

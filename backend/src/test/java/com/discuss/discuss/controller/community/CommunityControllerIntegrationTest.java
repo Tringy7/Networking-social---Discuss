@@ -37,7 +37,7 @@ class CommunityControllerIntegrationTest extends AbstractApiIntegrationTest {
         User owner = user(UserRole.USER);
         User outsider = user(UserRole.USER);
         String name = "c_" + UUID.randomUUID().toString().substring(0, 8);
-        var category = categories.save(new Category(null, name, name.replace('_', '-')));
+        Category category = categories.save(new Category(null, name, name.replace('_', '-')));
 
         mvc.perform(body(post("/communities").with(as(owner)), """
                 {"name":"%s","categoryId":%d,"description":"First description","visibility":"PUBLIC"}
@@ -75,7 +75,7 @@ class CommunityControllerIntegrationTest extends AbstractApiIntegrationTest {
     void avatarAndBannerRoutesPassImageAndCommunityNameToImageService() throws Exception {
         User owner = user(UserRole.USER);
         Community community = community(owner, CommunityVisibility.PUBLIC);
-        var file = new MockMultipartFile("file", "community.png", "image/png", new byte[]{1, 2, 3});
+        MockMultipartFile file = new MockMultipartFile("file", "community.png", "image/png", new byte[]{1, 2, 3});
 
         mvc.perform(multipart(HttpMethod.PUT, "/communities/{name}/avatar", community.getName())
                         .file(file).with(as(owner))).andExpect(status().isOk());

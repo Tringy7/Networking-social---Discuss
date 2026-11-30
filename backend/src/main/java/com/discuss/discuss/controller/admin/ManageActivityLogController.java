@@ -21,11 +21,11 @@ public class ManageActivityLogController {
     private final AdminActivityLogService adminActivityLogService;
 
     @GetMapping
-    public ResponseEntity<PageResponseDTO<AdminActivityLogResponseDTO>> list(
+    public ResponseEntity<PageResponseDTO<AdminActivityLogResponseDTO>> listActivityLogs(
             @RequestParam(required = false) @Positive Long actorUserId,
             @RequestParam(required = false) @Size(max = 80) String action,
             @RequestParam(required = false) @Size(max = 40) String targetType,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(adminActivityLogService.list(actorUserId, action, targetType, pageable));
+        return ResponseEntity.ok(adminActivityLogService.listActivityLogs(actorUserId, action, targetType, pageable));
     }
 }

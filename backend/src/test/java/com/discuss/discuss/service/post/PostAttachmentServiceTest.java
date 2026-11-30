@@ -40,7 +40,7 @@ class PostAttachmentServiceTest {
                 .isThrownBy(() -> attachments.validateMedia(request("post-image:local/missing"), List.of(), Set.of()))
                 .extracting(PostException::getError).isEqualTo(PostErrorCode.MARKDOWN_MEDIA_MISSING);
 
-        var file = new MockMultipartFile("files", new byte[]{1});
+        MockMultipartFile file = new MockMultipartFile("files", new byte[]{1});
         assertThatExceptionOfType(PostException.class)
                 .isThrownBy(() -> attachments.validateMedia(
                         request("", image("local/first", 0), image("local/second", 0)), List.of(file), Set.of()))
@@ -48,14 +48,14 @@ class PostAttachmentServiceTest {
     }
 
     private static CreatePostRequestDTO request(String content, PostMediaDTO... media) {
-        var request = new CreatePostRequestDTO();
+        CreatePostRequestDTO request = new CreatePostRequestDTO();
         request.setContent(content);
         request.setMedia(List.of(media));
         return request;
     }
 
     private static PostMediaDTO image(String key, Integer fileIndex) {
-        var image = new PostMediaDTO();
+        PostMediaDTO image = new PostMediaDTO();
         image.setType(MediaType.IMAGE);
         image.setObjectKey(key);
         image.setFileIndex(fileIndex);

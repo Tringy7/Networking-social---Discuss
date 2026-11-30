@@ -13,9 +13,9 @@ export const useChatStore = create<{
   closeWindow: () => void;
   selectTarget: (target: Record<string, string>) => void;
   update: { sequence: number; id: number; latestOnly: boolean };
-  connect: () => () => void;
+  connectChatSocket: () => () => void;
   sendText: (id: number, text: string, clientId: number, replyToId?: number) => Promise<ChatEntry>;
-  refresh: () => Promise<void>;
+  refreshConversations: () => Promise<void>;
   clear: () => void;
 }>((set, get) => {
   let revision = 0;
@@ -67,7 +67,7 @@ export const useChatStore = create<{
         }
       });
     },
-    connect: () => {
+    connectChatSocket: () => {
       let stream: WebSocket;
       let timer: number | undefined;
       let delay = 1000;
@@ -77,7 +77,7 @@ export const useChatStore = create<{
       let latestOnly = true;
       let refreshing = false;
       let active = true;
-      const refresh = () => useChatStore.getState().refresh();
+      const { refreshConversations } = get();
       const scheduleSync = () => {
         if (!active || refreshing || syncTimer !== undefined || pendingIds.size === 0) return;
         syncTimer = window.setTimeout(async () => {
@@ -95,7 +95,7 @@ export const useChatStore = create<{
           }
           try {
             if (ids.includes(0)) {
-              await refresh();
+              await refreshConversations();
             } else {
               await fullRefresh?.catch(() => {});
               if (!active) return;
@@ -122,24 +122,28 @@ export const useChatStore = create<{
           }
         }, 150);
       };
-      const sync = (id: number, kind: 'history' | 'message' | 'read' = 'history') => {
+      const queueConversationSync = (id: number, kind: 'history' | 'message' | 'read' = 'history') => {
         pendingIds.add(id);
         if (kind !== 'read') pendingHistory.add(id);
         if (kind === 'history') latestOnly = false;
         scheduleSync();
       };
-      const open = () => {
+      const openChatSocket = () => {
         stream = socket = chatService.subscribeToChatEvents();
         const connection = stream;
         stream.onmessage = ({ data }) => {
           if (!active || typeof data !== 'string') return;
           let event;
-          try { event = JSON.parse(data); } catch { return; }
+          try {
+            event = JSON.parse(data);
+          } catch {
+            return;
+          }
           if (!event) return;
           if (event.type === 'ready') {
             delay = 1000;
             set({ connection: 'connected' });
-            sync(0);
+            queueConversationSync(0);
             return;
           }
           const id = event.conversationId;
@@ -151,9 +155,9 @@ export const useChatStore = create<{
             }
             return;
           }
-          if (event.type === 'chat') sync(id);
-          if (event.type === 'chat-message') sync(id, 'message');
-          if (event.type === 'chat-read') sync(id, 'read');
+          if (event.type === 'chat') queueConversationSync(id);
+          if (event.type === 'chat-message') queueConversationSync(id, 'message');
+          if (event.type === 'chat-read') queueConversationSync(id, 'read');
         };
         stream.onclose = () => {
           rejectSends(connection);
@@ -164,18 +168,18 @@ export const useChatStore = create<{
             delay = Math.min(delay * 2, 30_000);
             try {
               // The authenticated REST request can refresh expired cookies before reconnecting.
-              await refresh();
+              await refreshConversations();
             } catch {
               // The stream will retry after backoff if connectivity is still unavailable.
             } finally {
               timer = undefined;
-              if (active) open();
+              if (active) openChatSocket();
             }
           }, delay);
         };
       };
-      open();
-      void refresh().catch(() => {});
+      openChatSocket();
+      void refreshConversations().catch(() => {});
       return () => {
         active = false;
         window.clearTimeout(timer);
@@ -185,7 +189,7 @@ export const useChatStore = create<{
         stream.close();
       };
     },
-    refresh: () => {
+    refreshConversations: () => {
       const request = ++revision;
       const loading = chatService.listConversations().then(threads => {
         if (request === revision) set({ threads });

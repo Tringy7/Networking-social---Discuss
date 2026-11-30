@@ -145,7 +145,7 @@ export default function CommentSection({ post, anchor }: { post: Post; anchor: s
     finally { mutation.current = false; setPending(null); }
   };
 
-  const send = (draft: Draft, parentId?: string) => void runMutation(parentId ?? 'top', async () => {
+  const submitComment = (draft: Draft, parentId?: string) => void runMutation(parentId ?? 'top', async () => {
     const id = await addComment(postId, draft.text.trim(), parentId, draft.files);
     if (!id) return;
     setSentId(id);
@@ -213,7 +213,7 @@ export default function CommentSection({ post, anchor }: { post: Post; anchor: s
             {replyingTo === comment.id && <Composer draft={replyDrafts[comment.id] ?? EMPTY_DRAFT} avatar={user?.avatarUrl} name={user?.displayName}
               label={`Trả lời @${comment.author.username}`} placeholder={`Trả lời @${comment.author.username}…`}
               pending={pending === comment.id} onChange={draft => setReplyDrafts(previous => ({ ...previous, [comment.id]: draft }))}
-              onSubmit={() => send(replyDrafts[comment.id] ?? EMPTY_DRAFT, comment.id)} onCancel={() => setReplyingTo(null)}
+              onSubmit={() => submitComment(replyDrafts[comment.id] ?? EMPTY_DRAFT, comment.id)} onCancel={() => setReplyingTo(null)}
               onError={message => toast(message, 'error')} />}
             {replies.length > 0 && <button type="button" className="comment-action comment-thread-toggle" aria-expanded={open}
               aria-controls={open ? `replies-${comment.id}` : undefined}
@@ -261,7 +261,7 @@ export default function CommentSection({ post, anchor }: { post: Post; anchor: s
           </button>}
         </>}
         {isAuthenticated && loadState === 'ready' && <Composer draft={topDraft} avatar={user?.avatarUrl} name={user?.displayName} label="Nội dung bình luận"
-          placeholder="Tham gia cuộc thảo luận..." pending={pending === 'top'} onChange={setTopDraft} onSubmit={() => send(topDraft)}
+          placeholder="Tham gia cuộc thảo luận..." pending={pending === 'top'} onChange={setTopDraft} onSubmit={() => submitComment(topDraft)}
           onError={message => toast(message, 'error')} />}
         {!isAuthenticated && <Link className="comment-login" to="/login">Đăng nhập để bình luận</Link>}
       </>}

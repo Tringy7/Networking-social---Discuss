@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -89,7 +90,7 @@ class PostControllerIntegrationTest extends AbstractApiIntegrationTest {
         User author = user(UserRole.USER);
         User outsider = user(UserRole.USER);
         Community community = community(author, CommunityVisibility.PRIVATE);
-        var created = mvc.perform(body(post("/posts").with(as(author)), """
+        MvcResult created = mvc.perform(body(post("/posts").with(as(author)), """
                 {"communityName":"%s","type":"TEXT","title":"Test post","content":"Original text"}
                 """.formatted(community.getName())))
                 .andExpect(status().isCreated()).andReturn();
@@ -172,9 +173,9 @@ class PostControllerIntegrationTest extends AbstractApiIntegrationTest {
     void createsMultipartPostAndReturnsPersistedImageKey() throws Exception {
         User author = user(UserRole.USER);
         Community community = community(author, CommunityVisibility.PUBLIC);
-        var file = new MockMultipartFile("files", "post.png", "image/png", new byte[]{1, 2, 3});
+        MockMultipartFile file = new MockMultipartFile("files", "post.png", "image/png", new byte[]{1, 2, 3});
         String key = community.getName() + "/post.png";
-        var stored = new StoredImageDTO();
+        StoredImageDTO stored = new StoredImageDTO();
         stored.setObjectKey(key);
         when(images.storePostImage(anyLong(), eq(file))).thenReturn(stored);
         String post = """
@@ -190,7 +191,7 @@ class PostControllerIntegrationTest extends AbstractApiIntegrationTest {
     void createsVideoOnlyPostAndPersistsVideoAttachment() throws Exception {
         User author = user(UserRole.USER);
         Community community = community(author, CommunityVisibility.PUBLIC);
-        var file = new MockMultipartFile("files", "post.mp4", "video/mp4", new byte[]{1, 2, 3});
+        MockMultipartFile file = new MockMultipartFile("files", "post.mp4", "video/mp4", new byte[]{1, 2, 3});
         String key = community.getName() + "/post.mp4";
         when(images.storePostVideo(anyLong(), eq(file)))
                 .thenReturn(new StoredImageDTO(key, "", "video/mp4", 0, 0, 3));

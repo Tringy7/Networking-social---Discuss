@@ -32,7 +32,7 @@ class CommentServiceTest {
         when(support.visibleComment(3L)).thenReturn(comment);
 
         assertThatExceptionOfType(CommentException.class)
-                .isThrownBy(() -> comments.update(3L, new UpdateCommentRequestDTO("New")))
+                .isThrownBy(() -> comments.updateComment(3L, new UpdateCommentRequestDTO("New")))
                 .extracting(CommentException::getError).isEqualTo(CommentErrorCode.COMMENT_EDIT_FORBIDDEN);
         assertThat(comment.getContent()).isEqualTo("Original");
         verifyNoInteractions(repository);
@@ -43,7 +43,7 @@ class CommentServiceTest {
         when(users.getCurrentUser()).thenReturn(author);
         when(support.visibleComment(3L)).thenReturn(comment);
 
-        comments.delete(3L);
+        comments.deleteComment(3L);
 
         assertThat(comment.getStatus()).isEqualTo(CommentStatus.DELETED);
         assertThat(comment.getContent()).isEqualTo("[deleted]");

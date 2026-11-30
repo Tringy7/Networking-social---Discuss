@@ -37,7 +37,7 @@ export default function ChangePasswordDialog({ email, onClose }: { email?: strin
     setStep('verify');
   };
 
-  const run = async (action: () => Promise<void>) => {
+  const runPasswordAction = async (action: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -53,7 +53,7 @@ export default function ChangePasswordDialog({ email, onClose }: { email?: strin
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    void run(async () => {
+    void runPasswordAction(async () => {
       if (step === 'confirm') return sendCode();
       if (step === 'verify') {
         if (!/^\d{6}$/.test(code)) throw new Error('Vui lòng nhập đủ 6 chữ số OTP.');
@@ -82,7 +82,7 @@ export default function ChangePasswordDialog({ email, onClose }: { email?: strin
               <>
                 <p className="text-sm text-[var(--text-secondary)]">Nhập mã 6 chữ số đã gửi tới <span className="break-all">{email || 'email tài khoản của bạn'}</span>.</p>
                 <Input label="Mã xác thực OTP" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} autoFocus />
-                <Button type="button" variant="ghost" disabled={busy || seconds > 0} onClick={() => void run(sendCode)}>{seconds > 0 ? `Gửi lại mã sau ${seconds}s` : 'Gửi lại mã OTP'}</Button>
+                <Button type="button" variant="ghost" disabled={busy || seconds > 0} onClick={() => void runPasswordAction(sendCode)}>{seconds > 0 ? `Gửi lại mã sau ${seconds}s` : 'Gửi lại mã OTP'}</Button>
               </>
             )}
             {step === 'password' && (

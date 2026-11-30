@@ -7,6 +7,7 @@ import com.discuss.discuss.service.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -38,7 +39,7 @@ class PostServiceTest {
         posts.setPinned(3L, false);
         assertThat(post.getIsPinned()).isFalse();
 
-        var calls = inOrder(postSupport, authorization);
+        InOrder calls = inOrder(postSupport, authorization);
         calls.verify(postSupport).requireRead(post, user);
         calls.verify(authorization).requireModeratorOrOwner(community, user);
         calls.verify(postSupport).requireRead(post, user);

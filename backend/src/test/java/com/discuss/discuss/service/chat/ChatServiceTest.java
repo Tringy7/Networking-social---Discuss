@@ -17,7 +17,7 @@ class ChatServiceTest {
 
     @Test
     void onlyTheRecipientCanAcceptOrRejectAndOnlyTheSenderCanWithdraw() {
-        var request = new ChatRequest();
+        ChatRequest request = new ChatRequest();
         request.setSenderId(1L);
         request.setRecipientId(2L);
         request.setStatus(ChatRequest.Status.PENDING);
