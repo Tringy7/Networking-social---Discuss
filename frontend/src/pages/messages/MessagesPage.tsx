@@ -42,7 +42,8 @@ function ConversationRow({ thread, selected, disabled, onSelect }: {
     aria-current={selected ? 'true' : undefined} disabled={disabled} onClick={onSelect}>
     <ChatAvatar name={thread.peer} online={thread.online} />
     <span className="chat-thread-text">
-      <strong>{thread.peer}</strong>
+      <strong>{thread.peerDisplayName?.trim() || thread.peer}</strong>
+      <small>/{thread.peer}</small>
       <small>{summary ? (preview?.mine ? `Bạn: ${summary}` : summary) : 'Tin nhắn riêng'}</small>
     </span>
     <span className="chat-thread-meta">
@@ -242,8 +243,9 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
   }
 
   const visible = threads.filter(item => item.hidden === (tab === 'hidden')
-    && item.peer.toLowerCase().includes(query.trim().toLowerCase()));
-  const peerName = thread?.peer || peer;
+    && [item.peer, item.peerDisplayName].some(name => name?.toLowerCase().includes(query.trim().toLowerCase())));
+  const peerUsername = thread?.peer || peer;
+  const peerName = thread?.peerDisplayName?.trim() || peerUsername;
   const choosingRecipient = composing && !id && !peer;
   const displayedEntries = entries.filter(entry => entry.text !== null || entry.recalled || entry.attachments.length > 0);
   const peerStatus = thread?.blocked ? 'Đã chặn nhắn tin'
@@ -356,8 +358,8 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
             <button type="button" className="chat-icon-button chat-back" aria-label="Về hộp thư" onClick={() => selectThread({})}><ArrowLeft size={20} /></button>
             <ChatAvatar name={peerName} online={thread?.online && !thread.blocked} />
             <div className="chat-peer-info">
-              {peerName ? <Link onClick={onNavigate} to={`/u/${encodeURIComponent(peerName)}`}>{peerName}</Link> : <strong>Cuộc trò chuyện</strong>}
-              <small>{peerStatus}</small>
+              {peerName ? <Link onClick={onNavigate} to={`/u/${encodeURIComponent(peerUsername)}`}>{peerName}</Link> : <strong>Cuộc trò chuyện</strong>}
+              <small>{peerUsername && `/${peerUsername} · `}{peerStatus}</small>
             </div>
             {thread && <details className="chat-menu chat-thread-menu" key={thread.id}>
               <summary className="chat-icon-button" data-tip="Tùy chọn cuộc trò chuyện" aria-label="Tùy chọn cuộc trò chuyện"><MoreHorizontal size={21} /></summary>

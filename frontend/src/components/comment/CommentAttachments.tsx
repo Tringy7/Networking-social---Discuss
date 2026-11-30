@@ -22,8 +22,8 @@ function FilePreview({ file }: { file: File }) {
     : <FileText className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />;
 }
 
-export function CommentFilePicker({ files, onChange, disabled, onError }: {
-  files: File[]; onChange: (files: File[]) => void; disabled?: boolean; onError: (message: string) => void;
+export function CommentFilePicker({ files, onChange, disabled, onError, compact = false }: {
+  files: File[]; onChange: (files: File[]) => void; disabled?: boolean; onError: (message: string) => void; compact?: boolean;
 }) {
   const images = useRef<HTMLInputElement>(null);
   const select = (selected: FileList | null) => {
@@ -41,8 +41,9 @@ export function CommentFilePicker({ files, onChange, disabled, onError }: {
   return <div className="space-y-2 min-w-0">
     <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--text-secondary)]">
       <button type="button" disabled={disabled} onClick={() => images.current?.click()}
-        className="inline-flex items-center gap-1.5 py-1.5 disabled:opacity-40 hover:text-[var(--text-primary)]">
-        <ImagePlus size={16} />Ảnh hoặc video
+        className={compact ? 'comment-action' : 'inline-flex items-center gap-1.5 py-1.5 disabled:opacity-40 hover:text-[var(--text-primary)]'}
+        aria-label="Đính kèm ảnh hoặc video" title="Đính kèm ảnh hoặc video">
+        <ImagePlus size={compact ? 14 : 16} aria-hidden="true" />{!compact && 'Ảnh hoặc video'}
       </button>
     </div>
     <input ref={images} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" className="hidden" aria-label="Chọn ảnh hoặc video đính kèm"

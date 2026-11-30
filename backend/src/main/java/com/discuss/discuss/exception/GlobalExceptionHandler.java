@@ -120,6 +120,7 @@ public class GlobalExceptionHandler {
                 .status(ex.getError().getStatus())
                 .body(Map.of(
                         "status", ex.getError().getStatus().value(),
+                        "code", ex.getError().name(),
                         "message", ex.getMessage()
                 ));
     }

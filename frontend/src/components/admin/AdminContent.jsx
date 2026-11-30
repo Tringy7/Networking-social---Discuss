@@ -30,7 +30,6 @@ export function AdminBreadcrumb() {
 export default function AdminContent() {
   return (
     <div className="admin-content">
-      <AdminBreadcrumb />
       <Outlet />
     </div>
   );

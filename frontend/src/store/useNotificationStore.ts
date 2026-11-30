@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { NotificationItem } from '../types';
 import { notificationService } from '../services';
 import { useAuthStore } from './useAuthStore';
+import { excludedNotificationTypes } from './useNotificationPreferences';
 import { playNotificationSound } from '../utils/notificationSound';
 
 interface NotificationState {
@@ -59,9 +60,9 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   hydrate: () => {
     if (syncing) return syncing;
     const refresh = enqueue(async (isCurrent) => {
-      const count = await notificationService.getUnreadNotificationCount();
+      const count = await notificationService.getUnreadNotificationCount(excludedNotificationTypes(currentUserId()));
       const pages = await Promise.all(Array.from({ length: get().page + 1 }, (_, page) =>
-        notificationService.getNotifications(page)));
+        notificationService.getNotifications(page, false, excludedNotificationTypes(currentUserId()))));
       if (!isCurrent()) return;
       listSignature = signatureOf(count);
       const lastPage = pages.findIndex(page => page.last);
@@ -92,7 +93,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     const revision = sessionRevision;
     let changed = false;
     const check = enqueue(async (isCurrent) => {
-      const summary = await notificationService.getUnreadNotificationCount();
+      const summary = await notificationService.getUnreadNotificationCount(excludedNotificationTypes(currentUserId()));
       changed = isCurrent() && signatureOf(summary) !== listSignature;
     });
     const pending = check.then(async () => {
@@ -107,7 +108,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   loadMore: () => enqueue(async (isCurrent) => {
     if (!get().hasMore) return;
     const page = get().page + 1;
-    const result = await notificationService.getNotifications(page);
+    const result = await notificationService.getNotifications(page, false, excludedNotificationTypes(currentUserId()));
     if (isCurrent()) {
       set(state => ({
         notifications: [...new Map([...state.notifications, ...result.content].map(item => [item.id, item])).values()],

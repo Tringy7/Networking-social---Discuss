@@ -1,6 +1,5 @@
-import PageHeader from '../../components/ui/PageHeader';
 import React, { useEffect, useState } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { usePostStore } from '../../store/usePostStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
@@ -9,19 +8,18 @@ import RightSidebar from '../../components/layout/RightSidebar';
 import Avatar from '../../components/ui/Avatar';
 import Button from '../../components/ui/Button';
 import EditorialTabs from '../../components/ui/EditorialTabs';
-import { Flame, Clock, MessageSquare, ArrowUpRight, ImagePlus } from 'lucide-react';
+import { Flame, Clock, Star, ArrowUpRight } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useToastStore } from '../../store/useToastStore';
 import { POSTS_AVAILABLE } from '../../services';
 
 const tabs = [
-  { id: 'for-you', label: 'Cho bạn', icon: MessageSquare },
+  { id: 'for-you', label: 'Cho bạn', icon: Star },
   { id: 'latest', label: 'Mới nhất', icon: Clock },
-  { id: 'popular', label: 'Sôi nổi', icon: Flame },
+  { id: 'popular', label: 'Phổ biến', icon: Flame },
 ];
 export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const currentTab = searchParams.get('tab') || 'for-you';
   const { posts, feedIds, hasMore, loading, loadMore, hydrate } = usePostStore();
   const { user, isAuthenticated } = useAuthStore();
@@ -39,23 +37,29 @@ export default function HomePage() {
     if (currentTab === 'for-you' && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
-  return <div className="feed-layout">
+  return <div className="feed-layout home-feed">
     <div className="feed-column">
-      <PageHeader title="Bảng tin" variant="compact" actions={<Link to="/explore" className="feed-discover">Khám phá cộng đồng <ArrowUpRight size={15} /></Link>} />
+      <header className="home-welcome">
+        <div className="home-welcome-copy">
+          {isAuthenticated && user && <p>Chào mừng trở lại, {user.displayName || user.username}!</p>}
+          <h1>Khám phá, chia sẻ và thảo luận cùng cộng đồng Discuss.</h1>
+          <p>Tìm những người có cùng sở thích và chia sẻ góc nhìn của bạn.</p>
+        </div>
+      </header>
       {isAuthenticated && user ? <div className="composer-strip">
         <Avatar src={user.avatarUrl} alt={user.displayName} size="md" />
-        <button className="composer-prompt" onClick={() => navigate('/posts/create')}>Bạn đang nghĩ gì? Chia sẻ với cộng đồng nhé.</button>
-        <button className="icon-button composer-media" onClick={() => navigate('/posts/create')} aria-label="Tạo bài viết"><ImagePlus size={20} /></button>
+        <Link className="composer-prompt" to="/posts/create">Bạn đang nghĩ gì?</Link>
+        <Link className="home-composer-action" to="/posts/create">Đăng bài</Link>
       </div> : <div className="guest-strip">
         <p><strong>Chào mừng đến với DISCUSS!</strong> Tìm cộng đồng của bạn và cùng trò chuyện.</p>
-        <Link to="/login"><Button variant="primary" size="sm" rightIcon={<ArrowUpRight size={15} />}>Tham gia ngay</Button></Link>
+        <Link to="/login" className="home-composer-action inline-flex items-center gap-2">Đăng nhập <ArrowUpRight size={15} aria-hidden="true" /></Link>
       </div>}
       <EditorialTabs label="Sắp xếp bảng tin" value={currentTab}
         options={tabs.map(({ id, label, icon: Icon }) => ({ id, label, icon: <Icon aria-hidden="true" /> }))}
         onChange={(id) => { setSearchParams({ tab: id }); setDisplayCount(6); }} />
       {!POSTS_AVAILABLE && <p role="status" className="feed-notice">Bài viết mẫu · Tương tác được lưu trong phiên hiện tại.</p>}
       {loading && <p role="status" className="feed-notice">Đang tải bài viết…</p>}
-      <div className="discussion-list">
+      <div className="discussion-list discussion-cards">
         {sorted.slice(0, displayCount).map((post) => <motion.div key={post.id}
           initial={quiet ? false : { opacity: 0.8 }} animate={{ opacity: 1 }}
           transition={{ duration: quiet ? 0 : 0.12 }}>

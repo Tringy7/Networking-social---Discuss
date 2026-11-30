@@ -29,7 +29,7 @@ export default function CommunityModerationPage() {
     return <Navigate to={`${path}/settings?tab=reports&type=${reportType}`} replace />;
   }
 
-  return <section className="utility-page space-y-4 py-8">
+  return <section className="utility-page space-y-4">
     <Link to={path} className="inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft size={16} aria-hidden="true" />Quay lại cộng đồng</Link>
     {community.error || !community.data ? <div role="alert" className="space-y-2">
       <p>{community.error || 'Không tìm thấy cộng đồng.'}</p>

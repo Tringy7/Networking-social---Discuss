@@ -15,8 +15,8 @@ interface PostState {
   hydrate: (tab?: string) => Promise<void>;
   loadMore: () => Promise<void>;
   loadCommunityPosts: (name: string, page?: number) => Promise<boolean>;
-  loadUserPosts: (username: string, page?: number) => Promise<boolean>;
-  hydrateSaved: (page?: number) => Promise<boolean>;
+  loadUserPosts: (username: string, page?: number) => Promise<PostPage>;
+  hydrateSaved: (page?: number, query?: string) => Promise<boolean>;
   loadPost: (id: string) => Promise<Post>;
   loadComments: (id: string) => Promise<void>;
   refreshCommentImages: (id: string) => Promise<void>;
@@ -27,7 +27,7 @@ interface PostState {
   addPost: (input: PostInput) => Promise<Post>;
   editPost: (id: string, input: PostInput) => Promise<Post>;
   deletePost: (id: string) => Promise<void>;
-  addComment: (id: string, content: string, parent?: string, files?: File[]) => Promise<void>;
+  addComment: (id: string, content: string, parent?: string, files?: File[]) => Promise<string | undefined>;
   editComment: (postId: string, commentId: string, content: string) => Promise<void>;
   deleteComment: (postId: string, commentId: string) => Promise<void>;
   voteComment: (postId: string, commentId: string, type: 'UP' | 'DOWN' | null) => Promise<void>;
@@ -43,7 +43,7 @@ const commentTree = (rows: CommentMutationResponse[]): Comment[] => {
   const nodes = new Map(rows.map(row => [String(row.id), {
     id: String(row.id), postId: String(row.postId), content: row.content, status: row.status,
     parentCommentId: row.parentId == null ? null : String(row.parentId),
-    author: { ...row.author, id: String(row.author.id),
+    author: { ...row.author, id: String(row.authorId ?? row.author.id),
       displayName: row.author.displayName || row.author.username, avatarUrl: row.author.avatarUrl || '' },
     createdAt: row.createdAt, voteScore: row.voteScore ?? 0, userVote: row.userVote ?? null, replies: [],
     attachments: (row.attachments || []).map(file => ({ ...file, id: String(file.id) })),
@@ -118,7 +118,7 @@ export const usePostStore = create<PostState>((set, get) => ({
     const generation = session;
     const page = await postService.listUser(username, number);
     if (generation === session) set((state) => ({ posts: merge(number === 0 ? state.posts.filter((post) => post.author.username !== username) : state.posts, page.content) }));
-    return !page.last;
+    return page;
   },
   loadPost: async (id) => {
     const generation = session;
@@ -143,10 +143,10 @@ export const usePostStore = create<PostState>((set, get) => ({
     await postService.delete(id);
     if (generation === session) set((state) => ({ posts: state.posts.filter((post) => post.id !== id), savedPosts: state.savedPosts.filter((post) => post.id !== id), feedIds: state.feedIds.filter((item) => item !== id) }));
   },
-  hydrateSaved: async (number = 0) => {
+  hydrateSaved: async (number = 0, query = '') => {
     const generation = session;
     const request = ++savedRequest;
-    const page = await postService.saved(number);
+    const page = await postService.saved(number, query);
     if (generation === session && request === savedRequest) set((state) => ({
       savedPosts: number === 0 ? page.content : [...state.savedPosts, ...page.content.filter((post) => !state.savedPosts.some((item) => item.id === post.id))],
       posts: merge(state.posts, page.content),
@@ -219,6 +219,7 @@ export const usePostStore = create<PostState>((set, get) => ({
     bumpComments(id);
     set(state => ({ comments: { ...state.comments, [id]: upsertComment(state.comments[id] || [], response) },
       posts: adjustCommentCount(state.posts, id, 1), savedPosts: adjustCommentCount(state.savedPosts, id, 1) }));
+    return String(response.id);
   },
   editComment: async (postId, commentId, content) => {
     const generation = session;

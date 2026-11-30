@@ -70,8 +70,9 @@ public class PostController {
     @GetMapping("/saved")
     public ResponseEntity<PageResponseDTO<PostResponseDTO>> saved(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(postQueryService.listSaved(page, size));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(name = "q", required = false) @Size(max = 200) String search) {
+        return ResponseEntity.ok(postQueryService.listSaved(page, size, search == null ? null : search.trim()));
     }
 
     @GetMapping("/trash")

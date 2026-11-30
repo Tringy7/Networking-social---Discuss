@@ -45,7 +45,7 @@ public class PostSupport {
         Long id = post.getId();
         return postMapper.toResponse(post, content, media,
                 postRepository.voteScore(id), postRepository.countComments(id),
-                userVote(id, currentUser), postSaveRepository.existsByPostIdAndUserId(id, currentUser.getId()));
+                userVote(id, currentUser), postSaveRepository.findByPostIdAndUserId(id, currentUser.getId()).orElse(null));
     }
 
     private VoteType userVote(Long id, User user) {

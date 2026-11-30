@@ -4,6 +4,7 @@ export type RequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
 export interface ChatThread {
   id: number;
   peer: string;
+  peerDisplayName?: string | null;
   status: RequestStatus;
   incoming: boolean;
   blocked: boolean;
@@ -30,7 +31,11 @@ export interface ChatEntry {
 }
 
 export const chatService = {
-  subscribeToChatEvents: () => new EventSource(API_BASE_URL.replace(/\/$/, '') + '/chat/events', { withCredentials: true }),
+  subscribeToChatEvents: () => {
+    const url = new URL(API_BASE_URL.replace(/\/$/, '') + '/chat/events', window.location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    return new WebSocket(url);
+  },
   listConversations: () => apiClient.get<ChatThread[]>('/chat'),
   getConversation: (id: number) => apiClient.get<ChatThread>(`/chat/${id}`),
   getMessageHistory: (id: number, before?: number) => apiClient.get<ChatEntry[]>(`/chat/${id}/messages${before ? `?before=${before}` : ''}`),

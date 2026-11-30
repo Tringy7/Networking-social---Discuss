@@ -48,9 +48,9 @@ public class PostQueryService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponseDTO<PostResponseDTO> listSaved(int page, int size) {
+    public PageResponseDTO<PostResponseDTO> listSaved(int page, int size, String search) {
         User user = userService.getCurrentUser();
-        Specification<Post> specification = postSpecifications.buildSavedSpecification(user);
+        Specification<Post> specification = postSpecifications.buildSavedSpecification(user, search);
         return findPostResponses(specification, PageRequest.of(page, size), user);
     }
 

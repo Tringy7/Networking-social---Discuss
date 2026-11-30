@@ -32,8 +32,8 @@ public class PostSpecifications {
                 .and(ordered(community != null, "popular".equals(tab)));
     }
 
-    public Specification<Post> buildSavedSpecification(User user) {
-        return visibleTo(user).and(savedBy(user));
+    public Specification<Post> buildSavedSpecification(User user, String search) {
+        return visibleTo(user).and(savedBy(user)).and(matchesText(search));
     }
 
     public Specification<Post> buildTrashSpecification(User user) {

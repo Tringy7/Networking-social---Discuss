@@ -1,0 +1,4139 @@
+[
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/ChatWebSocketConfiguration.java",
+    "lines": 48,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/CustomAccessDeniedHandler.java",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/CustomAuthenticationEntryPoint.java",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/init/CategoryDataInitializer.java",
+    "lines": 76,
+    "mappings": [],
+    "rules": [
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/init/CommunityDataInitializer.java",
+    "lines": 216,
+    "mappings": [],
+    "rules": [
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/logging/NotificationSqlLogFilter.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/MinioConfig.java",
+    "lines": 80,
+    "mappings": [],
+    "rules": [
+      "throw new IllegalStateException(\"Cannot initialize the required MinIO bucket access policy\", e);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/PaginationConfig.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/RedisConfig.java",
+    "lines": 20,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/config/SecurityConfiguration.java",
+    "lines": 198,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/AdminController.java",
+    "lines": 23,
+    "mappings": [
+      "@RequestMapping(\"/admin\")",
+      "@GetMapping(\"/stats\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/ManageActivityLogController.java",
+    "lines": 31,
+    "mappings": [
+      "@RequestMapping(\"/admin/activity-logs\")",
+      "@GetMapping"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/ManageCategoryController.java",
+    "lines": 40,
+    "mappings": [
+      "@RequestMapping(\"/admin/categories\")",
+      "@GetMapping",
+      "@PostMapping",
+      "@PatchMapping(\"/{id}\")",
+      "@DeleteMapping(\"/{id}\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/ManageCommunityController.java",
+    "lines": 65,
+    "mappings": [
+      "@RequestMapping(\"/admin/communities\")",
+      "@GetMapping",
+      "@GetMapping(\"/search\")",
+      "@GetMapping(\"/{communityId}\")",
+      "@PatchMapping(\"/{communityId}/lock\")",
+      "@PatchMapping(\"/{communityId}/unlock\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/ManagePostController.java",
+    "lines": 60,
+    "mappings": [
+      "@RequestMapping(\"/admin/posts\")",
+      "@GetMapping",
+      "@GetMapping(\"/search\")",
+      "@GetMapping(\"/{id}\")",
+      "@PatchMapping(\"/{id}/restore\")",
+      "@DeleteMapping(\"/{id}\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/ManageReportController.java",
+    "lines": 82,
+    "mappings": [
+      "@GetMapping(\"/admin/reports\")",
+      "@GetMapping(\"/reports/posts\")",
+      "@GetMapping(\"/reports/comments\")",
+      "@GetMapping(\"/reports/communities\")",
+      "@GetMapping(\"/admin/reports/{type}/{reportId}\")",
+      "@GetMapping(\"/admin/reports/{type}/{reportId}/target\")",
+      "@PatchMapping(\"/admin/reports/{type}/{reportId}/resolve\")",
+      "@PatchMapping(\"/admin/reports/{type}/{reportId}/reject\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/ManageReputationController.java",
+    "lines": 56,
+    "mappings": [
+      "@RequestMapping(\"/admin/reputation/thresholds\")",
+      "@GetMapping",
+      "@PutMapping"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/admin/ManageUserController.java",
+    "lines": 67,
+    "mappings": [
+      "@RequestMapping(\"/admin/users\")",
+      "@GetMapping",
+      "@GetMapping(\"/search\")",
+      "@GetMapping(\"/{userId}\")",
+      "@PatchMapping(\"/{userId}/lock\")",
+      "@PatchMapping(\"/{userId}/unlock\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/auth/AuthController.java",
+    "lines": 200,
+    "mappings": [
+      "@RequestMapping(\"/auth\")",
+      "@PostMapping(\"/register\")",
+      "@PostMapping(\"/verify-email\")",
+      "@PostMapping(\"/resend-otp\")",
+      "@PostMapping(\"/refresh\")",
+      "@PostMapping(\"/social/{provider}\")",
+      "@PostMapping(\"/login\")",
+      "@PostMapping(\"/forgot-password\")",
+      "@PostMapping(\"/forgot-password/verify\")",
+      "@PostMapping(\"/forgot-password/reset\")",
+      "@PostMapping(\"/change-password/request\")",
+      "@PostMapping(\"/change-password/verify\")",
+      "@PatchMapping(\"/change-password\")",
+      "@GetMapping(\"/sessions\")",
+      "@DeleteMapping(\"/sessions/{id}\")",
+      "@PostMapping(\"/logout\")"
+    ],
+    "rules": [
+      "throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/chat/ChatConversationController.java",
+    "lines": 44,
+    "mappings": [
+      "@RequestMapping(\"/chat\")",
+      "@GetMapping",
+      "@GetMapping(\"/{id:[0-9]+}\")",
+      "@PutMapping(\"/{id}/read\")",
+      "@PatchMapping(\"/{id}/preferences\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/chat/ChatMessageController.java",
+    "lines": 101,
+    "mappings": [
+      "@RequestMapping(\"/chat\")",
+      "@GetMapping(\"/{id}/messages\")",
+      "@PostMapping(value = \"/{id}/messages\", consumes = MediaType.APPLICATION_JSON_VALUE)",
+      "@PostMapping(value = \"/{id}/messages\", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)",
+      "@GetMapping(\"/{id}/messages/{messageId}/attachments/{attachmentId}\")",
+      "@PutMapping(\"/{id}/messages/{messageId}/reaction\")",
+      "@DeleteMapping(\"/{id}/messages/{messageId}/reaction\")",
+      "@PatchMapping(\"/{id}/messages/{messageId}\")",
+      "@DeleteMapping(\"/{id}/messages/{messageId}\")",
+      "@DeleteMapping(\"/{id}/messages/{messageId}/content\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/chat/ChatPrivacyController.java",
+    "lines": 43,
+    "mappings": [
+      "@RequestMapping(\"/chat\")",
+      "@GetMapping(\"/privacy\")",
+      "@PutMapping(\"/privacy\")",
+      "@PutMapping(\"/blocks/{username}\")",
+      "@DeleteMapping(\"/blocks/{username}\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/chat/ChatRequestController.java",
+    "lines": 32,
+    "mappings": [
+      "@RequestMapping(\"/chat\")",
+      "@PostMapping(\"/requests\")",
+      "@PatchMapping(\"/{id}/request\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/comment/CommentController.java",
+    "lines": 59,
+    "mappings": [
+      "@RequestMapping(\"/comments\")",
+      "@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)",
+      "@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)",
+      "@PatchMapping(\"/{id}\")",
+      "@PutMapping(\"/{id}/vote\")",
+      "@DeleteMapping(\"/{id}/vote\")",
+      "@DeleteMapping(\"/{id}\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/comment/PostCommentController.java",
+    "lines": 24,
+    "mappings": [
+      "@RequestMapping(\"/posts/{postId}/comments\")",
+      "@GetMapping"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/community/CategoryController.java",
+    "lines": 24,
+    "mappings": [
+      "@RequestMapping(\"/categories\")",
+      "@GetMapping"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/community/CommunityController.java",
+    "lines": 119,
+    "mappings": [
+      "@RequestMapping(\"/communities\")",
+      "@GetMapping(\"/default-rules\")",
+      "@PostMapping",
+      "@PatchMapping(\"/{name}\")",
+      "@GetMapping(\"/{name}\")",
+      "@PutMapping(",
+      "@PutMapping(",
+      "@GetMapping(\"/{name}/members\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/community/CommunityMemberController.java",
+    "lines": 122,
+    "mappings": [
+      "@RequestMapping(\"/communities\")",
+      "@GetMapping(\"/{name}/join-requests\")",
+      "@PatchMapping(\"/{name}/join-requests/{id}\")",
+      "@PostMapping(\"/{name}/members\")",
+      "@PutMapping(\"/{communitiesName}/moderators/{username}\")",
+      "@DeleteMapping(\"/{name}/moderators/{username}\")",
+      "@DeleteMapping(\"/{name}/members/me\")",
+      "@DeleteMapping(\"/{communitiesName}/members/{username}\")",
+      "@PutMapping(\"/{name}/owner\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/community/ExploreCommunityController.java",
+    "lines": 83,
+    "mappings": [
+      "@GetMapping(\"/explore\")",
+      "@GetMapping({\"/categories/{slug}/communities\", \"/explore/{slug}\"})",
+      "@GetMapping(\"/explore/search\")",
+      "@GetMapping(\"/communities\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/notification/CommunityNotificationPreferenceController.java",
+    "lines": 30,
+    "mappings": [
+      "@RequestMapping(\"/communities/{name}/notification-preferences\")",
+      "@GetMapping",
+      "@PutMapping"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/notification/NotificationController.java",
+    "lines": 61,
+    "mappings": [
+      "@RequestMapping(\"/notifications\")",
+      "@GetMapping",
+      "@GetMapping(\"/unread-count\")",
+      "@PutMapping(\"/{notificationId}/read\")",
+      "@PutMapping(\"/read-all\")",
+      "@DeleteMapping(\"/read\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/post/PostController.java",
+    "lines": 125,
+    "mappings": [
+      "@RequestMapping(\"/posts\")",
+      "@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)",
+      "@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)",
+      "@PutMapping(\"/{id}/vote\")",
+      "@DeleteMapping(\"/{id}/vote\")",
+      "@PutMapping(\"/{id}/save\")",
+      "@DeleteMapping(\"/{id}/save\")",
+      "@PutMapping(\"/{id}/pin\")",
+      "@DeleteMapping(\"/{id}/pin\")",
+      "@GetMapping(\"/saved\")",
+      "@GetMapping(\"/trash\")",
+      "@PostMapping(\"/{id}/restore\")",
+      "@GetMapping(\"/{id}\")",
+      "@PatchMapping(value = \"/{id}\", consumes = MediaType.APPLICATION_JSON_VALUE)",
+      "@PatchMapping(value = \"/{id}\", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)",
+      "@DeleteMapping(\"/{id}\")",
+      "@GetMapping"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/post/PostFeedController.java",
+    "lines": 29,
+    "mappings": [
+      "@GetMapping(\"/communities/{name}/posts\")",
+      "@GetMapping(\"/users/{username}/posts\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/report/ReportController.java",
+    "lines": 92,
+    "mappings": [
+      "@GetMapping(\"/reports/me\")",
+      "@PatchMapping({\"/communities/{name}/reports/{type}/{reportId}/resolve\", \"/reports/community/{name}/{type}/{reportId}/resolve\"})",
+      "@PatchMapping({\"/communities/{name}/reports/{type}/{reportId}/reject\", \"/reports/community/{name}/{type}/{reportId}/reject\"})",
+      "@GetMapping(\"/communities/{name}/reports\")",
+      "@GetMapping(\"/reports/community/{name}/posts\")",
+      "@GetMapping(\"/reports/community/{name}/comments\")",
+      "@PostMapping(\"/reports\")"
+    ],
+    "rules": [
+      "case COMMUNITY, MESSAGE -> throw new ReportException(ReportErrorCode.INVALID_COMMUNITY_REPORT_TYPE);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/user/UserController.java",
+    "lines": 96,
+    "mappings": [
+      "@GetMapping({\"/users/me\", \"/user/me\"})",
+      "@PutMapping(value = {\"/users/me/avatar\", \"/user/me/avatar\"}, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)",
+      "@PutMapping(value = {\"/users/me/banner\", \"/user/me/banner\"}, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)",
+      "@GetMapping({\"/users/by-username/{username}\", \"/user/{username}\"})",
+      "@GetMapping({\"/users/me/communities/owned\", \"/user/me/owned\"})",
+      "@GetMapping({\"/users/me/communities/joined\", \"/user/me/joined\"})",
+      "@PatchMapping(\"/users/me/settings/privacy\")",
+      "@PatchMapping({\"/users/me/profile\", \"/user/me/profile\"})"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/controller/user/UserSearchController.java",
+    "lines": 29,
+    "mappings": [
+      "@RequestMapping(\"/users\")",
+      "@GetMapping(\"/search\")"
+    ],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/DiscussApplication.java",
+    "lines": 17,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/admin/AdminActivityLogResponseDTO.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/admin/AdminCommunitySearchRequestDTO.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/admin/AdminContentSearchRequestDTO.java",
+    "lines": 10,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/admin/AdminResponse.java",
+    "lines": 41,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/admin/AdminUserSearchRequestDTO.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/admin/ReputationThresholdsDTO.java",
+    "lines": 3,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/AuthResponseDTO.java",
+    "lines": 33,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/AuthResult.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/AuthSessionResponse.java",
+    "lines": 4,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/ForgotPasswordDTO.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/LoginRequestDTO.java",
+    "lines": 21,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/PasswordConfirmable.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/RegisterRequestDTO.java",
+    "lines": 37,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/SocialUserInfo.java",
+    "lines": 13,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/auth/VerifyEmailRequestDTO.java",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatAttachmentResponseDTO.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatMessageResponseDTO.java",
+    "lines": 23,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatPreferencesRequestDTO.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatPrivacyDTO.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatReactionRequestDTO.java",
+    "lines": 16,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatReactionResponseDTO.java",
+    "lines": 13,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatReadRequestDTO.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatReportEvidenceDTO.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatRequestDecisionDTO.java",
+    "lines": 11,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/ChatThreadResponseDTO.java",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/EditChatMessageRequestDTO.java",
+    "lines": 16,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/OpenChatRequestDTO.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/chat/SendChatMessageRequestDTO.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/comment/CommentAttachmentDTO.java",
+    "lines": 20,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/comment/CommentAuthorDTO.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/comment/CommentResponseDTO.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/comment/CreateCommentRequestDTO.java",
+    "lines": 4,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/comment/UpdateCommentRequestDTO.java",
+    "lines": 5,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/common/ApiResponse.java",
+    "lines": 12,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/common/PageResponseDTO.java",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CategoryRequestDTO.java",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CategoryResponseDTO.java",
+    "lines": 3,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CommunityDetailResponseDTO.java",
+    "lines": 43,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CommunityJoinRequestDTO.java",
+    "lines": 19,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CommunityMemberResponseDTO.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CommunityOwnerResponseDTO.java",
+    "lines": 20,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CommunityPreviewResponseDTO.java",
+    "lines": 34,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/CreateCommunityRequestDTO.java",
+    "lines": 40,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/community/UpdateCommunityRequestDTO.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/media/StoredCommentImageDTO.java",
+    "lines": 15,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/media/StoredImageDTO.java",
+    "lines": 17,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/notification/NotificationResponseDTO.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/post/CreatePostRequestDTO.java",
+    "lines": 32,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/post/PostMediaDTO.java",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/post/PostResponseDTO.java",
+    "lines": 19,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/post/TrashedPostResponseDTO.java",
+    "lines": 5,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/post/VoteRequestDTO.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/report/AdminReportTargetDTO.java",
+    "lines": 46,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/report/CreateReportRequestDTO.java",
+    "lines": 36,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/report/MyReportResponseDTO.java",
+    "lines": 10,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/report/ReportQueryRequestDTO.java",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/report/ReportResponseDTO.java",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/report/ReviewReportRequestDTO.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/user/PublicUserProfileResponseDTO.java",
+    "lines": 34,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/user/UpdateProfileRequestDTO.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/user/UserInfoResponseDTO.java",
+    "lines": 52,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/user/UserReputationDTO.java",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/dto/user/UserSearchResultDTO.java",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/AdminActivityLog.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/AuthSession.java",
+    "lines": 27,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/BanHistory.java",
+    "lines": 44,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/Category.java",
+    "lines": 23,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/ChatMessageReport.java",
+    "lines": 58,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/ChatRequest.java",
+    "lines": 32,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/Comment.java",
+    "lines": 50,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommentAttachment.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommentReport.java",
+    "lines": 54,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommentVote.java",
+    "lines": 37,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/Community.java",
+    "lines": 48,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommunityInfo.java",
+    "lines": 44,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommunityJoinRequest.java",
+    "lines": 61,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommunityMember.java",
+    "lines": 44,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommunityNotificationPreference.java",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/CommunityReport.java",
+    "lines": 54,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/Conversation.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/ConversationMember.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/Message.java",
+    "lines": 38,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/MessageAttachment.java",
+    "lines": 23,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/MessageReaction.java",
+    "lines": 21,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/Notification.java",
+    "lines": 68,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/OutboxEvent.java",
+    "lines": 61,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/Post.java",
+    "lines": 63,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/PostContent.java",
+    "lines": 34,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/PostMedia.java",
+    "lines": 37,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/PostReport.java",
+    "lines": 54,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/PostSave.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/PostVote.java",
+    "lines": 37,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/RefreshToken.java",
+    "lines": 41,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/ReputationSettings.java",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/User.java",
+    "lines": 64,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/UserBlock.java",
+    "lines": 20,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/UserPrivacySettings.java",
+    "lines": 53,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/entity/UserProfile.java",
+    "lines": 62,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/CommentStatus.java",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/CommunityRole.java",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/CommunityStatus.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/CommunityVisibility.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/Gender.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/ImageKind.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/MediaType.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/MembershipStatus.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/NotificationEventType.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/NotificationType.java",
+    "lines": 18,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/OtpPurpose.java",
+    "lines": 33,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/OutboxStatus.java",
+    "lines": 5,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/PostStatus.java",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/PostType.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/Provider.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/ReportModerationAction.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/ReportReason.java",
+    "lines": 3,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/ReportStatus.java",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/ReportTargetType.java",
+    "lines": 3,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/UserRole.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/UserStatus.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/enums/VoteType.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/auth/AuthErrorCode.java",
+    "lines": 153,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/auth/AuthException.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/auth/RefreshTokenReusedException.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/chat/ChatErrorCode.java",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/chat/ChatException.java",
+    "lines": 17,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/comment/CommentErrorCode.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/comment/CommentException.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/community/CommunityErrorCode.java",
+    "lines": 148,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/community/CommunityException.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/GlobalExceptionHandler.java",
+    "lines": 242,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/media/MediaErrorCode.java",
+    "lines": 41,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/media/MediaException.java",
+    "lines": 23,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/post/PostErrorCode.java",
+    "lines": 37,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/post/PostException.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/report/ReportErrorCode.java",
+    "lines": 33,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/report/ReportException.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/user/UserErrorCode.java",
+    "lines": 86,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/exception/user/UserException.java",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/auth/AuthMapper.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/chat/ChatMapper.java",
+    "lines": 55,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/comment/CommentMapper.java",
+    "lines": 41,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/community/CommunityMapper.java",
+    "lines": 147,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/community/CommunityMemberMapper.java",
+    "lines": 45,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/page/PageMapper.java",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/post/PostMapper.java",
+    "lines": 95,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/report/ReportMapper.java",
+    "lines": 47,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/user/UserMapper.java",
+    "lines": 98,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/mapper/user/UserUpdateMapper.java",
+    "lines": 21,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/AdminActivityLogRepository.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/AuthSessionRepository.java",
+    "lines": 20,
+    "mappings": [],
+    "rules": [
+      "@Lock(LockModeType.PESSIMISTIC_WRITE)",
+      "@Query(\"SELECT s FROM AuthSession s WHERE s.id = :id\")",
+      "@Query(\"UPDATE AuthSession s SET s.revoked = true WHERE s.user.id = :userId AND s.revoked = false\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CategoryRepository.java",
+    "lines": 15,
+    "mappings": [],
+    "rules": [
+      "@Query(\"SELECT c.slug FROM Category c\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/chat/ChatRequestRepository.java",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/chat/ConversationMemberRepository.java",
+    "lines": 12,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/chat/ConversationRepository.java",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/chat/MessageAttachmentRepository.java",
+    "lines": 10,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/chat/MessageReactionRepository.java",
+    "lines": 10,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/chat/MessageRepository.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": [
+      "@Query(\"\"\"",
+      "@Query(\"\"\""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/chat/UserBlockRepository.java",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/ChatMessageReportRepository.java",
+    "lines": 18,
+    "mappings": [],
+    "rules": [
+      "@Query(\"select r from ChatMessageReport r where :status is null or r.status = :status\")",
+      "@Query(\"select r from ChatMessageReport r where r.reporter.id = :reporterId and (:status is null or r.status = :status)\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommentAttachmentRepository.java",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommentReportRepository.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": [
+      "@Query(\"\"\"",
+      "@Query(\"select r from CommentReport r where (:status is null or r.status = :status) \""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommentRepository.java",
+    "lines": 16,
+    "mappings": [],
+    "rules": [
+      "@Lock(LockModeType.PESSIMISTIC_WRITE)",
+      "@Query(\"select c from Comment c where c.id = :id\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommentVoteRepository.java",
+    "lines": 21,
+    "mappings": [],
+    "rules": [
+      "@Query(\"select coalesce(sum(case when v.voteType = com.discuss.discuss.enums.VoteType.UP then 1 else -1 end), 0) from CommentVote v where v.comment.id = :commentId\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommunityInfoRepository.java",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommunityJoinRequestRepository.java",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommunityMemberRepository.java",
+    "lines": 88,
+    "mappings": [],
+    "rules": [
+      "@Query(\"\"\"",
+      "@Query(\"\"\"",
+      "@Query(\"\"\""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommunityNotificationPreferenceRepository.java",
+    "lines": 20,
+    "mappings": [],
+    "rules": [
+      "@Query(value = \"\"\""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommunityReportRepository.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": [
+      "@Query(\"\"\"",
+      "@Query(\"select r from CommunityReport r where (:status is null or r.status = :status) \""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/CommunityRepository.java",
+    "lines": 63,
+    "mappings": [],
+    "rules": [
+      "@Lock(LockModeType.PESSIMISTIC_WRITE)",
+      "@Query(\"SELECT c FROM Community c WHERE c.name = :name\")",
+      "@Lock(LockModeType.PESSIMISTIC_WRITE)",
+      "@Query(\"SELECT c FROM Community c WHERE c.id = :id\")",
+      "@Query(\"\"\""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/NotificationRepository.java",
+    "lines": 57,
+    "mappings": [],
+    "rules": [
+      "@Query(\"\"\"",
+      "@Query(\"\"\"",
+      "@Query(\"\"\"",
+      "@Query(\"delete from Notification n where n.recipientId = :recipientId and n.readAt is not null\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/OutboxEventRepository.java",
+    "lines": 26,
+    "mappings": [],
+    "rules": [
+      "@Query(\"\"\"",
+      "@Query(\"\"\""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/PostContentRepository.java",
+    "lines": 8,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/PostMediaRepository.java",
+    "lines": 15,
+    "mappings": [],
+    "rules": [
+      "//    @Query(\"select coalesce(max(m.displayOrder), -1) from PostMedia m where m.postId = :postId\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/PostReportRepository.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": [
+      "@Query(\"\"\"",
+      "@Query(\"select r from PostReport r where (:status is null or r.status = :status) \""
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/PostRepository.java",
+    "lines": 21,
+    "mappings": [],
+    "rules": [
+      "@Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)",
+      "@Query(\"select p from Post p where p.id = :id\")",
+      "@Query(\"select coalesce(sum(case when v.voteType = com.discuss.discuss.enums.VoteType.UP then 1 else -1 end), 0) from PostVote v where v.post.id = :id\")",
+      "@Query(\"select count(c) from Comment c where c.post.id = :id and c.status = com.discuss.discuss.enums.CommentStatus.VISIBLE\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/PostSaveRepository.java",
+    "lines": 10,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/PostVoteRepository.java",
+    "lines": 15,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/RefreshTokenRepository.java",
+    "lines": 26,
+    "mappings": [],
+    "rules": [
+      "@Query(\"SELECT token FROM RefreshToken token WHERE token.token = :tokenHash\")",
+      "@Query(\"UPDATE RefreshToken token SET token.revoked = true WHERE token.token = :tokenHash AND token.revoked = false\")",
+      "@Query(\"UPDATE RefreshToken t SET t.revoked = true WHERE t.session.id = :id AND t.revoked = false\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/ReputationSettingsRepository.java",
+    "lines": 6,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/UserPrivacySettingsRepository.java",
+    "lines": 12,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/UserProfileRepository.java",
+    "lines": 11,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/repository/UserRepository.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminActivityLogService.java",
+    "lines": 17,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminCategoryService.java",
+    "lines": 38,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminCommunityService.java",
+    "lines": 49,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminPostService.java",
+    "lines": 40,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminReportService.java",
+    "lines": 70,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "throw new ReportException(ReportErrorCode.INVALID_MODERATION_ACTION);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminReputationService.java",
+    "lines": 31,
+    "mappings": [],
+    "rules": [
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminService.java",
+    "lines": 32,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/admin/AdminUserService.java",
+    "lines": 100,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional",
+      "@Transactional",
+      "throw new UserException(",
+      "default -> throw new IllegalArgumentException(\"Unsupported admin user status: \" + status);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/audit/ActivityLogService.java",
+    "lines": 65,
+    "mappings": [],
+    "rules": [
+      "@Transactional(propagation = Propagation.MANDATORY)",
+      "@Transactional(propagation = Propagation.MANDATORY)",
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/email/EmailService.java",
+    "lines": 57,
+    "mappings": [],
+    "rules": [
+      "throw new AuthException(AuthErrorCode.EMAIL_SEND_FAILED, \"Failed to send email to \" + to, e);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/email/EmailVerificationService.java",
+    "lines": 121,
+    "mappings": [],
+    "rules": [
+      "throw new AuthException(AuthErrorCode.OTP_COOLDOWN,",
+      "@Transactional",
+      "throw new AuthException(AuthErrorCode.ACCOUNT_ALREADY_EXISTS);",
+      "throw new AuthException(AuthErrorCode.INVALID_VERIFICATION_CODE);",
+      "@Transactional",
+      "throw new AuthException(AuthErrorCode.USER_NOT_FOUND);",
+      "throw new AuthException(AuthErrorCode.INVALID_VERIFICATION_CODE);",
+      "@Transactional(readOnly = true)",
+      "throw new AuthException(AuthErrorCode.ACCOUNT_ALREADY_EXISTS);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/email/OtpService.java",
+    "lines": 90,
+    "mappings": [],
+    "rules": [
+      "throw new AuthException(AuthErrorCode.OTP_TOO_MANY_ATTEMPTS);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/email/PasswordResetTokenService.java",
+    "lines": 115,
+    "mappings": [],
+    "rules": [
+      "throw new AuthException(AuthErrorCode.INVALID_RESET_TOKEN);",
+      "throw new AuthException(AuthErrorCode.INVALID_RESET_TOKEN);",
+      "throw new AuthException(AuthErrorCode.INVALID_RESET_TOKEN);",
+      "throw new AuthException(AuthErrorCode.INVALID_RESET_TOKEN);",
+      "throw new IllegalStateException("
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/JwtService.java",
+    "lines": 118,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/LocalAuthService.java",
+    "lines": 356,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "throw new AuthException(AuthErrorCode.INVALID_CREDENTIALS);",
+      "@Transactional",
+      "throw new AuthException(AuthErrorCode.PASSWORD_RESET_NOT_SUPPORTED);",
+      "@Transactional",
+      "@Transactional",
+      "throw new AuthException(AuthErrorCode.PASSWORD_UNCHANGED);",
+      "throw new AuthException(AuthErrorCode.INVALID_VERIFICATION_CODE);",
+      "@Transactional",
+      "throw new AuthException(AuthErrorCode.INVALID_RESET_TOKEN);",
+      "throw new AuthException(AuthErrorCode.PASSWORD_UNCHANGED);",
+      "throw new AuthException(AuthErrorCode.PASSWORD_RESET_NOT_SUPPORTED);",
+      "throw new AuthException(",
+      "throw new AuthException(",
+      "throw new AuthException(",
+      "throw new AuthException(",
+      "throw new AuthException(",
+      "throw new AuthException("
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/SessionTokenValidator.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": [
+      "@Override @Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/social/GoogleAuthProvider.java",
+    "lines": 85,
+    "mappings": [],
+    "rules": [
+      "throw new AuthException(",
+      "throw new AuthException(",
+      "throw new AuthException(",
+      "throw new AuthException("
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/social/SocialAuthProvider.java",
+    "lines": 17,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/social/SocialAuthProviderFactory.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": [
+      "throw new AuthException(AuthErrorCode.UNSUPPORTED_PROVIDER ,\"Unsupported provider: \" + providerName);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/social/SocialAuthService.java",
+    "lines": 93,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "throw new AuthException(AuthErrorCode.UNSUPPORTED_PROVIDER,\"Email not verified by \" + providerName);",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/TokenService.java",
+    "lines": 163,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional(noRollbackFor = RefreshTokenReusedException.class)",
+      "throw new AuthException(AuthErrorCode.REFRESH_TOKEN_MISSING);",
+      "throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);",
+      "throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);",
+      "throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);",
+      "throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);",
+      "throw new RefreshTokenReusedException();",
+      "throw new AuthException(AuthErrorCode.REFRESH_TOKEN_EXPIRED);",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional(readOnly = true)",
+      "@Transactional",
+      "if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt)) throw new AuthException(AuthErrorCode.INVALID_CREDENTIALS);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/auth/UserDetails.java",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatAccess.java",
+    "lines": 94,
+    "mappings": [],
+    "rules": [
+      "throw new ChatException(ChatErrorCode.PARTICIPANT_NOT_FOUND);",
+      "throw new ChatException(ChatErrorCode.MESSAGING_UNAVAILABLE);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatAttachmentService.java",
+    "lines": 49,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "throw new ChatException(ChatErrorCode.ATTACHMENT_READ_FAILED, failure);",
+      "if (ChatMessageStore.hidden(message, actor) || message.getRecalledAt() != null) throw new ChatException(ChatErrorCode.ATTACHMENT_NOT_FOUND);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatChangePublisher.java",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatConversationService.java",
+    "lines": 102,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatMessageService.java",
+    "lines": 151,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "throw new ChatException(ChatErrorCode.INVALID_ATTACHMENTS);",
+      "throw new ChatException(ChatErrorCode.EMPTY_MESSAGE);",
+      "throw new ChatException(ChatErrorCode.MESSAGE_UNAVAILABLE);",
+      "throw new ChatException(ChatErrorCode.MESSAGE_OWNER_REQUIRED);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatMessageStore.java",
+    "lines": 44,
+    "mappings": [],
+    "rules": [
+      "throw new ChatException(ChatErrorCode.MESSAGE_NOT_FOUND);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatPrivacyService.java",
+    "lines": 61,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "if (actor == peer) throw new ChatException(ChatErrorCode.CANNOT_BLOCK_SELF);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatRateLimit.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": [
+      "throw new ChatException(ChatErrorCode.RATE_LIMIT_EXCEEDED);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatReactionService.java",
+    "lines": 50,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "throw new ChatException(ChatErrorCode.UNSUPPORTED_REACTION);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatReportEvidenceService.java",
+    "lines": 37,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "throw new ReportException(ReportErrorCode.TARGET_NOT_FOUND);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatRequestService.java",
+    "lines": 118,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "throw new ChatException(ChatErrorCode.CANNOT_MESSAGE_SELF);",
+      "throw new ChatException(ChatErrorCode.MESSAGING_UNAVAILABLE);",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "throw new ChatException(ChatErrorCode.REQUEST_ACTION_FORBIDDEN);",
+      "throw new ChatException(ChatErrorCode.REQUEST_NOT_PENDING);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatServiceConfiguration.java",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/chat/ChatUpdates.java",
+    "lines": 122,
+    "mappings": [],
+    "rules": [
+      "@TransactionalEventListener",
+      "if (!valid(client.token())) throw new JwtException(\"Expired token\");"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/comment/CommentAttachmentService.java",
+    "lines": 40,
+    "mappings": [],
+    "rules": [
+      "@Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/comment/CommentQueryService.java",
+    "lines": 31,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/comment/CommentService.java",
+    "lines": 138,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "throw new CommentException(CommentErrorCode.EMPTY_COMMENT);",
+      "throw new CommentException(CommentErrorCode.CONTENT_TOO_LONG);",
+      "throw new CommentException(CommentErrorCode.PARENT_POST_MISMATCH);",
+      "throw new CommentException(CommentErrorCode.COMMENT_EDIT_FORBIDDEN);",
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/comment/CommentSupport.java",
+    "lines": 56,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CategoryService.java",
+    "lines": 78,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional",
+      "throw new CommunityException(CommunityErrorCode.CATEGORY_ALREADY_EXISTS);",
+      "throw new CommunityException(CommunityErrorCode.CATEGORY_ALREADY_EXISTS);",
+      "@Transactional",
+      "if (communityInfoRepository.existsByCategoryId(id)) throw new CommunityException(CommunityErrorCode.CATEGORY_IN_USE);",
+      "throw new CommunityException(CommunityErrorCode.CATEGORY_IN_USE);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CommunityAuthorizationService.java",
+    "lines": 78,
+    "mappings": [],
+    "rules": [
+      "throw new CommunityException(CommunityErrorCode.COMMENT_PERMISSION_DENIED);",
+      "throw new CommunityException(CommunityErrorCode.MEMBER_BANNED);",
+      "throw new CommunityException(CommunityErrorCode.ACTIVE_MEMBERSHIP_REQUIRED);",
+      "throw new CommunityException(CommunityErrorCode.MODERATOR_OR_OWNER_REQUIRED);",
+      "throw new CommunityException(CommunityErrorCode.OWNER_REQUIRED);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CommunityInfoService.java",
+    "lines": 93,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CommunityMemberService.java",
+    "lines": 423,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional",
+      "throw new CommunityException(",
+      "throw new CommunityException(",
+      "@Transactional",
+      "throw new CommunityException(",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(isolation = Isolation.READ_COMMITTED)",
+      "throw new CommunityException(CommunityErrorCode.JOIN_REQUEST_ALREADY_REVIEWED);",
+      "throw new CommunityException(CommunityErrorCode.FORBIDDEN, \"Applicant account is not active\");",
+      "throw new CommunityException(CommunityErrorCode.JOIN_REQUESTS_PRIVATE_ONLY);",
+      "throw new CommunityException(CommunityErrorCode.ALREADY_MEMBER);",
+      "throw new CommunityException(CommunityErrorCode.MEMBER_BANNED);",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "throw new CommunityException(",
+      "throw new CommunityException(CommunityErrorCode.OWNER_CANNOT_LEAVE);",
+      "throw new CommunityException(CommunityErrorCode.NOT_A_MEMBER);",
+      "throw new CommunityException(CommunityErrorCode.OWNER_CANNOT_LEAVE);",
+      "throw new CommunityException(CommunityErrorCode.FORBIDDEN, message);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CommunityRulesService.java",
+    "lines": 39,
+    "mappings": [],
+    "rules": [
+      "throw new IllegalStateException(\"Default community rules must not be empty\");",
+      "throw new IllegalStateException(\"Cannot load default community rules\", ex);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CommunityService.java",
+    "lines": 336,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "throw new CommunityException(",
+      "throw new CommunityException(",
+      "@Transactional",
+      "@Transactional(readOnly = true)",
+      "throw new CommunityException(canSeeStatus ? CommunityErrorCode.COMMUNITY_LOCKED : CommunityErrorCode.COMMUNITY_NOT_FOUND);",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional",
+      "throw new CommunityException(CommunityErrorCode.INVALID_STATUS);",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CommunitySpecifications.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/community/CommunitySupport.java",
+    "lines": 106,
+    "mappings": [],
+    "rules": [
+      "throw new CommunityException(CommunityErrorCode.COMMUNITY_NOT_FOUND);",
+      "throw new CommunityException(CommunityErrorCode.FORBIDDEN, \"This community is not active\");",
+      "throw new CommunityException(CommunityErrorCode.COMMUNITY_NAME_RESERVED);",
+      "throw new CommunityException(CommunityErrorCode.COMMUNITY_NOT_FOUND);",
+      "throw new CommunityException(CommunityErrorCode.COMMUNITY_NOT_FOUND);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/media/AttachmentMediaService.java",
+    "lines": 90,
+    "mappings": [],
+    "rules": [
+      "@Transactional(propagation = Propagation.MANDATORY, rollbackFor = IOException.class)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/media/ImageProcessingService.java",
+    "lines": 469,
+    "mappings": [],
+    "rules": [
+      "throw new IllegalArgumentException(name + \" must be in the range (0, 1], got \" + q);",
+      "throw new MediaException(MediaErrorCode.UNSUPPORTED_IMAGE_FORMAT, \"Only JPEG, PNG, WebP or GIF images are allowed in comments\");",
+      "if (file.isEmpty()) throw new MediaException(MediaErrorCode.EMPTY_FILE);",
+      "if (file.getSize() > COMMENT_MAX_SIZE) throw new MediaException(MediaErrorCode.FILE_TOO_LARGE);",
+      "throw new MediaException(MediaErrorCode.INVALID_IMAGE, \"Cannot read image\", ex);",
+      "if (input == null) throw new MediaException(MediaErrorCode.INVALID_IMAGE);",
+      "if (!readers.hasNext()) throw new MediaException(MediaErrorCode.INVALID_IMAGE);",
+      "throw new MediaException(MediaErrorCode.UNSUPPORTED_IMAGE_FORMAT, \"Only JPEG, PNG, WebP or GIF images are allowed in comments\");",
+      "throw new MediaException(MediaErrorCode.INVALID_IMAGE, \"Image exceeds 25 megapixels\");",
+      "if (image == null) throw new MediaException(MediaErrorCode.INVALID_IMAGE);",
+      "if (!ImageIO.write(image, \"png\", output)) throw new MediaException(MediaErrorCode.INVALID_IMAGE);",
+      "if (bytes.length > COMMENT_MAX_SIZE) throw new MediaException(MediaErrorCode.INVALID_IMAGE, \"Processed image exceeds 10 MB\");",
+      "} catch (IOException ex) { throw new MediaException(MediaErrorCode.INVALID_IMAGE, \"Cannot read image\", ex); }",
+      "throw new MediaException(MediaErrorCode.EMPTY_FILE);",
+      "throw new MediaException(MediaErrorCode.FILE_TOO_LARGE);",
+      "throw new MediaException(MediaErrorCode.EMPTY_FILE);",
+      "throw new MediaException(MediaErrorCode.FILE_TOO_LARGE);",
+      "throw new MediaException(",
+      "throw new MediaException(MediaErrorCode.INVALID_IMAGE, \"Failed to read upload\", e);",
+      "throw new MediaException(MediaErrorCode.INVALID_IMAGE);",
+      "throw new MediaException(MediaErrorCode.UNSUPPORTED_IMAGE_FORMAT);",
+      "throw new MediaException(MediaErrorCode.IMAGE_RESOLUTION_TOO_LARGE);",
+      "throw new MediaException(",
+      "throw new MediaException(MediaErrorCode.INVALID_IMAGE, \"Failed to decode image\", e);",
+      "throw new IOException(\"No ImageIO writer available for \" + format"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/media/ImageService.java",
+    "lines": 176,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional(propagation = Propagation.MANDATORY)",
+      "@Transactional(propagation = Propagation.MANDATORY)",
+      "@Transactional(propagation = Propagation.MANDATORY)",
+      "@Transactional(propagation = Propagation.MANDATORY)",
+      "@Transactional(propagation = Propagation.MANDATORY)",
+      "@Transactional(propagation = Propagation.MANDATORY)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/media/MediaStorageService.java",
+    "lines": 188,
+    "mappings": [],
+    "rules": [
+      "throw new MediaException(MediaErrorCode.INVALID_VIDEO);",
+      "throw new MediaException(MediaErrorCode.INVALID_VIDEO);",
+      "throw new MediaException(MediaErrorCode.INVALID_VIDEO);",
+      "if (boxSize < 16 || boxSize > data.length) throw new MediaException(MediaErrorCode.INVALID_VIDEO);",
+      "if (file.isEmpty()) throw new MediaException(MediaErrorCode.EMPTY_FILE);",
+      "if (file.getSize() > 10 * 1024 * 1024) throw new MediaException(MediaErrorCode.FILE_TOO_LARGE);",
+      "throw new MediaException(MediaErrorCode.STORAGE_UPLOAD_FAILED, e.getMessage(), e);",
+      "throw new MediaException(MediaErrorCode.IMAGE_PROCESSING_FAILED,"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/media/MinioService.java",
+    "lines": 100,
+    "mappings": [],
+    "rules": [
+      "throw new RuntimeException(\"Could not delete file from MinIO: \" + e.getMessage(), e);",
+      "throw new RuntimeException(\"Could not generate presigned URL: \" + e.getMessage(), e);",
+      "throw new RuntimeException(\"Could not upload to MinIO: \" + e.getMessage(), e);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/notification/CommunityNotificationPreferenceService.java",
+    "lines": 39,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/notification/NotificationEvents.java",
+    "lines": 70,
+    "mappings": [],
+    "rules": [
+      "@Transactional(propagation = Propagation.MANDATORY)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/notification/NotificationOutboxDispatcher.java",
+    "lines": 93,
+    "mappings": [],
+    "rules": [
+      "@TransactionalEventListener(classes = NotificationEvents.Queued.class, phase = TransactionPhase.AFTER_COMMIT)",
+      "@EventListener(ApplicationReadyEvent.class)",
+      "@Scheduled(initialDelayString = \"${app.notifications.recovery-delay-ms:300000}\","
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/notification/NotificationOutboxWorker.java",
+    "lines": 204,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/notification/NotificationService.java",
+    "lines": 86,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/post/PostAttachmentService.java",
+    "lines": 122,
+    "mappings": [],
+    "rules": [
+      "@Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)",
+      "if (!ownedKeys.contains(item.getObjectKey())) throw new PostException(PostErrorCode.INVALID_MEDIA);",
+      "throw new PostException(PostErrorCode.INVALID_MEDIA);",
+      "if (indexes.size() != files.size()) throw new PostException(PostErrorCode.INVALID_MEDIA);",
+      "@Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)",
+      "throw new PostException(PostErrorCode.DUPLICATE_MEDIA);",
+      "throw new PostException(PostErrorCode.MARKDOWN_MEDIA_MISSING);",
+      "@Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)",
+      "throw new PostException(PostErrorCode.DUPLICATE_MEDIA);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/post/PostMarkdown.java",
+    "lines": 26,
+    "mappings": [],
+    "rules": [
+      "if (keys.size() > 20) throw new PostException(PostErrorCode.TOO_MANY_MEDIA);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/post/PostQueryService.java",
+    "lines": 119,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/post/PostService.java",
+    "lines": 243,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional",
+      "throw new PostException(PostErrorCode.COMMUNITY_CHANGE_NOT_ALLOWED);",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "if (!post.isModerationRemoval()) throw new PostException(PostErrorCode.POST_RESTORE_NOT_ALLOWED);",
+      "throw new PostException(PostErrorCode.POST_RESTORE_COMMUNITY_INACTIVE);",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "throw new PostException(PostErrorCode.UNSUPPORTED_POST_TYPE);",
+      "throw new PostException(PostErrorCode.EMPTY_POST);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/post/PostSpecifications.java",
+    "lines": 157,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/post/PostSupport.java",
+    "lines": 100,
+    "mappings": [],
+    "rules": [
+      "throw new PostException(PostErrorCode.POST_EDIT_FORBIDDEN);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/report/CommentReportQueryService.java",
+    "lines": 49,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/report/CommunityReportQueryService.java",
+    "lines": 35,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/report/PostReportQueryService.java",
+    "lines": 50,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/report/ReportReviewService.java",
+    "lines": 216,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "throw new ReportException(ReportErrorCode.INVALID_COMMUNITY_REPORT_TYPE);",
+      "throw new ReportException(ReportErrorCode.INVALID_REPORT_STATUS);",
+      "throw new ReportException(ReportErrorCode.INVALID_REVIEW_NOTE);",
+      "throw new ReportException(ReportErrorCode.REPORT_NOT_FOUND);",
+      "if (status != ReportStatus.PENDING) throw new ReportException(ReportErrorCode.REPORT_ALREADY_HANDLED);",
+      "if (report == null) throw new ReportException(ReportErrorCode.REPORT_NOT_FOUND);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/report/ReportService.java",
+    "lines": 135,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/report/ReportSupport.java",
+    "lines": 18,
+    "mappings": [],
+    "rules": [
+      "throw new ReportException(ReportErrorCode.DUPLICATE_PENDING_REPORT);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/PublicUserProfileService.java",
+    "lines": 68,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/UserAuthorizationService.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": [
+      "throw new UserException(UserErrorCode.ROLE_REQUIRED);"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/UserPrivacyService.java",
+    "lines": 49,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/UserProfileService.java",
+    "lines": 85,
+    "mappings": [],
+    "rules": [
+      "@Transactional",
+      "@Transactional",
+      "@Transactional",
+      "@Transactional(readOnly = true)",
+      "@Transactional"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/UserReputationService.java",
+    "lines": 58,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/UserSearchService.java",
+    "lines": 35,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/UserService.java",
+    "lines": 91,
+    "mappings": [],
+    "rules": [
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "@Transactional(readOnly = true)",
+      "throw new UserException(",
+      "@Transactional",
+      "@Transactional(readOnly = true)"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/service/user/UserSpecifications.java",
+    "lines": 44,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/utils/annotation/auth/HasRole.java",
+    "lines": 20,
+    "mappings": [],
+    "rules": [
+      "@PreAuthorize(\"hasRole('{value}')\")"
+    ]
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/utils/annotation/auth/PasswordMatches.java",
+    "lines": 16,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/utils/annotation/auth/PasswordMatchesValidator.java",
+    "lines": 39,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/utils/annotation/auth/UniqueUsername.java",
+    "lines": 19,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/utils/annotation/auth/UniqueUsernameValidator.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/main/java/com/discuss/discuss/utils/CookieUtil.java",
+    "lines": 111,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/App.jsx",
+    "lines": 1,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/App.tsx",
+    "lines": 58,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/admin/AdminContent.jsx",
+    "lines": 36,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/admin/AdminDataContext.jsx",
+    "lines": 27,
+    "mappings": [],
+    "rules": [
+      "if (!value) throw new Error('Admin data provider missing');"
+    ]
+  },
+  {
+    "path": "frontend/src/components/admin/AdminHeader.jsx",
+    "lines": 20,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/admin/AdminSidebar.jsx",
+    "lines": 87,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/admin/AdminUI.jsx",
+    "lines": 229,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/app-sidebar.tsx",
+    "lines": 194,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/auth/AuthFormParts.tsx",
+    "lines": 20,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/auth/ChangePasswordDialog.tsx",
+    "lines": 102,
+    "mappings": [],
+    "rules": [
+      "if (!/^\\d{6}$/.test(code)) throw new Error('Vui lòng nhập đủ 6 chữ số OTP.');",
+      "if (password.length < 8) throw new Error('Mật khẩu mới phải có tối thiểu 8 ký tự.');",
+      "if (password !== confirmPassword) throw new Error('Mật khẩu xác nhận không khớp.');"
+    ]
+  },
+  {
+    "path": "frontend/src/components/auth/CommunityIllustration.tsx",
+    "lines": 46,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/auth/GoogleSignInButton.tsx",
+    "lines": 125,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/comment/CommentAttachments.tsx",
+    "lines": 96,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/comment/CommentSection.tsx",
+    "lines": 279,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/comment/commentThreads.ts",
+    "lines": 40,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/comment/CommentVotes.tsx",
+    "lines": 31,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/common/Logo.tsx",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/common/StoreProtectedRoute.tsx",
+    "lines": 39,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/common/VideoPlayer.tsx",
+    "lines": 195,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityCard.tsx",
+    "lines": 55,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityJoinRequestsPanel.tsx",
+    "lines": 105,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityMediaEditor.tsx",
+    "lines": 42,
+    "mappings": [],
+    "rules": [
+      "if (pending.current) throw new Error('Ảnh đang được lưu.');",
+      "throw new Error('Bạn không có quyền thay đổi ảnh cộng đồng này.');"
+    ]
+  },
+  {
+    "path": "frontend/src/components/community/CommunityMembershipButton.tsx",
+    "lines": 45,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityMembersPanel.tsx",
+    "lines": 118,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityNotificationToggle.tsx",
+    "lines": 48,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityReportsPanel.tsx",
+    "lines": 156,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityRulesContent.tsx",
+    "lines": 18,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/CommunityRulesEditor.tsx",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/community/useDefaultCommunityRules.ts",
+    "lines": 23,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/ContextPanel.tsx",
+    "lines": 18,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/MobileNavigation.tsx",
+    "lines": 134,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/Navbar.tsx",
+    "lines": 503,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/NotificationIdentity.tsx",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/NotificationPanel.tsx",
+    "lines": 85,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/PageTransition.tsx",
+    "lines": 19,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/RightSidebar.tsx",
+    "lines": 36,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/layout/Sidebar.tsx",
+    "lines": 95,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/nav-main.tsx",
+    "lines": 66,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/nav-projects.tsx",
+    "lines": 88,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/nav-user.tsx",
+    "lines": 109,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/CommunityPicker.tsx",
+    "lines": 79,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/ImageLightbox.tsx",
+    "lines": 47,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/MarkdownEditor.tsx",
+    "lines": 64,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/PostActionsMenu.tsx",
+    "lines": 48,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/PostBody.tsx",
+    "lines": 66,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/PostCardView.tsx",
+    "lines": 113,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/PostComposer.tsx",
+    "lines": 166,
+    "mappings": [],
+    "rules": [
+      "if (!item.objectKey) throw new Error('Tệp đính kèm không có mã tham chiếu. Hãy chọn lại tệp.');"
+    ]
+  },
+  {
+    "path": "frontend/src/components/post/PostComposerModal.tsx",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/PostMarkdown.tsx",
+    "lines": 39,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/postUrls.ts",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/PostVotes.tsx",
+    "lines": 31,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/ReportModal.tsx",
+    "lines": 101,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/post/VoteControl.tsx",
+    "lines": 38,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/profile/ImageCropEditor.tsx",
+    "lines": 271,
+    "mappings": [],
+    "rules": [
+      "if (!context) throw new Error('Trình duyệt không hỗ trợ chỉnh sửa ảnh.');"
+    ]
+  },
+  {
+    "path": "frontend/src/components/search/SearchPostResult.tsx",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/settings/LoginSessions.tsx",
+    "lines": 71,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/team-switcher.tsx",
+    "lines": 98,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/alert-dialog.tsx",
+    "lines": 187,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/Avatar.tsx",
+    "lines": 70,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/Badge.tsx",
+    "lines": 79,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/breadcrumb.tsx",
+    "lines": 124,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/Button.tsx",
+    "lines": 70,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/Card.tsx",
+    "lines": 14,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/collapsible.tsx",
+    "lines": 19,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/ConfirmDialog.tsx",
+    "lines": 60,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/dialog.tsx",
+    "lines": 155,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/dropdown-menu.tsx",
+    "lines": 267,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/EditorialTabs.tsx",
+    "lines": 28,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/EntityBanner.tsx",
+    "lines": 32,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/EntityImageActions.tsx",
+    "lines": 122,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/Input.tsx",
+    "lines": 96,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/lyra-avatar.tsx",
+    "lines": 106,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/lyra-badge.tsx",
+    "lines": 51,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/lyra-button.tsx",
+    "lines": 55,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/lyra-input.tsx",
+    "lines": 19,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/Modal.tsx",
+    "lines": 144,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/NotificationBadge.tsx",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/PageHeader.tsx",
+    "lines": 16,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/pagination.tsx",
+    "lines": 130,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/select.tsx",
+    "lines": 200,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/separator.tsx",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/sheet.tsx",
+    "lines": 136,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/sidebar.tsx",
+    "lines": 721,
+    "mappings": [],
+    "rules": [
+      "throw new Error(\"useSidebar must be used within a SidebarProvider.\")"
+    ]
+  },
+  {
+    "path": "frontend/src/components/ui/skeleton.tsx",
+    "lines": 13,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/sonner.tsx",
+    "lines": 49,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/table.tsx",
+    "lines": 113,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/tabs.tsx",
+    "lines": 81,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/ThemeToggle.tsx",
+    "lines": 11,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/ToastContainer.tsx",
+    "lines": 58,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/components/ui/tooltip.tsx",
+    "lines": 65,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/hooks/use-mobile.ts",
+    "lines": 19,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/hooks/useAdminQuery.ts",
+    "lines": 15,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/hooks/useAdminResource.ts",
+    "lines": 17,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/hooks/useCommentImageRefresh.ts",
+    "lines": 53,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/layouts/AdminLayout.jsx",
+    "lines": 32,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/layouts/AppLayout.tsx",
+    "lines": 71,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/layouts/AuthLayout.tsx",
+    "lines": 57,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/layouts/SettingsLayout.tsx",
+    "lines": 54,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/lib/utils.ts",
+    "lines": 1,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/main.jsx",
+    "lines": 5,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/ActivityLogManagementPage.jsx",
+    "lines": 185,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/AdminDashboardPage.jsx",
+    "lines": 72,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/CategoryManagementPage.jsx",
+    "lines": 177,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/CommunityManagementPage.jsx",
+    "lines": 251,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/PostManagementPage.jsx",
+    "lines": 323,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/ReportManagementPage.jsx",
+    "lines": 380,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/ReputationSettingsPage.tsx",
+    "lines": 118,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/admin/UserManagementPage.jsx",
+    "lines": 249,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/auth/AccountLockedPage.tsx",
+    "lines": 105,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/auth/ForgotPasswordPage.tsx",
+    "lines": 178,
+    "mappings": [],
+    "rules": [
+      "throw new Error('Vui lòng nhập mã OTP 6 chữ số.');"
+    ]
+  },
+  {
+    "path": "frontend/src/pages/auth/LoginPage.tsx",
+    "lines": 176,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/auth/RegisterPage.tsx",
+    "lines": 243,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/auth/ResetPasswordPage.tsx",
+    "lines": 160,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/auth/TermsOfUsePage.tsx",
+    "lines": 99,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/auth/VerifyEmailPage.tsx",
+    "lines": 180,
+    "mappings": [],
+    "rules": [
+      "throw new Error('Không tìm thấy email đăng ký. Vui lòng đăng ký lại.');",
+      "throw new Error('Không tìm thấy email đăng ký. Vui lòng đăng ký lại.');"
+    ]
+  },
+  {
+    "path": "frontend/src/pages/community/CommunityDetailPage.tsx",
+    "lines": 276,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/community/CommunityModerationPage.tsx",
+    "lines": 53,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/community/CreateCommunityPage.tsx",
+    "lines": 129,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/community/EditCommunityPage.tsx",
+    "lines": 240,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/community/MyCommunitiesPage.tsx",
+    "lines": 59,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/error/AccessDeniedPage.tsx",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/error/NotFoundPage.tsx",
+    "lines": 7,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/explore/ExplorePage.tsx",
+    "lines": 191,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/home/HomePage.tsx",
+    "lines": 82,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/messages/FloatingChat.tsx",
+    "lines": 48,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/messages/MessagesPage.tsx",
+    "lines": 476,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/notifications/NotificationsPage.tsx",
+    "lines": 122,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/post/CreatePostPage.tsx",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/post/PostDetailPage.tsx",
+    "lines": 229,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/profile/UserProfilePage.tsx",
+    "lines": 365,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/reports/MyReportsPage.tsx",
+    "lines": 123,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/saved/SavedPostsPage.tsx",
+    "lines": 115,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/search/SearchResultsPage.tsx",
+    "lines": 151,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/settings/AccountSettingsPage.tsx",
+    "lines": 126,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/settings/AppearanceSettingsPage.tsx",
+    "lines": 40,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/settings/EditProfilePage.tsx",
+    "lines": 243,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/settings/GeneralSettingsPage.tsx",
+    "lines": 78,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/settings/NotificationSettingsPage.tsx",
+    "lines": 103,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/settings/PrivacySettingsPage.tsx",
+    "lines": 180,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/pages/settings/TrashSettingsPage.tsx",
+    "lines": 97,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/routes/adminRoutes.jsx",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/routes/index.tsx",
+    "lines": 141,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/services/adminActivityLogService.js",
+    "lines": 20,
+    "mappings": [],
+    "rules": [
+      "throw new Error('Actor User ID phải là số nguyên dương.');"
+    ]
+  },
+  {
+    "path": "frontend/src/services/adminCategoryService.js",
+    "lines": 34,
+    "mappings": [],
+    "rules": [
+      "if (!categoryName) throw new Error('Category Name là bắt buộc.');",
+      "if (!categorySlug) throw new Error('Slug là bắt buộc.');",
+      "throw new Error('Mỗi trường không được vượt quá 100 ký tự.');",
+      "throw new Error('Slug chỉ gồm chữ thường, số và dấu gạch nối ở giữa.');"
+    ]
+  },
+  {
+    "path": "frontend/src/services/adminCommunityService.js",
+    "lines": 42,
+    "mappings": [],
+    "rules": [
+      "if (!term) throw new Error('Search term is required.');"
+    ]
+  },
+  {
+    "path": "frontend/src/services/adminModeration.ts",
+    "lines": 27,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/services/adminPostService.js",
+    "lines": 32,
+    "mappings": [],
+    "rules": [
+      "if (!term) throw new Error('Search term is required.');"
+    ]
+  },
+  {
+    "path": "frontend/src/services/adminReportService.js",
+    "lines": 41,
+    "mappings": [],
+    "rules": [
+      "throw new Error('Loại báo cáo không hợp lệ.');",
+      "if (!note) throw new Error('Ghi chú xử lý là bắt buộc.');",
+      "if (note.length > 2000) throw new Error('Ghi chú xử lý không được vượt quá 2000 ký tự.');"
+    ]
+  },
+  {
+    "path": "frontend/src/services/apiClient.ts",
+    "lines": 244,
+    "mappings": [],
+    "rules": [
+      "throw new ApiError('NETWORK_ERROR', 0, 'Không thể kết nối tới máy chủ');",
+      "throw new ApiError("
+    ]
+  },
+  {
+    "path": "frontend/src/services/chatService.ts",
+    "lines": 70,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/services/index.ts",
+    "lines": 734,
+    "mappings": [],
+    "rules": [
+      "if (!available) throw new Error(`${name} hiện chưa khả dụng.`);",
+      "if (!category) throw new Error(`Không tìm thấy danh mục \"${data.category}\".`);",
+      "if (!Number.isSafeInteger(data.targetId) || data.targetId <= 0) throw new Error('Nội dung báo cáo không hợp lệ.');",
+      "if (!search) throw new Error('Từ khóa tìm kiếm không được để trống.');"
+    ]
+  },
+  {
+    "path": "frontend/src/store/useAuthStore.ts",
+    "lines": 348,
+    "mappings": [],
+    "rules": [
+      "if (!currentUser) throw new Error('Vui lòng đăng nhập để cập nhật quyền riêng tư');"
+    ]
+  },
+  {
+    "path": "frontend/src/store/useChatStore.ts",
+    "lines": 156,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/store/useCommunityStore.ts",
+    "lines": 291,
+    "mappings": [],
+    "rules": [
+      "throw new Error('API khóa cộng đồng chưa được khai báo trong backend.');",
+      "throw new Error('API mở khóa cộng đồng chưa được khai báo trong backend.');"
+    ]
+  },
+  {
+    "path": "frontend/src/store/useNotificationPreferences.ts",
+    "lines": 37,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/store/useNotificationStore.ts",
+    "lines": 169,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/store/usePostStore.ts",
+    "lines": 253,
+    "mappings": [],
+    "rules": [
+      "if (!current) throw new Error('Không tìm thấy bài viết.');",
+      "if (!useAuthStore.getState().user) throw new Error('Vui lòng đăng nhập.');",
+      "if (!useAuthStore.getState().user) throw new Error('Vui lòng đăng nhập.');"
+    ]
+  },
+  {
+    "path": "frontend/src/store/useReportStore.ts",
+    "lines": 16,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/store/useSettingsStore.ts",
+    "lines": 262,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/store/useToastStore.ts",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/types/index.ts",
+    "lines": 238,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/utils/apiFieldErrors.ts",
+    "lines": 16,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/utils/communityMedia.ts",
+    "lines": 17,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/utils/errorTranslation.js",
+    "lines": 278,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/utils/formatters.js",
+    "lines": 58,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/utils/imageUploadLimits.ts",
+    "lines": 14,
+    "mappings": [],
+    "rules": [
+      "if (error) throw new Error(error);"
+    ]
+  },
+  {
+    "path": "frontend/src/utils/notificationSound.ts",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/utils/postPath.ts",
+    "lines": 12,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/src/utils/searchQuery.ts",
+    "lines": 13,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/support/AbstractWorkflowE2ETest.java",
+    "lines": 108,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/AdminWorkflowE2ETest.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/AuthenticationWorkflowE2ETest.java",
+    "lines": 52,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/ChatWorkflowE2ETest.java",
+    "lines": 115,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/CommentWorkflowE2ETest.java",
+    "lines": 31,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/CommunityModerationWorkflowE2ETest.java",
+    "lines": 32,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/CommunityWorkflowE2ETest.java",
+    "lines": 23,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/CrossModuleWorkflowE2ETest.java",
+    "lines": 60,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/MediaWorkflowE2ETest.java",
+    "lines": 43,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/NotificationWorkflowE2ETest.java",
+    "lines": 40,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/PostWorkflowE2ETest.java",
+    "lines": 34,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/ReportWorkflowE2ETest.java",
+    "lines": 28,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/ReputationWorkflowE2ETest.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/UserProfileWorkflowE2ETest.java",
+    "lines": 24,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/AdminControllerIT.java",
+    "lines": 31,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageActivityLogControllerIT.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageCategoryControllerIT.java",
+    "lines": 89,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageCommunityControllerIT.java",
+    "lines": 54,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManagePostControllerIT.java",
+    "lines": 60,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageReportControllerIT.java",
+    "lines": 83,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageReputationControllerIT.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageUserControllerIT.java",
+    "lines": 59,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/auth/AuthApiIT.java",
+    "lines": 471,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/chat/ChatControllerIT.java",
+    "lines": 296,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/comment/CommentControllerIT.java",
+    "lines": 104,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/comment/PostCommentControllerIT.java",
+    "lines": 41,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/CategoryControllerIT.java",
+    "lines": 32,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/CommunityControllerIT.java",
+    "lines": 89,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/CommunityMemberControllerIT.java",
+    "lines": 232,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/ExploreCommunityControllerIT.java",
+    "lines": 52,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/notification/CommunityNotificationPreferenceControllerIT.java",
+    "lines": 39,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/notification/NotificationControllerIT.java",
+    "lines": 92,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/post/PostControllerIT.java",
+    "lines": 210,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/post/PostFeedControllerIT.java",
+    "lines": 34,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/report/ReportControllerIT.java",
+    "lines": 91,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/user/UserControllerIT.java",
+    "lines": 99,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/user/UserSearchControllerIT.java",
+    "lines": 35,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/media/MinioStorageIT.java",
+    "lines": 36,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/redis/OtpRedisIT.java",
+    "lines": 51,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/repository/CommunityMembershipTransactionIT.java",
+    "lines": 115,
+    "mappings": [],
+    "rules": [
+      "throw new IllegalStateException(\"abort ownership workflow\");"
+    ]
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/repository/ConversationRepositoryIT.java",
+    "lines": 65,
+    "mappings": [],
+    "rules": [
+      "throw new IllegalStateException(\"abort workflow\");",
+      "if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException(\"start barrier timed out\");"
+    ]
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/integration/security/EndpointAuthorizationIT.java",
+    "lines": 47,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/support/AbstractApiIntegrationTest.java",
+    "lines": 118,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/support/ApiIntegrationTestConfig.java",
+    "lines": 166,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/support/BrowserTestApplication.java",
+    "lines": 50,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/integration/java/com/discuss/discuss/support/containers/FullStackEnvironment.java",
+    "lines": 39,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/entity/PostTest.java",
+    "lines": 27,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/mapper/community/CommunityMemberMapperTest.java",
+    "lines": 54,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminCommunityServiceTest.java",
+    "lines": 67,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminPostServiceTest.java",
+    "lines": 58,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminReportServiceTest.java",
+    "lines": 107,
+    "mappings": [],
+    "rules": [
+      "default -> throw new AssertionError(\"Unexpected target\");"
+    ]
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminReputationServiceTest.java",
+    "lines": 25,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminServiceTest.java",
+    "lines": 38,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminUserServiceTest.java",
+    "lines": 70,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/audit/ActivityLogServiceTest.java",
+    "lines": 55,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/auth/LocalAuthServiceTest.java",
+    "lines": 324,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/auth/OtpServiceTest.java",
+    "lines": 83,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/auth/PasswordResetTokenServiceTest.java",
+    "lines": 102,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/auth/SessionTokenValidatorTest.java",
+    "lines": 90,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/auth/SocialAuthServiceTest.java",
+    "lines": 70,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/auth/TokenServiceTest.java",
+    "lines": 202,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatConversationServiceTest.java",
+    "lines": 110,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatMessageServiceTest.java",
+    "lines": 166,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatPrivacyServiceTest.java",
+    "lines": 84,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatReactionServiceTest.java",
+    "lines": 60,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatRequestServiceTest.java",
+    "lines": 91,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatServiceTest.java",
+    "lines": 34,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/comment/CommentQueryServiceTest.java",
+    "lines": 44,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/comment/CommentServiceTest.java",
+    "lines": 222,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/community/CategoryServiceTest.java",
+    "lines": 139,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityAuthorizationServiceTest.java",
+    "lines": 135,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityInfoServiceTest.java",
+    "lines": 83,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityMemberServiceTest.java",
+    "lines": 436,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityRulesServiceTest.java",
+    "lines": 36,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityServiceTest.java",
+    "lines": 231,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/media/AttachmentMediaServiceTest.java",
+    "lines": 18,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/media/ImageServiceTest.java",
+    "lines": 177,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/media/MediaStorageServiceTest.java",
+    "lines": 137,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/notification/CommunityNotificationPreferenceServiceTest.java",
+    "lines": 74,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/notification/NotificationOutboxWorkerTest.java",
+    "lines": 89,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/notification/NotificationServiceTest.java",
+    "lines": 125,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostAttachmentServiceTest.java",
+    "lines": 133,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostMarkdownTest.java",
+    "lines": 66,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostQueryServiceTest.java",
+    "lines": 110,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostServiceTest.java",
+    "lines": 341,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/report/ReportReviewServiceTest.java",
+    "lines": 156,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/report/ReportServiceTest.java",
+    "lines": 121,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/user/PublicUserProfileServiceTest.java",
+    "lines": 51,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserPrivacyServiceTest.java",
+    "lines": 50,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserProfileServiceTest.java",
+    "lines": 99,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserReputationServiceTest.java",
+    "lines": 72,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserSearchServiceTest.java",
+    "lines": 54,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserServiceTest.java",
+    "lines": 94,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/validator/PasswordMatchesValidatorTest.java",
+    "lines": 31,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "backend/src/test/unit/java/com/discuss/discuss/validator/UniqueUsernameValidatorTest.java",
+    "lines": 30,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/e2e/auth/login.spec.ts",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/e2e/chat/chat-workflow.spec.ts",
+    "lines": 26,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/e2e/community/create-community.spec.ts",
+    "lines": 22,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/integration/auth/protected-route.integration.test.tsx",
+    "lines": 38,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/integration/report/report-store.integration.test.ts",
+    "lines": 31,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/support/api-services.entry.ts",
+    "lines": 3,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/support/pages/login.ts",
+    "lines": 9,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/support/setup.ts",
+    "lines": 4,
+    "mappings": [],
+    "rules": []
+  },
+  {
+    "path": "frontend/tests/unit/stores/notification-preferences.test.ts",
+    "lines": 21,
+    "mappings": [],
+    "rules": [
+      "vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });"
+    ]
+  },
+  {
+    "path": "frontend/tests/unit/utils/content-input.test.ts",
+    "lines": 29,
+    "mappings": [],
+    "rules": []
+  }
+]

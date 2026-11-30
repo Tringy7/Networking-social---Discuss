@@ -1,0 +1,335 @@
+[
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/e2e/workflows/DiscussWorkflowE2ETest.java",
+    "replacedBy": [
+      "backend/src/test/e2e/java/com/discuss/discuss/e2e/support/AbstractWorkflowE2ETest.java",
+      "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/AuthenticationWorkflowE2ETest.java",
+      "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/ChatWorkflowE2ETest.java",
+      "backend/src/test/e2e/java/com/discuss/discuss/e2e/workflows/CrossModuleWorkflowE2ETest.java"
+    ]
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/AdminControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/AdminControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/ManageActivityLogControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageActivityLogControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/ManageCategoryControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageCategoryControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/ManageCommunityControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageCommunityControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/ManagePostControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManagePostControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/ManageReportControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageReportControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/ManageReputationControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageReputationControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/admin/ManageUserControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/admin/ManageUserControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/auth/AuthApiIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/auth/AuthApiIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/chat/ChatControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/chat/ChatControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/comment/CommentControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/comment/CommentControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/comment/PostCommentControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/comment/PostCommentControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/community/CategoryControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/CategoryControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/community/CommunityControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/CommunityControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/community/CommunityMemberControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/CommunityMemberControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/community/ExploreCommunityControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/community/ExploreCommunityControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/notification/CommunityNotificationPreferenceControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/notification/CommunityNotificationPreferenceControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/notification/NotificationControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/notification/NotificationControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/post/PostControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/post/PostControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/post/PostFeedControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/post/PostFeedControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/report/ReportControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/report/ReportControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/user/UserControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/user/UserControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/controller/user/UserSearchControllerIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/controller/user/UserSearchControllerIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/media/MinioStorageIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/media/MinioStorageIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/redis/OtpRedisIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/redis/OtpRedisIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/repository/CommunityMembershipTransactionIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/repository/CommunityMembershipTransactionIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/repository/ConversationRepositoryIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/repository/ConversationRepositoryIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/integration/security/EndpointAuthorizationIT.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/integration/security/EndpointAuthorizationIT.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/chat/ChatConversationServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatConversationServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/chat/ChatMessageServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatMessageServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/chat/ChatPrivacyServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatPrivacyServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/chat/ChatReactionServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatReactionServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/chat/ChatRequestServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatRequestServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/chat/ChatServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/chat/ChatServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/media/AttachmentMediaServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/media/AttachmentMediaServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/service/notification/NotificationOutboxWorkerTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/notification/NotificationOutboxWorkerTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/support/AbstractApiIntegrationTest.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/support/AbstractApiIntegrationTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/support/ApiIntegrationTestConfig.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/support/ApiIntegrationTestConfig.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/support/BrowserTestApplication.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/support/BrowserTestApplication.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/support/containers/FullStackEnvironment.java",
+    "new": "backend/src/test/integration/java/com/discuss/discuss/support/containers/FullStackEnvironment.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/entity/PostTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/entity/PostTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/mapper/community/CommunityMemberMapperTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/mapper/community/CommunityMemberMapperTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminCommunityServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminCommunityServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminPostServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminPostServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminReportServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminReportServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminReputationServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminReputationServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminUserServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/admin/AdminUserServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/audit/ActivityLogServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/audit/ActivityLogServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/auth/LocalAuthServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/auth/LocalAuthServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/auth/OtpServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/auth/OtpServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/auth/PasswordResetTokenServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/auth/PasswordResetTokenServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/auth/SessionTokenValidatorTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/auth/SessionTokenValidatorTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/auth/SocialAuthServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/auth/SocialAuthServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/auth/TokenServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/auth/TokenServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/comment/CommentQueryServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/comment/CommentQueryServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/comment/CommentServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/comment/CommentServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/community/CategoryServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/community/CategoryServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityAuthorizationServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityAuthorizationServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityInfoServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityInfoServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityMemberServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityMemberServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityRulesServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityRulesServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/community/CommunityServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/media/ImageServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/media/ImageServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/media/MediaStorageServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/media/MediaStorageServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/notification/CommunityNotificationPreferenceServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/notification/CommunityNotificationPreferenceServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/notification/NotificationServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/notification/NotificationServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostAttachmentServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostAttachmentServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostMarkdownTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostMarkdownTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostQueryServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostQueryServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/post/PostServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/report/ReportReviewServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/report/ReportReviewServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/report/ReportServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/report/ReportServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/user/PublicUserProfileServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/user/PublicUserProfileServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserPrivacyServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserPrivacyServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserProfileServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserProfileServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserReputationServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserReputationServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserSearchServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserSearchServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserServiceTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/service/user/UserServiceTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/validator/PasswordMatchesValidatorTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/validator/PasswordMatchesValidatorTest.java"
+  },
+  {
+    "old": "backend/src/test/java/com/discuss/discuss/unit/validator/UniqueUsernameValidatorTest.java",
+    "new": "backend/src/test/unit/java/com/discuss/discuss/validator/UniqueUsernameValidatorTest.java"
+  }
+]

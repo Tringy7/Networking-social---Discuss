@@ -132,18 +132,12 @@ export default function UserManagementPage() {
     {
       key: 'avatar',
       label: 'Ảnh đại diện',
-      render: user => <AdminAvatar name={user.displayName || user.username} src={user.avatarUrl} />,
+      render: user => <AdminAvatar name={user.username} src={user.avatarUrl} />,
     },
     {
       key: 'username',
-      label: 'Tên người dùng',
+      label: 'Tên đăng nhập',
       render: user => <AdminDetailLink className="admin-name-button" to={`/admin/users/${user.id}`}><strong>@{user.username}</strong></AdminDetailLink>,
-    },
-    {
-      key: 'displayName',
-      label: 'Tên hiển thị',
-      render: user => user.displayName || '—',
-      className: 'admin-wrap-cell',
     },
     {
       key: 'email',

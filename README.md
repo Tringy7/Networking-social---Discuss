@@ -2,7 +2,7 @@
 
 Discuss là nền tảng mạng xã hội chia sẻ và thảo luận theo cộng đồng chủ đề. Người dùng có thể khám phá cộng đồng, đăng bài viết dạng Markdown, bình luận, phản ứng, lưu bài, báo cáo vi phạm, nhận thông báo và quản lý tài khoản. Hệ thống còn cung cấp cổng quản trị để kiểm duyệt người dùng, cộng đồng, bài viết, báo cáo, danh mục và ghi nhật ký hoạt động.
 
-Xem bố cục các màn hình, design tokens và thành phần dùng chung trong [tài liệu thiết kế giao diện](DESIGN_README.md).
+Xem bố cục các màn hình, design tokens và thành phần dùng chung trong [tài liệu thiết kế giao diện](doc/design.md).
 
 ## 1. Mục tiêu dự án
 
@@ -327,4 +327,4 @@ Yêu cầu:
 9. Liệt kê hình giao diện, use case, ERD, sơ đồ lớp, sơ đồ tuần tự, kết quả kiểm thử và môi trường triển khai cần bổ sung.
 ```
 
-[Xem API, kiến trúc và schema của module nhắn tin riêng](backend/docs/chat.md).
+[Xem kiến trúc và mô hình dữ liệu của hệ thống chat](doc/chat-architecture.md).

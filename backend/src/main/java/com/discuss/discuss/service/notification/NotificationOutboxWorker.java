@@ -72,6 +72,12 @@ public class NotificationOutboxWorker {
             case REPORT_SUBMITTED -> notifyReportSubmitted(event);
             case REPORT_REVIEWED -> saveRecipientNotification(event, event.getReporterId(), NotificationType.REPORT_REVIEWED, null);
             case REPORT_WARNING -> notifyReportWarning(event);
+            case COMMUNITY_LOCKED -> {
+                var community = entities.find(Community.class, event.getCommunityId());
+                if (community != null) {
+                    saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.COMMUNITY_LOCKED, community.getName());
+                }
+            }
             case COMMUNITY_JOINED -> notifyMembershipDecision(event,
                     NotificationType.COMMUNITY_JOIN_CONFIRMED, NotificationType.COMMUNITY_MEMBER_JOINED);
             case COMMUNITY_JOIN_REQUESTED -> notifyMembershipDecision(event,

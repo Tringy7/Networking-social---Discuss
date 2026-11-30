@@ -13,6 +13,7 @@ import com.discuss.discuss.mapper.community.CommunityMapper;
 import com.discuss.discuss.mapper.community.CommunityMemberMapper;
 import com.discuss.discuss.mapper.page.PageMapper;
 import com.discuss.discuss.repository.CommunityRepository;
+import com.discuss.discuss.service.notification.NotificationEvents;
 import com.discuss.discuss.service.user.UserService;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ public class CommunityService {
     private final PageMapper pageMapper;
     private final CommunitySpecifications communitySpecifications;
     private final CommunityMemberMapper communityMemberMapper;
+    private final NotificationEvents notificationEvents;
 
     /*
     * Create new community
@@ -142,9 +144,13 @@ public class CommunityService {
     * */
     @Transactional(readOnly = true)
     public CommunityDetailResponseDTO getCommunityDetail(String name) {
-        Community community = communitySupport.getCommunityByNameAndStatusActive(name);
-
+        Community community = communitySupport.getCommunityByName(name);
         User viewer = userService.getCurrentUser();
+        if (community.getStatus() == CommunityStatus.BANED) {
+            boolean canSeeStatus = community.getVisibility() == CommunityVisibility.PUBLIC
+                    || (community.getOwner() != null && community.getOwner().getId().equals(viewer.getId()));
+            throw new CommunityException(canSeeStatus ? CommunityErrorCode.COMMUNITY_LOCKED : CommunityErrorCode.COMMUNITY_NOT_FOUND);
+        }
         CommunityDetailResponseDTO detail = toDetail(community);
         CommunityRole role = communityMemberService.getActiveRole(community, viewer);
         detail.setCurrentUserRole(role);
@@ -291,12 +297,17 @@ public class CommunityService {
             throw new CommunityException(CommunityErrorCode.INVALID_STATUS);
         }
 
-        Community community = communitySupport.getCommunityById(communityId);
+        Community community = communityRepository.findByIdForUpdate(communityId)
+                .orElseThrow(() -> new CommunityException(CommunityErrorCode.COMMUNITY_NOT_FOUND));
         if (community.getStatus() == status) {
             return false;
         }
 
         community.setStatus(status);
+        if (status == CommunityStatus.BANED && community.getOwner() != null) {
+            notificationEvents.enqueueCommunityLockedNotification(
+                    userService.getCurrentUser().getId(), communityId, community.getOwner().getId());
+        }
         return true;
     }
 

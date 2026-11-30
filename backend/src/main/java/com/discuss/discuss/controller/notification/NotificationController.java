@@ -5,6 +5,8 @@ import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.notification.NotificationResponseDTO;
 import com.discuss.discuss.service.notification.NotificationService;
 import jakarta.validation.constraints.Positive;
+import com.discuss.discuss.enums.NotificationType;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import java.time.LocalDateTime;
 import org.springframework.data.domain.Pageable;
@@ -24,13 +26,14 @@ public class NotificationController {
     @GetMapping
     public ResponseEntity<PageResponseDTO<NotificationResponseDTO>> getCurrentUserNotifications(
             @RequestParam(defaultValue = "false") boolean unreadOnly,
+            @RequestParam(required = false) List<NotificationType> exclude,
             @PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(notificationService.getCurrentUserNotifications(unreadOnly, pageable));
+        return ResponseEntity.ok(notificationService.getCurrentUserNotifications(unreadOnly, pageable, exclude));
     }
 
     @GetMapping("/unread-count")
-    public ResponseEntity<UnreadCountResponse> countCurrentUserUnreadNotifications() {
-        var summary = notificationService.getCurrentUserNotificationSummary();
+    public ResponseEntity<UnreadCountResponse> countCurrentUserUnreadNotifications(@RequestParam(required = false) List<NotificationType> exclude) {
+        var summary = notificationService.getCurrentUserNotificationSummary(exclude);
         Long unread = summary.getUnreadCount();
         return ResponseEntity.ok(new UnreadCountResponse(unread == null ? 0 : unread,
                 summary.getTotalCount(), summary.getLatestId(), summary.getLastReadAt()));
