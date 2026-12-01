@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -30,13 +31,14 @@ class NotificationOutboxWorkerTest {
     private final EntityManager entities = mock(EntityManager.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
     private final NotificationOutboxWorker worker = new NotificationOutboxWorker(events, notifications,
-            mock(CommunityMemberRepository.class), entities, mock(PostSupport.class), transactions);
+            mock(CommunityMemberRepository.class), entities, mock(PostSupport.class), transactions, mock(ApplicationEventPublisher.class));
     private final OutboxEvent event = OutboxEvent.builder().id(1L).actorId(2L).reporterId(3L)
             .eventType(NotificationEventType.REPORT_REVIEWED).status(OutboxStatus.PENDING)
             .nextAttemptAt(LocalDateTime.now().minusMinutes(1)).build();
 
     @BeforeEach
     void loadDueEvent() {
+        lenient().when(notifications.save(any(Notification.class))).thenAnswer(call -> call.getArgument(0));
         when(transactions.getTransaction(any(TransactionDefinition.class)))
                 .thenAnswer(call -> new SimpleTransactionStatus());
         when(events.findDueIds(eq(OutboxStatus.PENDING), any(LocalDateTime.class), eq(PageRequest.of(0, 25))))

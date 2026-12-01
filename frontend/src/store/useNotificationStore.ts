@@ -11,7 +11,7 @@ interface NotificationState {
   page: number;
   hasMore: boolean;
   hydrate: () => Promise<void>;
-  syncUnreadCount: () => Promise<void>;
+  syncUnreadCount: (fresh?: boolean) => Promise<void>;
   loadMore: () => Promise<void>;
   clear: () => void;
   markRead: (id: string) => Promise<void>;
@@ -87,10 +87,15 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     return pending;
   },
 
-  syncUnreadCount: () => {
-    if (syncing) return syncing;
-    if (polling) return polling;
+  syncUnreadCount: (fresh = false) => {
     const revision = sessionRevision;
+    const inFlight = syncing ?? polling;
+    if (inFlight) {
+      if (!fresh) return inFlight;
+      return inFlight.catch(() => {}).then(() => {
+        if (revision === sessionRevision) return get().syncUnreadCount(true);
+      });
+    }
     let changed = false;
     const check = enqueue(async (isCurrent) => {
       const summary = await notificationService.getUnreadNotificationCount(excludedNotificationTypes(currentUserId()));
