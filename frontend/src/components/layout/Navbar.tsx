@@ -15,6 +15,7 @@ import { useCommunityStore } from '../../store/useCommunityStore';
 import { usePostStore } from '../../store/usePostStore';
 import { useToastStore } from '../../store/useToastStore';
 import { notificationSyncKey, useNotificationStore } from '../../store/useNotificationStore';
+import { connectNotificationEvents } from '../../utils/connectNotificationEvents';
 import { listenForNotificationSoundPermission } from '../../utils/notificationSound';
 import {
   Search,
@@ -102,9 +103,12 @@ export const Navbar: React.FC = () => {
       }
     };
     const stopListeningForSoundPermission = listenForNotificationSoundPermission();
+    const notificationSocket = connectNotificationEvents(() => syncUnreadCount(true));
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void syncUnreadCount().catch(() => {});
-    }, 10000);
+      if (!notificationSocket.isReady() && document.visibilityState === 'visible') {
+        void syncUnreadCount().catch(() => {});
+      }
+    }, 60_000);
     window.addEventListener('focus', refreshWhenVisible);
     window.addEventListener('online', refreshWhenVisible);
     window.addEventListener('storage', syncFromOtherTab);
@@ -112,6 +116,7 @@ export const Navbar: React.FC = () => {
     return () => {
       stopListeningForSoundPermission();
       window.clearInterval(timer);
+      notificationSocket.close();
       window.removeEventListener('focus', refreshWhenVisible);
       window.removeEventListener('online', refreshWhenVisible);
       window.removeEventListener('storage', syncFromOtherTab);

@@ -10,6 +10,7 @@ import com.discuss.discuss.service.post.PostSupport;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,16 +34,19 @@ public class NotificationOutboxWorker {
     private final EntityManager entities;
     private final PostSupport postSupport;
     private final TransactionTemplate transaction;
+    private final ApplicationEventPublisher publisher;
 
     public NotificationOutboxWorker(OutboxEventRepository events, NotificationRepository notifications,
                                     CommunityMemberRepository memberships, EntityManager entities,
-                                    PostSupport postSupport, PlatformTransactionManager transactionManager) {
+                                    PostSupport postSupport, PlatformTransactionManager transactionManager,
+                                    ApplicationEventPublisher publisher) {
         this.events = events;
         this.notifications = notifications;
         this.memberships = memberships;
         this.entities = entities;
         this.postSupport = postSupport;
         this.transaction = new TransactionTemplate(transactionManager);
+        this.publisher = publisher;
     }
 
     Optional<LocalDateTime> processDueNotificationEvents() {
@@ -160,12 +164,13 @@ public class NotificationOutboxWorker {
     }
 
     private void saveRecipientNotification(OutboxEvent event, Long recipient, NotificationType type, String communityName) {
-        notifications.save(Notification.builder()
+        Notification notification = notifications.save(Notification.builder()
                 .eventId(event.getId()).recipientId(recipient)
                 .actor(entities.getReference(User.class, event.getActorId())).type(type)
                 .postId(event.getPostId()).commentId(event.getCommentId()).communityName(communityName)
                 .reportId(event.getReportId()).reportTargetType(event.getReportTargetType())
                 .reportStatus(event.getReportStatus()).build());
+        publisher.publishEvent(new NotificationPublisher.Changed(recipient, notification.getId()));
     }
 
     private boolean isPostPublishedInActiveCommunity(Post post) {

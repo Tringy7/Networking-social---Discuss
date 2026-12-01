@@ -9,6 +9,7 @@ import com.discuss.discuss.mapper.page.PageMapper;
 import com.discuss.discuss.repository.NotificationRepository;
 import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -27,7 +28,7 @@ class NotificationServiceTest {
     private final NotificationRepository repository = mock(NotificationRepository.class);
     private final UserService users = mock(UserService.class);
     private final MinioService minio = mock(MinioService.class);
-    private final NotificationService notifications = new NotificationService(repository, users, new PageMapper(), minio);
+    private final NotificationService notifications = new NotificationService(repository, users, new PageMapper(), minio, mock(ApplicationEventPublisher.class));
 
     @Test
     void markingAnAlreadyReadNotificationIsIdempotentForItsRecipient() {
