@@ -90,7 +90,7 @@ export const usePostStore = create<PostState>((set, get) => ({
     hasMore: false, loading: false, editingPost: undefined }); },
   hydrate: async (tab = 'for-you') => {
     const request = ++feedRequest;
-    set({ loading: true, feedTab: tab });
+    set({ loading: true, feedTab: tab, feedIds: [], hasMore: false });
     try {
       const page = await postService.list(tab, 0);
       if (request === feedRequest) set((state) => ({ posts: merge(state.posts, page.content), feedIds: page.content.map((post) => post.id),
