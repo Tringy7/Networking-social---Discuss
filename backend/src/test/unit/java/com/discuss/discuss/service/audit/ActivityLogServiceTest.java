@@ -46,7 +46,7 @@ class ActivityLogServiceTest {
         var log = AdminActivityLog.builder().id(5L).actorUserId(1L).actorUsername("admin")
                 .action("LOCK_USER").targetType("USER").targetId(3L).note("Reason").build();
         when(repository.findAll(any(Specification.class), eq(page))).thenReturn(new PageImpl<>(List.of(log), page, 1));
-        assertThat(service.list(1L, "LOCK_USER", "USER", page).getContent()).singleElement().satisfies(dto -> {
+        assertThat(service.listActivityLogs(1L, "LOCK_USER", "USER", page).getContent()).singleElement().satisfies(dto -> {
             assertThat(dto.actorUsername()).isEqualTo("admin");
             assertThat(dto.targetId()).isEqualTo(3L);
             assertThat(dto.note()).isEqualTo("Reason");

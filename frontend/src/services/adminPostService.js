@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 
-export function listAdminPosts({ page = 0, size = 10, status = '', communityName = '' } = {}) {
+export function listAdminPosts({ page = 0, size = 20, status = '', communityName = '' } = {}) {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (status) params.set('status', status);
   if (communityName) params.set('communityName', String(communityName).slice(0, 255));
@@ -8,7 +8,7 @@ export function listAdminPosts({ page = 0, size = 10, status = '', communityName
   return apiClient.get(`/admin/posts?${params}`);
 }
 
-export function searchAdminPosts({ search, page = 0, size = 10, status = '', communityName = '' } = {}) {
+export function searchAdminPosts({ search, page = 0, size = 20, status = '', communityName = '' } = {}) {
   const term = String(search || '').trim().slice(0, 200);
   if (!term) throw new Error('Search term is required.');
 

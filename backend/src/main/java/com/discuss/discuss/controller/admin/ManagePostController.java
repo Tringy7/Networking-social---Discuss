@@ -28,7 +28,7 @@ public class ManagePostController {
     public ResponseEntity<PageResponseDTO<PostResponseDTO>> listPostsForModeration(
             @RequestParam(required = false) PostStatus status,
             @RequestParam(required = false) @Size(max = 255) String communityName,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminPostService.getPosts(pageable, status, communityName, null));
     }
 
@@ -37,7 +37,7 @@ public class ManagePostController {
             @Valid @ModelAttribute AdminContentSearchRequestDTO request,
             @RequestParam(required = false) PostStatus status,
             @RequestParam(required = false) @Size(max = 255) String communityName,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminPostService.getPosts(pageable, status, communityName, request.getSearch()));
     }
 

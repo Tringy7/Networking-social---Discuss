@@ -69,7 +69,7 @@ class ChatConversationServiceTest {
         assertThat(membership.isHidden()).isTrue();
         assertThat(membership.isMuted()).isTrue();
         assertThat(result.isPinned()).isTrue();
-        verify(changes).changed(1L, 3L);
+        verify(changes).publishConversationChange(1L, 3L);
     }
 
     @Test

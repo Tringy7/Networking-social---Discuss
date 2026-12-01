@@ -48,7 +48,7 @@ class ChatMessageServiceTest {
     @Test
     void sendMessagePersistsNewMessageAndPublishesChange() {
         context();
-        when(store.insert(3L, 1L, "Hello", 7L)).thenReturn(message);
+        when(store.saveMessage(3L, 1L, "Hello", 7L)).thenReturn(message);
         var response = new ChatMessageResponseDTO();
         when(mapper.toMessage(message, 1L, 0L, List.of(), List.of())).thenReturn(response);
         assertThat(service.sendMessage(3L, "Hello", 7L, null, List.of())).isSameAs(response);
@@ -91,7 +91,7 @@ class ChatMessageServiceTest {
         context();
         doThrow(new ChatException(ChatErrorCode.MESSAGE_NOT_FOUND)).when(store).requireVisibleMessage(3L, 9L, 1L);
         assertError(() -> service.sendMessage(3L, "Reply", 7L, 9L, List.of()), ChatErrorCode.MESSAGE_NOT_FOUND);
-        verify(store, never()).insert(anyLong(), anyLong(), anyString(), anyLong());
+        verify(store, never()).saveMessage(anyLong(), anyLong(), anyString(), anyLong());
         verifyNoInteractions(changes);
     }
 
@@ -103,7 +103,7 @@ class ChatMessageServiceTest {
         service.editMessage(3L, 4L, " Updated ");
         assertThat(message.getBody()).isEqualTo("Updated");
         assertThat(message.getEditedAt()).isNotNull();
-        verify(changes).changed(request);
+        verify(changes).publishConversationChange(request);
     }
 
     @Test
@@ -135,7 +135,7 @@ class ChatMessageServiceTest {
         service.recallMessage(3L, 4L);
         assertThat(firstRecall).isNotNull();
         assertThat(message.getRecalledAt()).isEqualTo(firstRecall);
-        verify(changes, times(1)).changed(request);
+        verify(changes, times(1)).publishConversationChange(request);
     }
 
     @Test
@@ -145,7 +145,7 @@ class ChatMessageServiceTest {
         service.hideMessageForCurrentUser(3L, 4L);
         service.hideMessageForCurrentUser(3L, 4L);
         assertThat(message.getHiddenFor()).containsExactly(1L);
-        verify(changes, times(1)).changed(1L, 3L);
+        verify(changes, times(1)).publishConversationChange(1L, 3L);
     }
 
     @Test

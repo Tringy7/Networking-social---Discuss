@@ -32,7 +32,7 @@ public class ManageReportController {
             @RequestParam ReportTargetType type,
             @RequestParam(required = false) ReportStatus status,
             @RequestParam(required = false) @Size(max = 255) String communityName,
-            @PageableDefault(size = 10, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminReportService.listReports(type, status, communityName, pageable));
     }
 

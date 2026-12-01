@@ -619,7 +619,7 @@ export const adminService = {
   listUsers: async (options: { page?: number; size?: number; status?: string; role?: string; sort?: string } = {}): Promise<AdminUserPage> => {
     requireFeature(ADMIN_AVAILABLE, 'Quản trị');
     const params = new URLSearchParams({
-      page: String(options.page ?? 0), size: String(options.size ?? 10),
+      page: String(options.page ?? 0), size: String(options.size ?? 20),
       sort: options.sort ?? 'createdAt,desc',
     });
     if (options.status) params.set('status', options.status);
@@ -633,7 +633,7 @@ export const adminService = {
     const params = new URLSearchParams({
       search,
       page: String(options.page ?? 0),
-      size: String(options.size ?? 10),
+      size: String(options.size ?? 20),
     });
     if (options.status) params.set('status', options.status);
     if (options.role) params.set('role', options.role);

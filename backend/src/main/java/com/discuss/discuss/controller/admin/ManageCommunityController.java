@@ -30,7 +30,7 @@ public class ManageCommunityController {
     public ResponseEntity<PageResponseDTO<CommunityDetailResponseDTO>> getCommunities(
             @RequestParam(required = false) CommunityStatus status,
             @RequestParam(required = false) CommunityVisibility visibility,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminCommunityService.getCommunities(pageable, status, visibility));
     }
 
@@ -39,7 +39,7 @@ public class ManageCommunityController {
             @Valid @ModelAttribute AdminCommunitySearchRequestDTO request,
             @RequestParam(required = false) CommunityStatus status,
             @RequestParam(required = false) CommunityVisibility visibility,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminCommunityService.searchCommunities(pageable, request.getSearch(), status, visibility));
     }
 

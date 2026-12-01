@@ -29,7 +29,7 @@ class CommentQueryServiceTest {
         var response = new CommentResponseDTO();
         when(repository.findByPostIdOrderByCreatedAtAscIdAsc(3L)).thenReturn(List.of(comment));
         when(support.toResponse(comment, user)).thenReturn(response);
-        assertThat(service.list(3L)).containsExactly(response);
+        assertThat(service.listPostComments(3L)).containsExactly(response);
         verify(posts).requireRead(post, user);
     }
 
@@ -38,7 +38,7 @@ class CommentQueryServiceTest {
         when(users.getCurrentUser()).thenReturn(user);
         when(posts.findPublished(3L)).thenReturn(post);
         doThrow(new PostException(PostErrorCode.POST_NOT_FOUND)).when(posts).requireRead(post, user);
-        assertThatExceptionOfType(PostException.class).isThrownBy(() -> service.list(3L));
+        assertThatExceptionOfType(PostException.class).isThrownBy(() -> service.listPostComments(3L));
         verifyNoInteractions(repository, support);
     }
 }

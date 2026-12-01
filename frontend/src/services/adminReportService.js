@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 
-export function listAdminReports({ type = 'POST', status = '', communityName = '', page = 0, size = 10 } = {}) {
+export function listAdminReports({ type = 'POST', status = '', communityName = '', page = 0, size = 20 } = {}) {
   const reportType = ['POST', 'COMMENT', 'COMMUNITY', 'MESSAGE'].includes(type) ? type : 'POST';
   const params = new URLSearchParams({ type: reportType, page: String(page), size: String(size) });
   if (['PENDING', 'RESOLVED', 'REJECTED'].includes(status)) params.set('status', status);

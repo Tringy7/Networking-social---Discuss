@@ -72,7 +72,7 @@ class ChatRequestServiceTest {
         verify(members).save(argThat(m -> m.getUserId().equals(1L) && m.getConversationId().equals(3L)));
         verify(members).save(argThat(m -> m.getUserId().equals(2L) && m.getConversationId().equals(3L)));
         verify(requests).save(argThat(r -> r.getStatus() == ChatRequest.Status.ACCEPTED));
-        verify(store).insert(3L, 1L, "Hello", 7L);
+        verify(store).saveMessage(3L, 1L, "Hello", 7L);
         verify(changes).messageSent(any(ChatRequest.class));
     }
 
@@ -86,6 +86,6 @@ class ChatRequestServiceTest {
         when(access.lockConversationParticipants(3L)).thenReturn(request);
         service.decidePendingChatRequest(3L, ChatRequest.Status.ACCEPTED);
         assertThat(request.getStatus()).isEqualTo(ChatRequest.Status.ACCEPTED);
-        verify(changes).changed(request);
+        verify(changes).publishConversationChange(request);
     }
 }

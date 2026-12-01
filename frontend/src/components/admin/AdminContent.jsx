@@ -1,6 +1,8 @@
 import { Link, Outlet, useLocation, matchPath } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
+import { adminModules } from './adminModules.js';
+
 const adminPages = {
   '/admin': 'Tổng quan',
   '/admin/users': 'Người dùng',
@@ -9,6 +11,7 @@ const adminPages = {
   '/admin/reports': 'Báo cáo',
   '/admin/categories': 'Danh mục',
   '/admin/reputation': 'Điểm uy tín',
+  ...Object.fromEntries(adminModules.map(({ to, label }) => [to, label])),
 };
 
 export function AdminBreadcrumb() {

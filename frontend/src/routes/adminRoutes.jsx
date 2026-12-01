@@ -1,5 +1,7 @@
 import React from 'react';
 import { Navigate, Route } from 'react-router-dom';
+import { adminModules } from '../components/admin/adminModules.js';
+const AdminModulePage = React.lazy(() => import('../pages/admin/AdminModulePage.jsx'));
 const AdminLayout = React.lazy(() => import('../layouts/AdminLayout.jsx'));
 // Admin Pages
 const AdminDashboardPage = React.lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
@@ -29,6 +31,7 @@ export const adminRoutes = <>
         <Route path="posts/:postId" element={<React.Suspense fallback={routeLoading}><PostDetailPage /></React.Suspense>} />
         <Route path="categories" element={<React.Suspense fallback={routeLoading}><CategoryManagementPage /></React.Suspense>} />
         <Route path="reputation" element={<React.Suspense fallback={routeLoading}><ReputationSettingsPage /></React.Suspense>} />
+        {adminModules.map(module => <Route key={module.path} path={module.path} element={<React.Suspense fallback={routeLoading}><AdminModulePage module={module} /></React.Suspense>} />)}
         <Route path="*" element={<div className="admin-empty"><h1>Không tìm thấy trang quản trị</h1><a href="/admin">Về tổng quan quản trị</a></div>} />
       </Route>
 

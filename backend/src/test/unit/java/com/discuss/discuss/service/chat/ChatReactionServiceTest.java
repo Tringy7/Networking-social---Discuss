@@ -35,7 +35,7 @@ class ChatReactionServiceTest {
         service.updateMessageReaction(3L, 4L, code);
         verify(reactions).save(argThat(r -> r.getMessageId().equals(4L) && r.getUserId().equals(1L) && r.getEmoji().equals(code)));
         verify(store).requireVisibleMessage(3L, 4L, 1L);
-        verify(changes).changed(request);
+        verify(changes).publishConversationChange(request);
     }
 
     @Test

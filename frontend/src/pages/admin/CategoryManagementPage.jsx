@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import Modal from '../../components/ui/Modal';
+import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
 import { createAdminCategory, deleteAdminCategory, listAdminCategories, updateAdminCategory } from '../../services/adminCategoryService.js';
 import { useToastStore } from '../../store/useToastStore';
 import {
   AdminDataTable,
+  AdminPagination,
   AdminConfirmDialog,
   AdminEmptyState,
   AdminPageHeader,
@@ -107,10 +109,15 @@ function CategoryFormModal({ category, onClose, onSaved }) {
 
 export default function CategoryManagementPage() {
   const result = useAdminResource(listAdminCategories);
+  const query = useAdminQuery();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const categories = Array.isArray(result.data) ? result.data : [];
+  const totalPages = Math.ceil(categories.length / query.size);
+  const page = Math.min(query.page, Math.max(totalPages - 1, 0));
+  const content = categories.slice(page * query.size, (page + 1) * query.size);
+  const pagination = { page, size: query.size, totalPages, totalElements: categories.length, content };
   const columns = [
     { key: 'id', label: 'ID', numeric: true, render: category => adminNumber(category.id) },
     { key: 'name', label: 'Tên danh mục', render: category => <strong>{category.name || '—'}</strong> },
@@ -147,7 +154,7 @@ export default function CategoryManagementPage() {
       </div>
       <div className="admin-categories-table">
         <AdminDataTable
-          rows={categories}
+          rows={content}
           columns={columns}
           rowKey={category => category.id}
           loading={result.loading}
@@ -157,6 +164,7 @@ export default function CategoryManagementPage() {
           empty={<AdminEmptyState title="Chưa có danh mục" description="Danh mục sẽ xuất hiện tại đây khi có dữ liệu từ hệ thống." />}
         />
       </div>
+      <AdminPagination result={pagination} page={page} size={query.size} onChange={query.update} disabled={result.loading || !!result.error} />
       {createOpen && <CategoryFormModal key="create" onClose={() => setCreateOpen(false)} onSaved={result.reload} />}
       {editingCategory && <CategoryFormModal key={editingCategory.id} category={editingCategory} onClose={() => setEditingCategory(null)} onSaved={result.reload} />}
       {deleteTarget && <AdminConfirmDialog
