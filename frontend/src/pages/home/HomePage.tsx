@@ -7,7 +7,7 @@ import PostCard from '../../components/post/PostCardView';
 import RightSidebar from '../../components/layout/RightSidebar';
 import Avatar from '../../components/ui/Avatar';
 import EditorialTabs from '../../components/ui/EditorialTabs';
-import { Flame, Clock, Star, ArrowUpRight, TrendingUp } from 'lucide-react';
+import { Clock, Star, ArrowUpRight, TrendingUp } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useToastStore } from '../../store/useToastStore';
 import { POSTS_AVAILABLE } from '../../services';
@@ -15,12 +15,11 @@ import { POSTS_AVAILABLE } from '../../services';
 const tabs = [
   { id: 'for-you', label: 'Cho bạn', icon: Star },
   { id: 'latest', label: 'Mới nhất', icon: Clock },
-  { id: 'popular', label: 'Phổ biến', icon: Flame },
   { id: 'trending', label: 'Xu hướng', icon: TrendingUp },
 ];
 export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get('tab');
+  const requestedTab = searchParams.get('tab') === 'popular' ? 'trending' : searchParams.get('tab');
   const currentTab = tabs.find(({ id }) => id === requestedTab)?.id ?? 'for-you';
   const { posts, feedIds, feedTab, hasMore, loading, loadMore, hydrate } = usePostStore();
   const { user, isAuthenticated } = useAuthStore();
@@ -43,7 +42,6 @@ export default function HomePage() {
   const sorted = feedTab === currentTab ? feedIds.flatMap((id) => postsById.get(id) ?? []) : [];
   if (currentTab !== 'trending') {
     sorted.sort((a, b) => {
-      if (currentTab === 'popular') return b.voteScore - a.voteScore;
       if (currentTab === 'for-you' && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
