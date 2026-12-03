@@ -6,9 +6,9 @@
 [![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
 
-**DISCUSS** là ứng dụng web giúp người dùng kết nối theo chủ đề, xây dựng cộng đồng, chia sẻ bài viết và trao đổi qua bình luận. Dự án gồm frontend React và REST API Spring Boot, có phân quyền cộng đồng và quản lý đăng nhập trên nhiều thiết bị.
+**DISCUSS** là ứng dụng web giúp người dùng kết nối theo chủ đề, xây dựng cộng đồng, chia sẻ bài viết và trao đổi qua bình luận. Dự án gồm frontend React và backend Spring Boot, kết hợp REST API, WebSocket, phân quyền cộng đồng và quản lý đăng nhập trên nhiều thiết bị.
 
-[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Tài liệu](doc/README.md) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Cách sử dụng](#hướng-dẫn-sử-dụng)
+[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Tài liệu kỹ thuật](docs/README.md) · [Module và API](#module-và-api) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Cách sử dụng](#hướng-dẫn-sử-dụng) · [Kiểm thử](#kiểm-thử)
 
 ## Chức năng chính
 
@@ -18,41 +18,49 @@
 | Hồ sơ cá nhân | Cập nhật thông tin, quyền riêng tư, ảnh đại diện và ảnh bìa |
 | Cộng đồng | Khám phá, tìm kiếm, tạo cộng đồng, tham gia/rời; gửi và duyệt yêu cầu tham gia cộng đồng riêng tư |
 | Quản lý cộng đồng | Chỉnh sửa nội quy, quản lý thành viên, bổ nhiệm moderator và chuyển quyền chủ |
-| Bài viết | Tạo/sửa/xóa bài, Markdown, ảnh, bình chọn và lưu bài |
+| Bài viết | Tạo/sửa/xóa mềm/khôi phục bài, Markdown, media, ghim, bình chọn, lưu bài và bảng tin Trending |
 | Bình luận | Bình luận, trả lời theo luồng, đính kèm ảnh và bình chọn |
-| Báo cáo | Báo cáo bài viết, bình luận, cộng đồng hoặc tin nhắn; xử lý theo quyền cộng đồng/quản trị |
-| Thông báo | Danh sách, bộ đếm, trạng thái đã đọc; transactional outbox và WebSocket |
-| Chat | Hội thoại 1–1, văn bản qua WebSocket, tệp qua REST, reaction, chặn và thu hồi tin |
-| Uy tín | Tổng hợp điểm từ vote hợp lệ và cấu hình ngưỡng hạng |
-| Quản trị | Thống kê, quản lý người dùng/cộng đồng/bài viết/danh mục, kiểm duyệt và nhật ký |
+| Báo cáo | Báo cáo bài viết, bình luận, cộng đồng hoặc tin nhắn; owner/moderator/admin xử lý theo quyền |
+| Thông báo | Danh sách, bộ đếm chưa đọc, đánh dấu đã đọc; transactional outbox và tín hiệu WebSocket |
+| Chat | Hội thoại riêng 1–1, văn bản qua WebSocket, tệp qua REST, trạng thái đọc, reaction, chặn và thu hồi tin |
+| Uy tín | Tổng hợp điểm từ vote hợp lệ, phân hạng và cấu hình ngưỡng uy tín |
+| Quản trị | Thống kê, quản lý người dùng/cộng đồng/bài viết/danh mục/báo cáo và nhật ký hoạt động |
 | Bảo mật | Cookie HttpOnly, refresh token rotation, xem và đăng xuất từng thiết bị |
 | Giao diện | Hỗ trợ sáng/tối, trình xem ảnh và bố cục phù hợp nhiều kích thước màn hình |
 
-Thông báo, chat, quản trị và xử lý báo cáo đã có triển khai backend/frontend. Xem [kiến trúc thông báo](doc/notification-architecture.md) và [kiến trúc chat](doc/chat-architecture.md) để hiểu luồng xử lý và giới hạn hiện tại.
+> **Phạm vi hiện tại:** các chức năng trên đã có mã triển khai trong nhánh này. Trạng thái và giới hạn từng module được ghi trong [tài liệu kỹ thuật](docs/README.md); kết quả kiểm thử cần đối chiếu với lần chạy thực tế.
 
 ## Công nghệ sử dụng
 
 | Thành phần | Công nghệ |
 | --- | --- |
 | Frontend | React 19, TypeScript/JavaScript, Vite 8, React Router, Zustand |
-| Giao diện | Tailwind CSS 4, CSS, Lucide React, Framer Motion |
+| Giao diện | Tailwind CSS 4, shadcn/ui, Base UI, Lucide React, Framer Motion |
 | Backend | Java 21, Spring Boot 4.1.1, Spring Security |
 | Dữ liệu | MySQL, Spring Data JPA / Hibernate |
 | Xác thực | JWT, cookie HttpOnly, Google Sign-In, OTP qua email |
 | Hạ tầng | Redis, MinIO, SMTP |
-| Realtime | Spring WebSocket, transactional outbox và worker thông báo |
-| Công cụ | Maven, npm, Docker Compose |
+| Realtime và xử lý sự kiện | Spring WebSocket, transactional outbox, worker thông báo sau commit và lịch recovery |
+| Kiểm thử | JUnit, Mockito, Testcontainers, JaCoCo; Vitest, Testing Library, Playwright |
+| Công cụ | Maven Wrapper, npm, Docker Compose |
 
 ## Kiến trúc và cấu trúc thư mục
 
-```text
-Trình duyệt → React → REST API / WebSocket Spring Boot
-                         ├── MySQL: dữ liệu ứng dụng và phiên đăng nhập
-                         ├── Redis: OTP và token xác minh
-                         ├── MinIO: media và attachment
-                         ├── Outbox: sự kiện thông báo trong MySQL
-                         └── SMTP: email xác minh
+```mermaid
+flowchart LR
+    UI[React SPA] -->|REST JSON và multipart| API[Spring Boot API]
+    UI <-->|WebSocket chat và notification| WS[WebSocket handlers]
+    API --> S[Service nghiệp vụ]
+    WS --> S
+    S --> DB[(MySQL: dữ liệu, phiên và outbox)]
+    S --> R[(Redis: OTP và token xác minh)]
+    S --> M[(MinIO: media và attachment)]
+    S --> E[SMTP: email xác minh]
+    DB --> W[Notification outbox worker]
+    W -->|Sau commit| WS
 ```
+
+Backend là một ứng dụng Spring Boot phân chia trách nhiệm theo miền nghiệp vụ. REST cung cấp dữ liệu bền vững; WebSocket hỗ trợ gửi văn bản chat và báo thay đổi để giao diện đồng bộ. Sự kiện thông báo được lưu cùng transaction với dữ liệu nghiệp vụ trước khi worker xử lý. Xem [kiến trúc hệ thống](docs/backend/architecture/SYSTEM_ARCHITECTURE.md) và [dòng dữ liệu](docs/backend/architecture/DATA_FLOW.md).
 
 ```text
 .
@@ -76,6 +84,14 @@ Trình duyệt → React → REST API / WebSocket Spring Boot
 │   │   ├── services/       # Gọi API
 │   │   └── store/          # Quản lý trạng thái
 │   └── package.json
+├── docs/
+│   ├── backend/            # Kiến trúc, dữ liệu, bảo mật và module backend
+│   ├── frontend/           # Component, state và module frontend
+│   ├── integration/        # Hợp đồng API, realtime, luồng xuyên module
+│   └── utils/              # Quy ước phát triển
+├── data/                   # SQL dữ liệu mẫu
+├── tools/                  # Runner và công cụ tổng hợp kiểm thử
+├── storage/                # Dữ liệu local và báo cáo sinh tự động
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
@@ -83,14 +99,41 @@ Trình duyệt → React → REST API / WebSocket Spring Boot
 
 ## Tài liệu kỹ thuật
 
+Bắt đầu tại [docs/README.md](docs/README.md). Tài liệu giải thích trách nhiệm, cách triển khai và tương tác giữa các thành phần, kèm sơ đồ kiến trúc, sequence, dòng dữ liệu và mô hình quan hệ.
+
 | Nội dung | Tài liệu |
 | --- | --- |
-| Mục lục | [Tài liệu Discuss](doc/README.md) |
-| Giao diện và component | [Thiết kế giao diện](doc/design.md) |
-| Thông báo và transactional outbox | [Kiến trúc thông báo](doc/notification-architecture.md) |
-| Chat, REST và WebSocket | [Kiến trúc chat](doc/chat-architecture.md) |
-| Kiểm thử và báo cáo | [Hướng dẫn kiểm thử](doc/TESTING.md), [Cấu trúc kiểm thử backend](doc/backend-testing-structure.md) |
-| Dữ liệu mẫu | [SQL demo](doc/demo-social-data.md) |
+| Kiến trúc toàn hệ thống | [System Architecture](docs/backend/architecture/SYSTEM_ARCHITECTURE.md) |
+| Backend và ranh giới xử lý | [Backend Architecture](docs/backend/architecture/BACKEND_ARCHITECTURE.md), [Data Flow](docs/backend/architecture/DATA_FLOW.md) |
+| Dữ liệu, bảo mật và lỗi | [Database](docs/backend/DATABASE_DESIGN.md), [Security](docs/backend/SECURITY_DESIGN.md), [Error Handling](docs/backend/ERROR_HANDLING.md) |
+| Frontend và routing | [Frontend Architecture](docs/frontend/architecture/FRONTEND_ARCHITECTURE.md) |
+| Component và state | [Component Architecture](docs/frontend/architecture/COMPONENT_ARCHITECTURE.md), [State Management](docs/frontend/architecture/STATE_MANAGEMENT.md) |
+| Giao diện và quy ước | [UI/UX](docs/frontend/UI_UX_GUIDELINES.md), [Quy ước phát triển](docs/utils/README.md) |
+| Hợp đồng HTTP | [API Contract](docs/integration/API_CONTRACT.md) |
+| Tương tác giữa module | [Module Interaction](docs/integration/MODULE_INTERACTION.md), [Cross-module Workflows](docs/integration/CROSS_MODULE_WORKFLOWS.md) |
+| WebSocket và outbox | [Realtime Communication](docs/integration/REALTIME_COMMUNICATION.md) |
+| Kiểm thử | [Backend](docs/backend/TESTING_GUIDELINES.md), [Frontend](docs/frontend/TESTING_GUIDELINES.md) |
+
+### Module và API
+
+Mỗi tài liệu module backend có mục **8. Tích hợp API**, gồm bảng phương thức, endpoint và chức năng. Các tài liệu frontend mô tả page, component, store/hook và service tương ứng.
+
+| Module | Trách nhiệm | Backend và bảng API | Frontend |
+| --- | --- | --- | --- |
+| AUTH | Xác thực, OTP, token và phiên | [AUTH](docs/backend/modules/AUTH.md) | [AUTH](docs/frontend/modules/AUTH.md) |
+| ACCOUNT | Hồ sơ và quyền riêng tư | [ACCOUNT](docs/backend/modules/ACCOUNT.md) | [ACCOUNT](docs/frontend/modules/ACCOUNT.md) |
+| COMMUNITY | Cộng đồng, thành viên và quyền quản lý | [COMMUNITY](docs/backend/modules/COMMUNITY.md) | [COMMUNITY](docs/frontend/modules/COMMUNITY.md) |
+| POST | Bài viết, bảng tin, Trending, lưu và ghim | [POST](docs/backend/modules/POST.md) | [POST](docs/frontend/modules/POST.md) |
+| COMMENT | Bình luận và trả lời theo luồng | [COMMENT](docs/backend/modules/COMMENT.md) | [COMMENT](docs/frontend/modules/COMMENT.md) |
+| VOTE | Bình chọn bài viết/bình luận | [VOTE](docs/backend/modules/VOTE.md) | Trong POST/COMMENT |
+| REPORT | Báo cáo và quyết định kiểm duyệt | [REPORT](docs/backend/modules/REPORT.md) | Trong các luồng báo cáo, COMMUNITY và ADMIN |
+| NOTIFICATION | Thông báo, outbox và đồng bộ realtime | [NOTIFICATION](docs/backend/modules/NOTIFICATION.md) | [NOTIFICATION](docs/frontend/modules/NOTIFICATION.md) |
+| CHAT | Hội thoại 1–1, tin nhắn và attachment | [CHAT](docs/backend/modules/CHAT.md) | [CHAT](docs/frontend/modules/CHAT.md) |
+| SEARCH | Tìm người dùng, bài viết và cộng đồng | [SEARCH](docs/backend/modules/SEARCH.md) | [SEARCH](docs/frontend/modules/SEARCH.md) |
+| REPUTATION | Tổng hợp điểm và ngưỡng hạng uy tín | [REPUTATION](docs/backend/modules/REPUTATION.md) | Trong ACCOUNT và ADMIN |
+| ADMIN | Quản trị toàn hệ thống | [ADMIN](docs/backend/modules/ADMIN.md) | [ADMIN](docs/frontend/modules/ADMIN.md) |
+| MEDIA | Xử lý ảnh/video và lưu object | [MEDIA](docs/backend/modules/MEDIA.md) | Trong các form upload và chat |
+| AUDIT_LOG | Nhật ký thao tác quản trị/kiểm duyệt | [AUDIT_LOG](docs/backend/modules/AUDIT_LOG.md) | Trong ADMIN |
 
 ## Cài đặt và chạy dự án
 
@@ -102,7 +145,7 @@ Trình duyệt → React → REST API / WebSocket Spring Boot
 - **Docker Compose** nếu chạy MinIO bằng cấu hình có sẵn.
 - Thông tin **Google OAuth** nếu sử dụng đăng nhập Google.
 
-Cài Maven để dùng các lệnh backend bên dưới. Bản merge hiện không có launcher Windows `backend/mvnw.cmd`.
+Dự án có Maven Wrapper nên không bắt buộc cài Maven riêng.
 
 ### 2. Clone repository
 
@@ -165,8 +208,6 @@ Tạo **`frontend/.env`**:
 ```dotenv
 VITE_API_URL=http://localhost:8080
 VITE_GOOGLE_CLIENT_ID=your_google_client_id
-VITE_MINIO_ENDPOINT=http://localhost:9000
-VITE_MINIO_BUCKET=discuss-media
 ```
 
 Client ID Google ở FE và BE phải khớp. Không đặt mật khẩu hoặc client secret vào biến `VITE_*` vì các biến này xuất hiện trong bundle frontend. Không commit `.env`.
@@ -177,10 +218,10 @@ Mở terminal thứ nhất:
 
 ```powershell
 cd backend
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
-Trên macOS/Linux, có thể dùng `./mvnw spring-boot:run` nếu môi trường đã chuẩn bị Maven Wrapper.
+Trên macOS/Linux, dùng `./mvnw spring-boot:run`.
 
 ### 6. Chạy frontend
 
@@ -207,10 +248,12 @@ Dùng thống nhất `localhost`. CORS hiện cho phép frontend tại `http://l
 2. **Tham gia thảo luận:** khám phá cộng đồng tại `/explore`, mở hoặc tạo cộng đồng, đăng bài và bình luận theo quyền.
 3. **Lưu nội dung:** bình chọn, lưu bài và xem lại tại `/saved`.
 4. **Quản lý cộng đồng:** chủ cộng đồng mở cài đặt để chỉnh nội quy, quản lý thành viên và chuyển quyền.
-5. **Báo cáo vi phạm:** chọn báo cáo ở bài viết, bình luận hoặc trang cộng đồng; bổ sung mô tả nếu chọn lý do khác.
-6. **Quản lý thiết bị:** mở **Cài đặt → Tài khoản & Bảo mật** (`/settings/account`) để xem và đăng xuất từng phiên.
+5. **Báo cáo vi phạm:** chọn báo cáo ở bài viết, bình luận, trang cộng đồng hoặc tin nhắn; bổ sung mô tả nếu chọn lý do khác.
+6. **Thông báo và chat:** xem `/notifications`, mở `/messages` để trao đổi riêng hoặc quản lý trạng thái đọc/chặn người dùng.
+7. **Quản trị:** tài khoản ADMIN truy cập khu quản trị để quản lý dữ liệu, xử lý báo cáo và tra cứu nhật ký.
+8. **Quản lý thiết bị:** mở **Cài đặt → Tài khoản & Bảo mật** (`/settings/account`) để xem và đăng xuất từng phiên.
 
-Cộng đồng công khai cho phép người đã đăng nhập bình luận dù chưa tham gia, miễn không bị ban. Cộng đồng riêng tư yêu cầu thành viên hợp lệ; thao tác tham gia tạo yêu cầu chờ owner/moderator duyệt.
+Cộng đồng công khai cho phép người đã đăng nhập bình luận dù chưa tham gia, miễn không bị ban. Cộng đồng riêng tư yêu cầu thành viên hợp lệ; thao tác tham gia tạo yêu cầu chờ owner/moderator duyệt trước khi có quyền thành viên.
 
 Mỗi lần đăng nhập tạo phiên riêng cho thiết bị/trình duyệt. Refresh giữ nguyên phiên đó; đăng xuất một phiên không ảnh hưởng các phiên khác. Đổi/reset mật khẩu thu hồi toàn bộ phiên của tài khoản.
 
@@ -219,7 +262,7 @@ Mỗi lần đăng nhập tạo phiên riêng cho thiết bị/trình duyệt. R
 **Backend**, từ `backend/`:
 
 ```powershell
-mvn package
+.\mvnw.cmd package
 ```
 
 **Frontend**, từ `frontend/`:
@@ -231,6 +274,26 @@ npm run preview
 
 Frontend build vào `frontend/dist/`. Chi tiết lệnh frontend tại [frontend/README.md](frontend/README.md).
 
+## Kiểm thử
+
+Test được chia thành unit, integration và E2E cho backend; frontend có unit, integration và browser E2E. Hướng dẫn chi tiết về cấu trúc, phạm vi, môi trường, lệnh chạy và báo cáo nằm ở [kiểm thử backend](docs/backend/TESTING_GUIDELINES.md) và [kiểm thử frontend](docs/frontend/TESTING_GUIDELINES.md).
+
+| Phạm vi | Thư mục chạy | Lệnh |
+| --- | --- | --- |
+| Backend unit | `backend` | ` .\mvnw.cmd test` |
+| Backend integration | `backend` | ` .\mvnw.cmd verify -Pintegration` |
+| Backend E2E | `backend` | ` .\mvnw.cmd verify -Pe2e` |
+| Tất cả tầng backend, coverage mới | `backend` | ` .\mvnw.cmd clean verify -Pall-tests` |
+| Frontend unit | `frontend` | `npm run test:unit` |
+| Frontend integration | `frontend` | `npm run test:integration` |
+| Frontend unit + integration | `frontend` | `npm test` |
+| Frontend coverage | `frontend` | `npm run test:coverage` |
+| Frontend browser E2E | `frontend` | `npm run test:e2e` |
+| Toàn bộ frontend | `frontend` | `npm run test:all` |
+| Lint frontend | `frontend` | `npm run lint` |
+| Backend + frontend và tổng hợp báo cáo | repository root | `powershell -ExecutionPolicy Bypass -File tools/run-tests.ps1 -Level all` |
+
+Runner ở root nhận các mức `unit`, `integration`, `e2e` và `all`; runner chạy tầng tương ứng cho cả hai ứng dụng rồi tổng hợp kết quả vào `storage/testing/`. Integration và E2E cần hạ tầng của test harness; backend workflow cần Docker và image MinIO phù hợp, browser E2E cần Chromium (`npx playwright install chromium`). Trên PowerShell có thể dùng `npm.cmd`/`npx.cmd` nếu chính sách chặn script launcher. Mã test hoặc báo cáo cũ không chứng minh lần chạy hiện tại đã thành công.
 ## Lưu ý
 
 - Backend dùng `ddl-auto=update` trong môi trường phát triển và có dữ liệu khởi tạo danh mục/cộng đồng. Kiểm tra cấu hình trước khi dùng database thật.
@@ -240,9 +303,13 @@ Frontend build vào `frontend/dist/`. Chi tiết lệnh frontend tại [frontend
 
 ## Hướng phát triển
 
+Các mục dưới đây là định hướng tiếp theo, chưa phải cam kết đã triển khai:
+
+- [ ] Chuẩn hóa migration database và cấu hình triển khai toàn hệ thống.
 - [ ] Bổ sung truyền sự kiện realtime giữa nhiều instance backend.
-- [ ] Mở rộng kiểm thử quyền, retry, reconnect và các thao tác đồng thời.
-- [ ] Chuẩn hóa migration và cấu hình triển khai.
+- [ ] Đánh giá hiệu năng truy vấn feed, tìm kiếm và tổng hợp reputation khi dữ liệu tăng.
+- [ ] Mở rộng cá nhân hóa bảng tin; tab `for-you` hiện chưa có mô hình học máy.
+- [ ] Tiếp tục mở rộng kiểm thử các luồng quyền, đồng thời, retry và reconnect.
 
 ## Tác giả
 

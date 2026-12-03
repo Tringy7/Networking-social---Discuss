@@ -1,7 +1,7 @@
 package com.discuss.discuss.service.notification;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class NotificationPublisher extends TextWebSocketHandler {
     public static final String IDENTITY = NotificationPublisher.class.getName() + ".identity";
@@ -31,6 +30,10 @@ public class NotificationPublisher extends TextWebSocketHandler {
 
     private final JwtDecoder decoder;
     private final Map<Long, Map<String, Client>> sessions = new ConcurrentHashMap<>();
+
+    public NotificationPublisher(@Qualifier("jwtDecoder") JwtDecoder decoder) {
+        this.decoder = decoder;
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws IOException {

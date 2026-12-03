@@ -117,7 +117,7 @@ public class PostController {
 
     @GetMapping
     public ResponseEntity<PageResponseDTO<PostResponseDTO>> listPosts(
-            @RequestParam(defaultValue = "for-you") @Pattern(regexp = "for-you|latest|popular") String tab,
+            @RequestParam(defaultValue = "for-you") @Pattern(regexp = "for-you|latest|popular|trending") String tab,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(required = false) @Size(max = 200) String q) {
