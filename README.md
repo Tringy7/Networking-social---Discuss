@@ -8,7 +8,7 @@
 
 **DISCUSS** là ứng dụng web giúp người dùng kết nối theo chủ đề, xây dựng cộng đồng, chia sẻ bài viết và trao đổi qua bình luận. Dự án gồm frontend React và REST API Spring Boot, có phân quyền cộng đồng và quản lý đăng nhập trên nhiều thiết bị.
 
-[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Cách sử dụng](#hướng-dẫn-sử-dụng)
+[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Tài liệu](doc/README.md) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Cách sử dụng](#hướng-dẫn-sử-dụng)
 
 ## Chức năng chính
 
@@ -16,15 +16,19 @@
 | --- | --- |
 | Tài khoản | Đăng ký, xác minh email bằng OTP, đăng nhập local/Google, đổi và khôi phục mật khẩu |
 | Hồ sơ cá nhân | Cập nhật thông tin, quyền riêng tư, ảnh đại diện và ảnh bìa |
-| Cộng đồng | Khám phá, tìm kiếm, tạo cộng đồng, tham gia/rời cộng đồng |
+| Cộng đồng | Khám phá, tìm kiếm, tạo cộng đồng, tham gia/rời; gửi và duyệt yêu cầu tham gia cộng đồng riêng tư |
 | Quản lý cộng đồng | Chỉnh sửa nội quy, quản lý thành viên, bổ nhiệm moderator và chuyển quyền chủ |
 | Bài viết | Tạo/sửa/xóa bài, Markdown, ảnh, bình chọn và lưu bài |
 | Bình luận | Bình luận, trả lời theo luồng, đính kèm ảnh và bình chọn |
-| Báo cáo | Báo cáo bài viết, bình luận hoặc cộng đồng |
+| Báo cáo | Báo cáo bài viết, bình luận, cộng đồng hoặc tin nhắn; xử lý theo quyền cộng đồng/quản trị |
+| Thông báo | Danh sách, bộ đếm, trạng thái đã đọc; transactional outbox và WebSocket |
+| Chat | Hội thoại 1–1, văn bản qua WebSocket, tệp qua REST, reaction, chặn và thu hồi tin |
+| Uy tín | Tổng hợp điểm từ vote hợp lệ và cấu hình ngưỡng hạng |
+| Quản trị | Thống kê, quản lý người dùng/cộng đồng/bài viết/danh mục, kiểm duyệt và nhật ký |
 | Bảo mật | Cookie HttpOnly, refresh token rotation, xem và đăng xuất từng thiết bị |
 | Giao diện | Hỗ trợ sáng/tối, trình xem ảnh và bố cục phù hợp nhiều kích thước màn hình |
 
-> **Đang phát triển:** thông báo và tin nhắn hiện dùng dữ liệu mẫu. Quản trị hệ thống và xử lý báo cáo chưa được tích hợp đầy đủ; chức năng tạo báo cáo đã nối API.
+Thông báo, chat, quản trị và xử lý báo cáo đã có triển khai backend/frontend. Xem [kiến trúc thông báo](doc/notification-architecture.md) và [kiến trúc chat](doc/chat-architecture.md) để hiểu luồng xử lý và giới hạn hiện tại.
 
 ## Công nghệ sử dụng
 
@@ -36,15 +40,17 @@
 | Dữ liệu | MySQL, Spring Data JPA / Hibernate |
 | Xác thực | JWT, cookie HttpOnly, Google Sign-In, OTP qua email |
 | Hạ tầng | Redis, MinIO, SMTP |
-| Công cụ | Maven Wrapper, npm, Docker Compose |
+| Realtime | Spring WebSocket, transactional outbox và worker thông báo |
+| Công cụ | Maven, npm, Docker Compose |
 
 ## Kiến trúc và cấu trúc thư mục
 
 ```text
-Trình duyệt → React → REST API Spring Boot
+Trình duyệt → React → REST API / WebSocket Spring Boot
                          ├── MySQL: dữ liệu ứng dụng và phiên đăng nhập
                          ├── Redis: OTP và token xác minh
-                         ├── MinIO: ảnh
+                         ├── MinIO: media và attachment
+                         ├── Outbox: sự kiện thông báo trong MySQL
                          └── SMTP: email xác minh
 ```
 
@@ -75,6 +81,17 @@ Trình duyệt → React → REST API Spring Boot
 └── README.md
 ```
 
+## Tài liệu kỹ thuật
+
+| Nội dung | Tài liệu |
+| --- | --- |
+| Mục lục | [Tài liệu Discuss](doc/README.md) |
+| Giao diện và component | [Thiết kế giao diện](doc/design.md) |
+| Thông báo và transactional outbox | [Kiến trúc thông báo](doc/notification-architecture.md) |
+| Chat, REST và WebSocket | [Kiến trúc chat](doc/chat-architecture.md) |
+| Kiểm thử và báo cáo | [Hướng dẫn kiểm thử](doc/TESTING.md), [Cấu trúc kiểm thử backend](doc/backend-testing-structure.md) |
+| Dữ liệu mẫu | [SQL demo](doc/demo-social-data.md) |
+
 ## Cài đặt và chạy dự án
 
 ### 1. Yêu cầu
@@ -85,7 +102,7 @@ Trình duyệt → React → REST API Spring Boot
 - **Docker Compose** nếu chạy MinIO bằng cấu hình có sẵn.
 - Thông tin **Google OAuth** nếu sử dụng đăng nhập Google.
 
-Dự án có Maven Wrapper nên không bắt buộc cài Maven riêng.
+Cài Maven để dùng các lệnh backend bên dưới. Bản merge hiện không có launcher Windows `backend/mvnw.cmd`.
 
 ### 2. Clone repository
 
@@ -160,10 +177,10 @@ Mở terminal thứ nhất:
 
 ```powershell
 cd backend
-.\mvnw.cmd spring-boot:run
+mvn spring-boot:run
 ```
 
-Trên macOS/Linux, dùng `./mvnw spring-boot:run`.
+Trên macOS/Linux, có thể dùng `./mvnw spring-boot:run` nếu môi trường đã chuẩn bị Maven Wrapper.
 
 ### 6. Chạy frontend
 
@@ -193,7 +210,7 @@ Dùng thống nhất `localhost`. CORS hiện cho phép frontend tại `http://l
 5. **Báo cáo vi phạm:** chọn báo cáo ở bài viết, bình luận hoặc trang cộng đồng; bổ sung mô tả nếu chọn lý do khác.
 6. **Quản lý thiết bị:** mở **Cài đặt → Tài khoản & Bảo mật** (`/settings/account`) để xem và đăng xuất từng phiên.
 
-Cộng đồng công khai cho phép người đã đăng nhập bình luận dù chưa tham gia, miễn không bị ban. Cộng đồng riêng tư yêu cầu thành viên hợp lệ và không hỗ trợ tự tham gia qua luồng join thông thường.
+Cộng đồng công khai cho phép người đã đăng nhập bình luận dù chưa tham gia, miễn không bị ban. Cộng đồng riêng tư yêu cầu thành viên hợp lệ; thao tác tham gia tạo yêu cầu chờ owner/moderator duyệt.
 
 Mỗi lần đăng nhập tạo phiên riêng cho thiết bị/trình duyệt. Refresh giữ nguyên phiên đó; đăng xuất một phiên không ảnh hưởng các phiên khác. Đổi/reset mật khẩu thu hồi toàn bộ phiên của tài khoản.
 
@@ -202,7 +219,7 @@ Mỗi lần đăng nhập tạo phiên riêng cho thiết bị/trình duyệt. R
 **Backend**, từ `backend/`:
 
 ```powershell
-.\mvnw.cmd package
+mvn package
 ```
 
 **Frontend**, từ `frontend/`:
@@ -223,9 +240,8 @@ Frontend build vào `frontend/dist/`. Chi tiết lệnh frontend tại [frontend
 
 ## Hướng phát triển
 
-- [ ] Hoàn thiện thông báo và tin nhắn bằng API.
-- [ ] Hoàn thiện quản trị, hàng đợi kiểm duyệt và xử lý báo cáo.
-- [ ] Bổ sung đăng xuất tất cả thiết bị trên UI.
+- [ ] Bổ sung truyền sự kiện realtime giữa nhiều instance backend.
+- [ ] Mở rộng kiểm thử quyền, retry, reconnect và các thao tác đồng thời.
 - [ ] Chuẩn hóa migration và cấu hình triển khai.
 
 ## Tác giả

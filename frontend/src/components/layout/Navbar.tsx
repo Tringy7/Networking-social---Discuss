@@ -1,25 +1,29 @@
+import { useNotificationPreferences } from '../../store/useNotificationPreferences';
 import { parseSearchQuery } from '../../utils/searchQuery';
 import { ADMIN_AVAILABLE } from '../../services';
 import { postPath } from '../../utils/postPath';
 import ThemeToggle from '../ui/ThemeToggle';
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import NotificationBadge from '../ui/NotificationBadge';
 import NotificationPanel from './NotificationPanel';
 import Logo from '../common/Logo';
 import Avatar from '../ui/Avatar';
-import Button from '../ui/Button';
+import { useChatStore } from '../../store/useChatStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCommunityStore } from '../../store/useCommunityStore';
 import { usePostStore } from '../../store/usePostStore';
 import { useToastStore } from '../../store/useToastStore';
-import { useNotificationStore } from '../../store/useNotificationStore';
+import { notificationSyncKey, useNotificationStore } from '../../store/useNotificationStore';
+import { connectNotificationEvents } from '../../utils/connectNotificationEvents';
+import { listenForNotificationSoundPermission } from '../../utils/notificationSound';
 import {
   Search,
   Plus,
   Bell,
   MessageSquare,
   Bookmark,
+  Flag,
   User as UserIcon,
   Settings,
   LogOut,
@@ -27,16 +31,28 @@ import {
   X,
   Clock,
   ChevronDown,
-  ArrowUpRight,
+  Home,
+  Compass,
+  Users,
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, logout, activeRole } = useAuthStore();
+  const chatAlerts = useNotificationPreferences(state => !user?.id || state.accounts[user.id]?.chat !== false);
+  const unreadMessages = useChatStore(state => chatAlerts ? state.threads.reduce((total, thread) => total + (thread.hidden || thread.muted ? 0 : thread.unread), 0) : 0);
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return;
+    const stop = useChatStore.getState().connectChatSocket();
+    return () => {
+      stop();
+      useChatStore.getState().clear();
+    };
+  }, [isAuthenticated, user?.id]);
   const { communities } = useCommunityStore();
-  const { posts, openCreateModal } = usePostStore();
-  const { notifications, hydrate: hydrateNotifications } = useNotificationStore();
+  const { posts } = usePostStore();
+  const { unreadCount: unreadNotifs, hydrate: hydrateNotifications, syncUnreadCount, clear } = useNotificationStore();
   const addToast = useToastStore((state) => state.addToast);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -60,21 +76,57 @@ export const Navbar: React.FC = () => {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
 
   const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchButtonRef = useRef<HTMLButtonElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const userMenuButtonRef = useRef<HTMLButtonElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
-
-  const unreadNotifs = notifications.filter((notification) => !notification.isRead).length;
+  const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    clear();
+    if (!isAuthenticated || !user?.id) return;
     hydrateNotifications().catch((error: unknown) => {
       addToast(error instanceof Error ? error.message : 'Không thể tải thông báo.', 'error');
     });
-  }, [addToast, hydrateNotifications, isAuthenticated]);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void hydrateNotifications().catch(() => {});
+    };
+    const syncFromOtherTab = (event: StorageEvent) => {
+      if (event.key !== notificationSyncKey || !event.newValue) return;
+      try {
+        if (JSON.parse(event.newValue)?.userId === user.id) {
+          void hydrateNotifications().catch(() => {});
+        }
+      } catch {
+        // Ignore malformed browser storage events.
+      }
+    };
+    const stopListeningForSoundPermission = listenForNotificationSoundPermission();
+    const notificationSocket = connectNotificationEvents(() => syncUnreadCount(true));
+    const timer = window.setInterval(() => {
+      if (!notificationSocket.isReady() && document.visibilityState === 'visible') {
+        void syncUnreadCount().catch(() => {});
+      }
+    }, 60_000);
+    window.addEventListener('focus', refreshWhenVisible);
+    window.addEventListener('online', refreshWhenVisible);
+    window.addEventListener('storage', syncFromOtherTab);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      stopListeningForSoundPermission();
+      window.clearInterval(timer);
+      notificationSocket.close();
+      window.removeEventListener('focus', refreshWhenVisible);
+      window.removeEventListener('online', refreshWhenVisible);
+      window.removeEventListener('storage', syncFromOtherTab);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [addToast, clear, hydrateNotifications, isAuthenticated, syncUnreadCount, user?.id]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node) && !mobileSearchButtonRef.current?.contains(e.target as Node)) {
         setIsSearchOpen(false);
         setIsMobileSearchOpen(false);
       }
@@ -90,9 +142,22 @@ export const Navbar: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (isMobileSearchOpen) searchInputRef.current?.focus();
+  }, [isMobileSearchOpen]);
+
+  useEffect(() => {
     if (!isMobileSearchOpen && !isSearchOpen && !isUserMenuOpen && !isNotifOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.isComposing) {
+        if (isNotifOpen && notifRef.current?.contains(document.activeElement)) {
+          notificationButtonRef.current?.focus();
+        }
+        if (isUserMenuOpen && userMenuRef.current?.contains(document.activeElement)) {
+          userMenuButtonRef.current?.focus();
+        }
+        if (isMobileSearchOpen && searchRef.current?.contains(document.activeElement)) {
+          mobileSearchButtonRef.current?.focus();
+        }
         setIsMobileSearchOpen(false);
         setIsSearchOpen(false);
         setIsUserMenuOpen(false);
@@ -139,24 +204,27 @@ export const Navbar: React.FC = () => {
   return (
     <header className="editorial-navbar">
       <div className="navbar-inner">
-        {/* ZONE 1: BRAND LOGO */}
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-          <Logo showTagline={false} size="md" className="header-brand" />
-          <Link to="/explore" className="masthead-link">Cùng sở thích, cùng kết nối <ArrowUpRight size={13} /></Link>
-        </div>
+        <Logo showTagline={false} size="md" className="header-brand" />
+        <nav className="navbar-destinations" aria-label="Trang chính">
+          <NavLink to="/" end><Home size={17} aria-hidden="true" />Trang chủ</NavLink>
+          <NavLink to="/explore"><Compass size={17} aria-hidden="true" />Khám phá</NavLink>
+          {isAuthenticated && <NavLink to="/communities/mine"><Users size={17} aria-hidden="true" />Cộng đồng</NavLink>}
+          {isAuthenticated && <NavLink to="/notifications"><Bell size={17} aria-hidden="true" />Thông báo{unreadNotifs > 0 && <span className="navbar-unread-dot" aria-label={`${unreadNotifs} chưa đọc`} />}</NavLink>}
+        </nav>
 
         {/* ZONE 2: SEARCH INPUT & AUTOCOMPLETE */}
-        <div ref={searchRef} className={`${isMobileSearchOpen ? 'absolute inset-x-0 top-full z-50 border-b border-[var(--border-color)] bg-[var(--bg-nav)] px-3 py-3 shadow-[var(--surface-shadow)] sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none' : 'hidden sm:relative'} sm:flex sm:flex-1 sm:max-w-xl`}>
+        <div ref={searchRef} className={`${isMobileSearchOpen ? 'absolute inset-x-0 top-full z-50 border-b border-[var(--border-color)] bg-[var(--bg-nav)] px-3 py-3 shadow-[var(--surface-shadow)] sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none' : 'hidden sm:relative'} min-w-0 sm:flex sm:flex-1 sm:max-w-xl`}>
           <form onSubmit={handleSearchSubmit} className="nav-search relative flex w-full items-center">
             <Search className="absolute left-3.5 w-4 h-4 text-[var(--text-muted)] pointer-events-none" />
             <input
+              ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchOpen(true)}
               placeholder="Tìm nội dung, u/người dùng, c/cộng đồng..."
               aria-label="Tìm nội dung, u/ để tìm người dùng, c/ để tìm cộng đồng"
-              className="w-full h-10 pl-10 pr-20 sm:pr-9 bg-[var(--bg-main)] border border-[var(--border-color)] hover:border-[var(--border-hover)] focus:border-[var(--color-orange-ink)] rounded-full text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus:ring-2 focus:ring-[var(--focus-ring)]"
+              className="w-full min-h-10 pl-10 pr-20 sm:pr-9 bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--border-hover)] focus:border-[var(--color-orange-ink)] rounded-[var(--radius-control)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none transition-[border-color,box-shadow] duration-[var(--duration-fast)] focus:ring-2 focus:ring-[var(--focus-ring)]"
             />
             {searchQuery && (
               <button
@@ -169,7 +237,7 @@ export const Navbar: React.FC = () => {
               </button>
             )}
             {isMobileSearchOpen && (
-              <button type="button" onClick={() => { setIsMobileSearchOpen(false); setIsSearchOpen(false); }} aria-label="Đóng tìm kiếm" className="absolute right-2 flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] sm:hidden">
+              <button type="button" onClick={() => { setIsMobileSearchOpen(false); setIsSearchOpen(false); mobileSearchButtonRef.current?.focus(); }} aria-label="Đóng tìm kiếm" className="absolute right-2 flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] sm:hidden">
                 <X className="h-4 w-4" />
               </button>
             )}
@@ -273,9 +341,16 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* ZONE 3: ACTIONS & USER MENU */}
-        <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+        <div className="navbar-actions">
+          {isAuthenticated && user && (
+            <Link to="/posts/create" className="navbar-create-post">
+              <Plus size={18} aria-hidden="true" />
+              Tạo bài viết
+            </Link>
+          )}
           <ThemeToggle />
           <button
+            ref={mobileSearchButtonRef}
             type="button"
             onClick={() => {
               setIsMobileSearchOpen((open) => !open);
@@ -289,31 +364,20 @@ export const Navbar: React.FC = () => {
           </button>
           {isAuthenticated && user ? (
             <>
-              {/* Create Post Button */}
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<Plus className="w-4 h-4" />}
-                onClick={() => openCreateModal()}
-                className="navbar-create-post cursor-pointer"
-              >
-                Tạo bài viết
-              </Button>
-
-              {/* Messages Shortcut */}
-              <Link
-                to="/messages"
-                className="hidden sm:flex p-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors relative cursor-pointer"
+              <button type="button"
+                onClick={() => useChatStore.getState().toggleWindow()}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors relative cursor-pointer"
                 title="Tin nhắn riêng"
-                aria-label="Tin nhắn riêng"
-              >
+                aria-label={unreadMessages ? `Tin nhắn riêng, ${unreadMessages} chưa đọc` : "Tin nhắn riêng"}>
                 <MessageSquare className="w-5 h-5" />
-
-              </Link>
+                {unreadMessages > 0 && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--color-danger)]" />}
+              </button>
 
               {/* Notifications Dropdown */}
               <div ref={notifRef} className="relative hidden sm:block">
                 <button
+                  ref={notificationButtonRef}
+                  type="button"
                   onClick={() => {
                     setIsNotifOpen(!isNotifOpen);
                     if (!isNotifOpen && isAuthenticated) {
@@ -332,16 +396,25 @@ export const Navbar: React.FC = () => {
                   <NotificationBadge count={unreadNotifs} />
                 </button>
 
-                {isNotifOpen && <NotificationPanel onClose={() => setIsNotifOpen(false)} />}
+                {isNotifOpen && <NotificationPanel
+                  onClose={() => setIsNotifOpen(false)}
+                  onDismiss={() => {
+                    setIsNotifOpen(false);
+                    notificationButtonRef.current?.focus();
+                  }}
+                />}
               </div>
 
               {/* User Dropdown */}
               <div ref={userMenuRef} className="relative">
                 <button
+                  ref={userMenuButtonRef}
+                  type="button"
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                   className="flex items-center gap-2 p-1 pl-1.5 pr-2 rounded-full hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-color)] transition-[background-color,border-color] duration-[var(--duration-fast)] cursor-pointer"
                   aria-label="Mở menu tài khoản"
                   aria-expanded={isUserMenuOpen}
+                  aria-controls={isUserMenuOpen ? 'navbar-account-menu' : undefined}
                 >
                   <Avatar src={user.avatarUrl} alt={user.displayName} size="sm" isOnline />
                   <div className="hidden xl:flex flex-col text-left">
@@ -354,7 +427,7 @@ export const Navbar: React.FC = () => {
                 </button>
 
                 {isUserMenuOpen && (
-                  <div data-ui="popover" className="absolute right-0 top-12 w-64 border p-2 z-50 text-left space-y-1">
+                  <div id="navbar-account-menu" data-ui="popover" className="absolute right-0 top-12 w-64 border p-2 z-50 text-left space-y-1">
                     <div className="px-3 py-2 border-b border-[var(--border-color)] mb-1">
                       <div className="text-xs font-semibold text-[var(--text-primary)]">{user.displayName}</div>
                       <div className="text-xs text-[var(--text-muted)]">@{user.username}</div>
@@ -367,6 +440,11 @@ export const Navbar: React.FC = () => {
                     >
                       <UserIcon className="w-4 h-4 text-[var(--color-orange)]" />
                       <span>Hồ sơ cá nhân</span>
+                    </Link>
+
+                    <Link to="/reports/mine" onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]">
+                      <Flag className="w-4 h-4" aria-hidden="true" /> Báo cáo của tôi
                     </Link>
 
                     <Link
@@ -413,15 +491,11 @@ export const Navbar: React.FC = () => {
             </>
           ) : (
             <div className="flex items-center gap-2">
-              <Link to="/login">
-                <Button variant="ghost" size="sm">
-                  Đăng nhập
-                </Button>
+              <Link to="/login" className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] px-3 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+                Đăng nhập
               </Link>
-              <Link to="/register" className="hidden sm:block">
-                <Button variant="primary" size="sm">
-                  Đăng ký
-                </Button>
+              <Link to="/register" className="hidden min-h-10 items-center rounded-[var(--radius-control)] bg-[var(--action-bg)] px-3 text-sm font-semibold text-[var(--action-ink)] hover:bg-[var(--action-hover)] sm:inline-flex">
+                Đăng ký
               </Link>
             </div>
           )}

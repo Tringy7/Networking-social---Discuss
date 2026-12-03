@@ -15,27 +15,25 @@ interface PostState {
   hydrate: (tab?: string) => Promise<void>;
   loadMore: () => Promise<void>;
   loadCommunityPosts: (name: string, page?: number) => Promise<boolean>;
-  loadUserPosts: (username: string, page?: number) => Promise<boolean>;
-  hydrateSaved: (page?: number) => Promise<boolean>;
+  loadUserPosts: (username: string, page?: number) => Promise<PostPage>;
+  hydrateSaved: (page?: number, query?: string) => Promise<boolean>;
   loadPost: (id: string) => Promise<Post>;
   loadComments: (id: string) => Promise<void>;
   refreshCommentImages: (id: string) => Promise<void>;
   searchPosts: (query: string, page?: number) => Promise<PostPage>;
   vote: (id: string, type: 'UP' | 'DOWN' | null) => Promise<void>;
   toggleSave: (id: string) => Promise<void>;
+  setPinned: (id: string, pinned: boolean) => Promise<void>;
   addPost: (input: PostInput) => Promise<Post>;
   editPost: (id: string, input: PostInput) => Promise<Post>;
   deletePost: (id: string) => Promise<void>;
-  addComment: (id: string, content: string, parent?: string, files?: File[]) => Promise<void>;
+  addComment: (id: string, content: string, parent?: string, files?: File[]) => Promise<string | undefined>;
   editComment: (postId: string, commentId: string, content: string) => Promise<void>;
   deleteComment: (postId: string, commentId: string) => Promise<void>;
   voteComment: (postId: string, commentId: string, type: 'UP' | 'DOWN' | null) => Promise<void>;
-  isCreateModalOpen: boolean;
-  targetCommunityName?: string;
   editingPost?: Post;
-  openCreateModal: (name?: string) => void;
   openEditModal: (post: Post) => void;
-  closeCreateModal: () => void;
+  closeEditModal: () => void;
   reset: () => void;
 }
 const merge = (existing: Post[], incoming: Post[]) =>
@@ -45,7 +43,7 @@ const commentTree = (rows: CommentMutationResponse[]): Comment[] => {
   const nodes = new Map(rows.map(row => [String(row.id), {
     id: String(row.id), postId: String(row.postId), content: row.content, status: row.status,
     parentCommentId: row.parentId == null ? null : String(row.parentId),
-    author: { ...row.author, id: String(row.author.id),
+    author: { ...row.author, id: String(row.authorId ?? row.author.id),
       displayName: row.author.displayName || row.author.username, avatarUrl: row.author.avatarUrl || '' },
     createdAt: row.createdAt, voteScore: row.voteScore ?? 0, userVote: row.userVote ?? null, replies: [],
     attachments: (row.attachments || []).map(file => ({ ...file, id: String(file.id) })),
@@ -87,9 +85,9 @@ let savedRequest = 0;
 const saving = new Set<string>();
 export const usePostStore = create<PostState>((set, get) => ({
   posts: [], feedIds: [], feedTab: 'for-you', feedPage: 0, hasMore: false, loading: false,
-  savedPosts: [], comments: {}, isCreateModalOpen: false,
+  savedPosts: [], comments: {},
   reset: () => { session++; feedRequest++; savedRequest++; saving.clear(); commentVersions.clear(); imageRefreshes.clear(); set({ posts: [], feedIds: [], savedPosts: [], comments: {},
-    hasMore: false, loading: false, isCreateModalOpen: false, editingPost: undefined }); },
+    hasMore: false, loading: false, editingPost: undefined }); },
   hydrate: async (tab = 'for-you') => {
     const request = ++feedRequest;
     set({ loading: true, feedTab: tab });
@@ -120,7 +118,7 @@ export const usePostStore = create<PostState>((set, get) => ({
     const generation = session;
     const page = await postService.listUser(username, number);
     if (generation === session) set((state) => ({ posts: merge(number === 0 ? state.posts.filter((post) => post.author.username !== username) : state.posts, page.content) }));
-    return !page.last;
+    return page;
   },
   loadPost: async (id) => {
     const generation = session;
@@ -145,10 +143,10 @@ export const usePostStore = create<PostState>((set, get) => ({
     await postService.delete(id);
     if (generation === session) set((state) => ({ posts: state.posts.filter((post) => post.id !== id), savedPosts: state.savedPosts.filter((post) => post.id !== id), feedIds: state.feedIds.filter((item) => item !== id) }));
   },
-  hydrateSaved: async (number = 0) => {
+  hydrateSaved: async (number = 0, query = '') => {
     const generation = session;
     const request = ++savedRequest;
-    const page = await postService.saved(number);
+    const page = await postService.saved(number, query);
     if (generation === session && request === savedRequest) set((state) => ({
       savedPosts: number === 0 ? page.content : [...state.savedPosts, ...page.content.filter((post) => !state.savedPosts.some((item) => item.id === post.id))],
       posts: merge(state.posts, page.content),
@@ -187,6 +185,17 @@ export const usePostStore = create<PostState>((set, get) => ({
       savedPosts: state.savedPosts.map((item) => item.id === id ? post : item),
     }));
   },
+  setPinned: async (id, pinned) => {
+    const generation = session;
+    await postService.setPinned(id, pinned);
+    if (generation !== session) return;
+
+    const update = (post: Post) => post.id === id ? { ...post, pinned } : post;
+    set(state => ({
+      posts: state.posts.map(update),
+      savedPosts: state.savedPosts.map(update),
+    }));
+  },
   toggleSave: async (id) => {
     if (saving.has(id)) return;
     const generation = session;
@@ -210,6 +219,7 @@ export const usePostStore = create<PostState>((set, get) => ({
     bumpComments(id);
     set(state => ({ comments: { ...state.comments, [id]: upsertComment(state.comments[id] || [], response) },
       posts: adjustCommentCount(state.posts, id, 1), savedPosts: adjustCommentCount(state.savedPosts, id, 1) }));
+    return String(response.id);
   },
   editComment: async (postId, commentId, content) => {
     const generation = session;
@@ -238,7 +248,6 @@ export const usePostStore = create<PostState>((set, get) => ({
     bumpComments(postId);
     set(state => ({ comments: { ...state.comments, [postId]: upsertComment(state.comments[postId] || [], response) } }));
   },
-  openCreateModal: (name) => set({ isCreateModalOpen: true, targetCommunityName: name, editingPost: undefined }),
-  openEditModal: (post) => set({ isCreateModalOpen: true, targetCommunityName: post.communityName, editingPost: post }),
-  closeCreateModal: () => set({ isCreateModalOpen: false, targetCommunityName: undefined, editingPost: undefined }),
+  openEditModal: (post) => set({ editingPost: post }),
+  closeEditModal: () => set({ editingPost: undefined }),
 }));

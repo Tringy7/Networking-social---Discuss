@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCommunityStore } from '../../store/useCommunityStore';
 import { useAuthStore } from '../../store/useAuthStore';
+import { isCommunityOwner } from '../../utils/communityMedia';
 import { useToastStore } from '../../store/useToastStore';
 import CommunityCard from '../../components/community/CommunityCard.tsx';
 import PageHeader from '../../components/ui/PageHeader';
@@ -33,7 +34,7 @@ export default function MyCommunitiesPage() {
     return () => { active = false; };
   }, [addToast, hydrateMine, userId, retry]);
 
-  const owned = myCommunities.filter((c) => c.currentUserRole === 'OWNER' || c.ownerUsername === user?.username);
+  const owned = myCommunities.filter((c) => isCommunityOwner(c, user, Boolean(user)));
   const joined = myCommunities.filter((c) => !owned.some((item) => item.id === c.id) && ['MEMBER', 'MODERATOR'].includes(c.currentUserRole));
   const all = [...owned, ...joined];
   const displayed = tab === 'owned' ? owned : tab === 'joined' ? joined : all;
@@ -45,7 +46,7 @@ export default function MyCommunitiesPage() {
     finally { setLeaving((names) => names.filter((item) => item !== name)); }
   };
 
-  return <div className="my-communities-page pb-8">
+  return <div className="my-communities-page">
     <PageHeader title="Cộng đồng của tôi" description="Quản lý và kết nối với các cộng đồng của bạn." actions={<Link to="/communities/create" className="directory-create-link"><Plus size={16} aria-hidden="true" />Tạo cộng đồng</Link>} />
     <EditorialTabs label="Lọc cộng đồng của tôi" value={tab} onChange={setTab} options={[{id:'all',label:`Tất cả (${all.length})`},{id:'owned',label:`Đang làm chủ (${owned.length})`},{id:'joined',label:`Đã tham gia (${joined.length})`}]} />
     <section className="my-community-content" aria-label="Danh sách cộng đồng của tôi" aria-busy={loading}>

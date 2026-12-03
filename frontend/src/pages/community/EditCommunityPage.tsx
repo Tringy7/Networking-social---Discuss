@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, BookOpen, Camera, Check, Globe, Image as ImageIcon, Lock, Settings2, Users } from 'lucide-react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuthStore } from '../../store/useAuthStore';
+import { isCommunityOwner } from '../../utils/communityMedia';
+import { ArrowLeft, ArrowUpRight, BookOpen, Camera, Check, Globe, Image as ImageIcon, Lock, Settings2, ShieldAlert, Users } from 'lucide-react';
 import { useCommunityStore } from '../../store/useCommunityStore';
 import { useToastStore } from '../../store/useToastStore';
 import { categoryService } from '../../services';
@@ -12,6 +14,7 @@ import ImageCropEditor from '../../components/profile/ImageCropEditor';
 import type { ProfileImageKind } from '../../components/profile/ImageCropEditor';
 import CommunityRulesEditor from '../../components/community/CommunityRulesEditor';
 import CommunityMembersPanel from '../../components/community/CommunityMembersPanel';
+import CommunityReportsPanel from '../../components/community/CommunityReportsPanel';
 import '../../components/community/communitySettings.css';
 
 const tabs = [
@@ -19,6 +22,7 @@ const tabs = [
   { id: 'appearance', label: 'Ảnh cộng đồng', icon: ImageIcon, description: 'Thay ảnh đại diện và ảnh bìa để mọi người nhận ra cộng đồng.' },
   { id: 'rules', label: 'Nội quy', icon: BookOpen, description: 'Đặt những nguyên tắc chung cho các cuộc thảo luận.' },
   { id: 'members', label: 'Thành viên', icon: Users, description: 'Quản lý thành viên, kiểm duyệt viên và quyền sở hữu cộng đồng.' },
+  { id: 'reports', label: 'Báo cáo', icon: ShieldAlert, description: 'Xem và xử lý báo cáo bài viết, bình luận trong cộng đồng.' },
   { id: 'privacy', label: 'Quyền riêng tư', icon: Lock, description: 'Chọn cách mọi người tìm thấy và tham gia cộng đồng.' },
 ] as const;
 type SettingsTab = typeof tabs[number]['id'];
@@ -38,7 +42,10 @@ function useImagePreview(file?: File) {
 function CommunitySettings({ community }: { community: Community }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const activeTab = tabs.find((tab) => tab.id === requestedTab) || tabs[0];
+  const { user, isAuthenticated } = useAuthStore();
+  const canReview = isCommunityOwner(community, user, isAuthenticated);
+  const visibleTabs = tabs.filter(tab => tab.id !== 'reports' || canReview);
+  const activeTab = visibleTabs.find((tab) => tab.id === requestedTab) || tabs[0];
   const [description, setDescription] = useState(community.description);
   const [category, setCategory] = useState(community.category as string);
   const [rules, setRules] = useState(community.rules);
@@ -60,6 +67,7 @@ function CommunitySettings({ community }: { community: Community }) {
     general: description !== community.description || category !== community.category,
     appearance: Boolean(avatarFile || bannerFile),
     members: false,
+    reports: false,
     rules: rules !== community.rules,
     privacy: visibility !== community.visibility,
   };
@@ -97,7 +105,7 @@ function CommunitySettings({ community }: { community: Community }) {
     if (activeTab.id === 'appearance') { setAvatarFile(undefined); setBannerFile(undefined); }
   };
 
-  const save = async (event: React.FormEvent) => {
+  const submitCommunityChanges = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pending.current || activeTab.id === 'members' || !dirty[activeTab.id]) return;
     pending.current = true;
@@ -160,17 +168,20 @@ function CommunitySettings({ community }: { community: Community }) {
 
     <div className="settings-workspace community-settings-workspace">
       <nav ref={navigationRef} className="settings-navigation community-settings-navigation" aria-label="Các mục cài đặt cộng đồng">
-        {tabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} onClick={(event) => chooseTab(event, id)}
+        {visibleTabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} onClick={(event) => chooseTab(event, id)}
           aria-current={activeTab.id === id ? 'page' : undefined} aria-disabled={saving || undefined}
           className={`settings-tab community-settings-tab ${activeTab.id === id ? 'is-selected' : ''}`}>
           <Icon size={17} /><span>{label}</span>{dirty[id] && <span className="community-settings-dirty" aria-label="Có thay đổi chưa lưu" />}
         </Link>)}
       </nav>
 
-      {activeTab.id === 'members' ? <section className="settings-content community-settings-panel" aria-labelledby="community-members-section-title">
+      {activeTab.id === 'reports' ? <section className="settings-content community-settings-panel" aria-labelledby="community-reports-section-title">
+        <header className="community-settings-section-heading"><h2 id="community-reports-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
+        <CommunityReportsPanel name={community.name} canReview={canReview} />
+      </section> : activeTab.id === 'members' ? <section className="settings-content community-settings-panel" aria-labelledby="community-members-section-title">
         <header className="community-settings-section-heading"><h2 id="community-members-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
         <CommunityMembersPanel community={community} />
-      </section> : <form onSubmit={save} className="settings-content community-settings-panel" aria-labelledby="community-settings-section-title">
+      </section> : <form onSubmit={submitCommunityChanges} className="settings-content community-settings-panel" aria-labelledby="community-settings-section-title">
         <header className="community-settings-section-heading"><h2 id="community-settings-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
         <fieldset disabled={saving} className="community-settings-fields">
           {activeTab.id === 'general' && <>
@@ -190,7 +201,7 @@ function CommunitySettings({ community }: { community: Community }) {
           {activeTab.id === 'privacy' && <div className="community-settings-privacy" role="radiogroup" aria-label="Quyền riêng tư cộng đồng">
             {(['PUBLIC', 'PRIVATE'] as const).map((value) => <label key={value} className={`community-settings-privacy-option ${visibility === value ? 'is-selected' : ''}`}>
               <input type="radio" name="community-visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
-              {value === 'PUBLIC' ? <Globe size={20} /> : <Lock size={20} />}<span><strong>{value === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</strong><span>{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy và tham gia cộng đồng.' : 'Thành viên mới không thể tự tham gia cộng đồng.'}</span></span><Check size={17} className="community-settings-selected-check" />
+              {value === 'PUBLIC' ? <Globe size={20} /> : <Lock size={20} />}<span><strong>{value === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</strong><span>{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy và tham gia cộng đồng.' : 'Yêu cầu tham gia cần được chủ cộng đồng hoặc người điều hành duyệt.'}</span></span><Check size={17} className="community-settings-selected-check" />
             </label>)}
           </div>}
         </fieldset>
@@ -205,6 +216,7 @@ export const EditCommunityPage: React.FC = () => {
   const { communityName } = useParams<{ communityName: string }>();
   const community = useCommunityStore((state) => state.communities.find((item) => item.name === communityName));
   const hydrate = useCommunityStore((state) => state.hydrateCommunity);
+  const { user, isAuthenticated } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -220,6 +232,9 @@ export const EditCommunityPage: React.FC = () => {
     <h1>{loading ? 'Đang tải cài đặt cộng đồng' : 'Chưa thể mở cài đặt cộng đồng'}</h1><p>{loading ? 'Đang tải thông tin, ảnh đại diện và ảnh bìa…' : 'Hãy thử tải lại hoặc trở về trang cộng đồng.'}</p>
     {!loading && <div><Button size="sm" variant="secondary" onClick={() => setAttempt((value) => value + 1)}>Thử lại</Button><Link to={communityName ? `/c/${communityName}` : '/explore'}>Quay lại cộng đồng</Link></div>}
   </section>;
+  if (!isCommunityOwner(community, user, isAuthenticated)) {
+    return <Navigate to={`/c/${community.name}`} replace />;
+  }
   return <CommunitySettings key={community.name} community={community} />;
 };
 export default EditCommunityPage;

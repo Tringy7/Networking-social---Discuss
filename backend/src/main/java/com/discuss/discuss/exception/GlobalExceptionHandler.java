@@ -1,17 +1,19 @@
 package com.discuss.discuss.exception;
 
 import com.discuss.discuss.exception.auth.AuthException;
+import com.discuss.discuss.exception.chat.ChatErrorCode;
+import com.discuss.discuss.exception.chat.ChatException;
 import com.discuss.discuss.exception.comment.CommentException;
 import com.discuss.discuss.exception.community.CommunityException;
 import com.discuss.discuss.exception.media.MediaException;
-import com.discuss.discuss.exception.user.UserException;
 import com.discuss.discuss.exception.post.PostException;
 import com.discuss.discuss.exception.report.ReportException;
+import com.discuss.discuss.exception.user.UserException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -26,6 +28,13 @@ import java.util.Map;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
+    @ExceptionHandler({org.springframework.web.servlet.NoHandlerFoundException.class,
+            org.springframework.web.servlet.resource.NoResourceFoundException.class})
+    public ResponseEntity<Map<String, Object>> handleEndpointNotFound(Exception ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("status", 404, "message", "Endpoint not found"));
+    }
+
     @ExceptionHandler(CommentException.class)
     public ResponseEntity<Map<String, Object>> handleCommentException(
             CommentException ex) {
@@ -41,6 +50,14 @@ public class GlobalExceptionHandler {
             org.springframework.web.method.annotation.HandlerMethodValidationException.class})
     public ResponseEntity<Map<String, Object>> handleInvalidParameter(Exception ex) {
         return ResponseEntity.badRequest().body(Map.of("status", 400, "message", "Invalid request parameter"));
+    }
+
+    @ExceptionHandler(ChatException.class)
+    public ResponseEntity<Map<String, Object>> handleChatException(ChatException ex) {
+        ChatErrorCode error = ex.getError();
+        log.warn("[CHAT] error={}, status={}, message={}", error.name(), error.getStatus().value(), ex.getMessage());
+        return ResponseEntity.status(error.getStatus())
+                .body(Map.of("status", error.getStatus().value(), "message", ex.getMessage()));
     }
 
     @ExceptionHandler(ReportException.class)
@@ -84,6 +101,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(ex.getError().getStatus())
                 .body(Map.of(
+                        "code", ex.getError().name(),
                         "status", ex.getError().getStatus().value(),
                         "message", ex.getMessage()
                 ));
@@ -103,6 +121,7 @@ public class GlobalExceptionHandler {
                 .status(ex.getError().getStatus())
                 .body(Map.of(
                         "status", ex.getError().getStatus().value(),
+                        "code", ex.getError().name(),
                         "message", ex.getMessage()
                 ));
     }

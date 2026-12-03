@@ -83,7 +83,7 @@ export const ExplorePage: React.FC = () => {
   };
 
   return (
-    <div className="explore-page text-left pb-8">
+    <div className="explore-page text-left">
       <PageHeader title="Khám phá cộng đồng" description="Tìm những người cùng sở thích, bắt đầu một cuộc trò chuyện mới." />
 
       {/* FILTER BAR & SEARCH */}

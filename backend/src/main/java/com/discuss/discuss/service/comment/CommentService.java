@@ -1,12 +1,16 @@
 package com.discuss.discuss.service.comment;
+
 import com.discuss.discuss.dto.comment.*;
 import com.discuss.discuss.entity.*;
 import com.discuss.discuss.enums.*;
-import com.discuss.discuss.exception.comment.CommentException;
 import com.discuss.discuss.exception.comment.CommentErrorCode;
+import com.discuss.discuss.exception.comment.CommentException;
 import com.discuss.discuss.repository.*;
 import com.discuss.discuss.service.community.CommunityAuthorizationService;
+import com.discuss.discuss.service.notification.NotificationEvents;
+import com.discuss.discuss.service.post.PostSupport;
 import com.discuss.discuss.service.user.UserService;
+import com.discuss.discuss.utils.annotation.auth.HasRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,18 +26,19 @@ public class CommentService {
     private final CommentSupport commentSupport;
     private final CommentRepository commentRepository;
     private final CommentVoteRepository voteRepository;
-    private final com.discuss.discuss.service.post.PostSupport postSupport;
+    private final PostSupport postSupport;
     private final PostRepository postRepository;
 
     private final CommentAttachmentService attachmentService;
     private final UserService userService;
     private final CommunityAuthorizationService authorization;
+    private final NotificationEvents notificationEvents;
 
-    public CommentResponseDTO create(CreateCommentRequestDTO request) {
-        return create(request, List.of());
+    public CommentResponseDTO createComment(CreateCommentRequestDTO request) {
+        return createComment(request, List.of());
     }
 
-    public CommentResponseDTO create(CreateCommentRequestDTO request,
+    public CommentResponseDTO createComment(CreateCommentRequestDTO request,
             List<MultipartFile> files) {
         attachmentService.validate(files);
         if ((request.content() == null || request.content().isBlank()) && files.isEmpty()) {
@@ -65,9 +70,10 @@ public class CommentService {
                 .status(CommentStatus.VISIBLE).build();
         commentRepository.saveAndFlush(comment);
         attachmentService.store(comment, files);
+        notificationEvents.enqueueCommentCreatedNotification(comment);
         return commentSupport.toResponse(comment, user);
     }
-    public CommentResponseDTO update(Long id, UpdateCommentRequestDTO request) {
+    public CommentResponseDTO updateComment(Long id, UpdateCommentRequestDTO request) {
         User user = userService.getCurrentUser();
         Comment comment = commentSupport.visibleComment(id);
         commentSupport.requireAvailablePost(comment.getPost());
@@ -100,15 +106,34 @@ public class CommentService {
         return commentSupport.toResponse(comment, user);
     }
 
-    public void delete(Long id) {
+    public void deleteComment(Long id) {
         User user = userService.getCurrentUser();
         Comment comment = commentSupport.visibleComment(id);
         if (!Objects.equals(comment.getUser().getId(), user.getId()) && user.getRole() != UserRole.ADMIN) {
             authorization.requireModeratorOrOwner(comment.getPost().getCommunity(), user);
         }
+        markDeleted(comment);
+    }
+
+    @HasRole("ADMIN")
+    public boolean deleteForAdmin(Long id) {
+        Comment comment = commentRepository.lockById(id)
+                .orElseThrow(() -> commentSupport.notFound(CommentErrorCode.COMMENT_NOT_FOUND));
+        if (comment.getStatus() == CommentStatus.DELETED) return false;
+        markDeleted(comment);
+        return true;
+    }
+
+    private void markDeleted(Comment comment) {
         comment.setStatus(CommentStatus.DELETED);
         comment.setContent("[deleted]");
         comment.setDeletedAt(LocalDateTime.now());
     }
 
+
+    @Transactional(readOnly = true)
+    @HasRole("ADMIN")
+    public long countAll() {
+        return commentRepository.count();
+    }
 }

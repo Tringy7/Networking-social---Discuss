@@ -1,0 +1,2695 @@
+{
+  "generatedAt": "2026-11-30T16:53:24.161704+07:00",
+  "scope": "Backend unit tests only; latest result per class across full and focused successful runs",
+  "summary": {
+    "classes": 49,
+    "executed": 452,
+    "passed": 452,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "previousUnitBaseline": 198,
+  "additionalExecutedCases": 254,
+  "modules": {
+    "admin": 31,
+    "audit": 4,
+    "auth": 74,
+    "chat": 41,
+    "comment": 20,
+    "community": 112,
+    "entity": 5,
+    "media": 26,
+    "notification": 18,
+    "post": 52,
+    "report": 22,
+    "user": 37,
+    "validator": 10
+  },
+  "commands": [
+    "mvn -B -o test",
+    "mvn -B -o test -Dtest=AdminReportServiceTest,AdminReputationServiceTest,UserReputationServiceTest",
+    "mvn -B -o test -Dtest=OtpServiceTest,MediaStorageServiceTest",
+    "mvn -B -o test -Dtest=ImageServiceTest"
+  ],
+  "logs": [
+    "backend/target/main-features-unit-final.log",
+    "backend/target/main-features-unit-supplement.log",
+    "backend/target/main-features-media-otp-run.log",
+    "backend/target/main-features-image-run.log"
+  ],
+  "suites": [
+    {
+      "class": "com.discuss.discuss.service.chat.ChatConversationServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/chat/ChatConversationServiceTest.java",
+      "sourceSha256": "fe20afb9457b7ffaa9e232d361041ddb74eb4830fae04a456313daceaf0d18dc",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.chat.ChatConversationServiceTest.xml",
+      "cases": [
+        {
+          "method": "markConversationAsReadAdvancesReadCursorAndPublishesReceipt",
+          "status": "PASSED",
+          "seconds": 2.469
+        },
+        {
+          "method": "getConversationChecksMembershipAndReturnsPeerInformation",
+          "status": "PASSED",
+          "seconds": 0.481
+        },
+        {
+          "method": "buildConversationResponseHidesRecalledPreviewText",
+          "status": "PASSED",
+          "seconds": 0.076
+        },
+        {
+          "method": "markConversationAsReadDoesNotMoveCursorBackwardsOrPublishDuplicateReceipt",
+          "status": "PASSED",
+          "seconds": 0.03
+        },
+        {
+          "method": "updateConversationPreferencesUpdatesOnlyProvidedFieldsForCurrentMember",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "listConversationsReturnsOnlyCurrentUsersMemberships",
+          "status": "PASSED",
+          "seconds": 0.046
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.service.chat.ChatMessageServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/chat/ChatMessageServiceTest.java",
+      "sourceSha256": "37d6af5a225a3bce0c6fe8266b7af28edaaa51be31fc67dd4fc976a452062a29",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.chat.ChatMessageServiceTest.xml",
+      "cases": [
+        {
+          "method": "sendMessageRejectsMoreThanFourAttachmentsBeforeStoring",
+          "status": "PASSED",
+          "seconds": 0.056
+        },
+        {
+          "method": "sendMessageRequiresReplyTargetToBeVisibleBeforeInserting",
+          "status": "PASSED",
+          "seconds": 0.038
+        },
+        {
+          "method": "editMessageRejectsAnotherSendersMessage",
+          "status": "PASSED",
+          "seconds": 0.027
+        },
+        {
+          "method": "editMessageChangesOwnedVisibleTextAndPublishesEvent",
+          "status": "PASSED",
+          "seconds": 0.028
+        },
+        {
+          "method": "getMessageHistoryChecksMembershipAndAvoidsAttachmentQueriesForEmptyHistory",
+          "status": "PASSED",
+          "seconds": 0.039
+        },
+        {
+          "method": "editMessageRejectsRecalledMessage",
+          "status": "PASSED",
+          "seconds": 0.018
+        },
+        {
+          "method": "sendMessageRejectsEmptyTextWithoutFiles",
+          "status": "PASSED",
+          "seconds": 0.031
+        },
+        {
+          "method": "sendMessagePersistsNewMessageAndPublishesChange",
+          "status": "PASSED",
+          "seconds": 0.022
+        },
+        {
+          "method": "hideMessageForCurrentUserIsIdempotentAndDoesNotHideForPeer",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "recallMessageRecordsRecallOnlyOnce",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "sendMessageReusesClientIdWithoutInsertingOrPublishingAgain",
+          "status": "PASSED",
+          "seconds": 0.022
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.service.chat.ChatPrivacyServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/chat/ChatPrivacyServiceTest.java",
+      "sourceSha256": "7b3a1a715b2035daf70503089dbf3d0c9220a7df65748ebf90fea4b88e049d64",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.chat.ChatPrivacyServiceTest.xml",
+      "cases": [
+        {
+          "method": "setUserBlockedDoesNotDuplicateExistingBlock",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "updateIncomingChatPreferenceCreatesCurrentUsersSettings(boolean)[1]",
+          "status": "PASSED",
+          "seconds": 0.369
+        },
+        {
+          "method": "updateIncomingChatPreferenceCreatesCurrentUsersSettings(boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.022
+        },
+        {
+          "method": "allowsNewConversationsDefaultsToTrueWithoutSettings",
+          "status": "PASSED",
+          "seconds": 0.022
+        },
+        {
+          "method": "setUserBlockedCreatesBlockForCurrentUserAndPeer",
+          "status": "PASSED",
+          "seconds": 0.027
+        },
+        {
+          "method": "setUserBlockedRejectsSelfWithoutDatabaseMutation",
+          "status": "PASSED",
+          "seconds": 0.023
+        },
+        {
+          "method": "setUserBlockedFalseDeletesOnlyCurrentUsersBlock",
+          "status": "PASSED",
+          "seconds": 0.029
+        },
+        {
+          "method": "allowsNewConversationsReturnsExplicitPreference(boolean)[1]",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "allowsNewConversationsReturnsExplicitPreference(boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.009
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.service.chat.ChatReactionServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/chat/ChatReactionServiceTest.java",
+      "sourceSha256": "5e239675a3e1935bb1e4a98d871f76e284c896f2498f4955807d0f5f7d9e69fb",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.chat.ChatReactionServiceTest.xml",
+      "cases": [
+        {
+          "method": "updateMessageReactionRejectsUnsupportedCodeWithoutSaving",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "updateMessageReactionNullDeletesOnlyTheActorsReaction",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "updateMessageReactionStoresSupportedReactionForCurrentUser(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "updateMessageReactionStoresSupportedReactionForCurrentUser(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.018
+        },
+        {
+          "method": "updateMessageReactionStoresSupportedReactionForCurrentUser(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "updateMessageReactionStoresSupportedReactionForCurrentUser(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "updateMessageReactionStoresSupportedReactionForCurrentUser(String)[5]",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "updateMessageReactionStoresSupportedReactionForCurrentUser(String)[6]",
+          "status": "PASSED",
+          "seconds": 0.007
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.service.chat.ChatRequestServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/chat/ChatRequestServiceTest.java",
+      "sourceSha256": "dc407f5699e3c4cf07f8ccf60c223d08ec6390ebaf459358901df8e2e4a3ffd8",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.chat.ChatRequestServiceTest.xml",
+      "cases": [
+        {
+          "method": "openConversationAndSendMessageReusesExistingDirectConversation",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "openConversationAndSendMessageCreatesAcceptedConversationWithBothParticipants",
+          "status": "PASSED",
+          "seconds": 0.033
+        },
+        {
+          "method": "openConversationAndSendMessageHonorsPeerPrivacyBeforeCreatingConversation",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "decidePendingChatRequestLetsRecipientAcceptAndPublishesChange",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "openConversationAndSendMessageRejectsSelfMessaging",
+          "status": "PASSED",
+          "seconds": 0.014
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.service.chat.ChatServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/chat/ChatServiceTest.java",
+      "sourceSha256": "8e7e15dbfd488b225fb15e115a05a2481aecb9e2c5dbb3a55a1a3b895803b19f",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.chat.ChatServiceTest.xml",
+      "cases": [
+        {
+          "method": "onlyTheRecipientCanAcceptOrRejectAndOnlyTheSenderCanWithdraw",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "directKeyDoesNotDependOnInitiator",
+          "status": "PASSED",
+          "seconds": 0.003
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.service.media.AttachmentMediaServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/media/AttachmentMediaServiceTest.java",
+      "sourceSha256": "0c67bfd826d48f91c63e016194d06d862e6d514d1cec557d2f3d7168313f6372",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.media.AttachmentMediaServiceTest.xml",
+      "cases": [
+        {
+          "method": "classifiesMediaByBytesAndTreatsHtmlAsADownload",
+          "status": "PASSED",
+          "seconds": 0.007
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.service.notification.NotificationOutboxWorkerTest",
+      "source": "backend/src/test/java/com/discuss/discuss/service/notification/NotificationOutboxWorkerTest.java",
+      "sourceSha256": "88e0abd599aebdbd115193c875768d04a9dad1b795b4f24e3c09dd19f49092ae",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.service.notification.NotificationOutboxWorkerTest.xml",
+      "cases": [
+        {
+          "method": "recordsStorageFailureAndStopsRetryingAtAttemptLimit(int, OutboxStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.167
+        },
+        {
+          "method": "recordsStorageFailureAndStopsRetryingAtAttemptLimit(int, OutboxStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.222
+        },
+        {
+          "method": "completesLegacyChatEventWithoutCreatingNotification",
+          "status": "PASSED",
+          "seconds": 0.032
+        },
+        {
+          "method": "deliversToReporterAndDoesNotSendCompletedEventAgain",
+          "status": "PASSED",
+          "seconds": 0.043
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.entity.PostTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/entity/PostTest.java",
+      "sourceSha256": "b03384e82b35ea25c0fc54c65a8c04d4cc49f9fa6d4a037607cb66a245b3116a",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.entity.PostTest.xml",
+      "cases": [
+        {
+          "method": "identifiesModerationRemovalIncludingOlderRecords(PostStatus, PostStatus, Long, boolean)[1]",
+          "status": "PASSED",
+          "seconds": 0.037
+        },
+        {
+          "method": "identifiesModerationRemovalIncludingOlderRecords(PostStatus, PostStatus, Long, boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "identifiesModerationRemovalIncludingOlderRecords(PostStatus, PostStatus, Long, boolean)[3]",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "identifiesModerationRemovalIncludingOlderRecords(PostStatus, PostStatus, Long, boolean)[4]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "identifiesModerationRemovalIncludingOlderRecords(PostStatus, PostStatus, Long, boolean)[5]",
+          "status": "PASSED",
+          "seconds": 0.004
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.mapper.community.CommunityMemberMapperTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/mapper/community/CommunityMemberMapperTest.java",
+      "sourceSha256": "f6e66fc5874f8e582628aecfe34488454f11cb44af6d47f4c53bf297ba265422",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.mapper.community.CommunityMemberMapperTest.xml",
+      "cases": [
+        {
+          "method": "toMemberDTOPreservesIdentityAndUsesUsernameWithoutProfile",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "toMemberDTOFallsBackToUsernameForBlankProfileName(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.021
+        },
+        {
+          "method": "toMemberDTOFallsBackToUsernameForBlankProfileName(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "toMemberDTOFallsBackToUsernameForBlankProfileName(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "toMemberDTOFallsBackToUsernameForBlankProfileName(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.04
+        },
+        {
+          "method": "toMemberDTOUsesProfileDisplayNameAndPublicAvatarUrl",
+          "status": "PASSED",
+          "seconds": 0.004
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.admin.AdminCommunityServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminCommunityServiceTest.java",
+      "sourceSha256": "29ec4e9be7e6150582d02b65ca8e84da261a6f780315d04f92c3373c2868c2d4",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.admin.AdminCommunityServiceTest.xml",
+      "cases": [
+        {
+          "method": "unlockCommunityAuditsSuccessfulStatusChange",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "searchCommunitiesPassesSearchAndFiltersToManagementQuery",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "lockCommunityAuditsSuccessfulStatusChange",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "lockCommunityDoesNotDuplicateAuditWhenAlreadyLocked",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "getCommunitiesPreservesManagementFilters",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "getCommunityDetailUsesInternalLookupForInactiveCommunities",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "unlockCommunityDoesNotDuplicateAuditWhenAlreadyActive",
+          "status": "PASSED",
+          "seconds": 0.001
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.admin.AdminPostServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminPostServiceTest.java",
+      "sourceSha256": "249c82459b084e6da61e8a18f4799de437642e41cb9aa647b7edc0c121de46f6",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.admin.AdminPostServiceTest.xml",
+      "cases": [
+        {
+          "method": "getPostsPassesStatusCommunityAndSearchToManagementQuery",
+          "status": "PASSED",
+          "seconds": 0.173
+        },
+        {
+          "method": "deleteAuditsAfterSuccessfulDeletion",
+          "status": "PASSED",
+          "seconds": 0.038
+        },
+        {
+          "method": "getDetailUsesManagementLookup",
+          "status": "PASSED",
+          "seconds": 0.118
+        },
+        {
+          "method": "restoreReturnsRestoredResponseAndAuditsItsStatus",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "deleteDoesNotAuditWhenDeletionFails",
+          "status": "PASSED",
+          "seconds": 0.025
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.admin.AdminReportServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminReportServiceTest.java",
+      "sourceSha256": "b5037f0d08f0e528af3392d004e1b3eaed0c17b1a3367e78cec30fbe95d24811",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.admin.AdminReportServiceTest.xml",
+      "cases": [
+        {
+          "method": "reviewAppliesTargetSpecificActionAndAuditsDecision(ReportTargetType, ReportModerationAction)[1]",
+          "status": "PASSED",
+          "seconds": 3.071
+        },
+        {
+          "method": "reviewAppliesTargetSpecificActionAndAuditsDecision(ReportTargetType, ReportModerationAction)[2]",
+          "status": "PASSED",
+          "seconds": 0.224
+        },
+        {
+          "method": "reviewAppliesTargetSpecificActionAndAuditsDecision(ReportTargetType, ReportModerationAction)[3]",
+          "status": "PASSED",
+          "seconds": 0.049
+        },
+        {
+          "method": "listRoutesTargetTypeToItsQueryService(ReportTargetType)[1]",
+          "status": "PASSED",
+          "seconds": 0.056
+        },
+        {
+          "method": "listRoutesTargetTypeToItsQueryService(ReportTargetType)[2]",
+          "status": "PASSED",
+          "seconds": 0.056
+        },
+        {
+          "method": "listRoutesTargetTypeToItsQueryService(ReportTargetType)[3]",
+          "status": "PASSED",
+          "seconds": 0.034
+        },
+        {
+          "method": "listRoutesTargetTypeToItsQueryService(ReportTargetType)[4]",
+          "status": "PASSED",
+          "seconds": 0.017
+        },
+        {
+          "method": "reviewDefaultsToReviewedWithoutRemovingContent",
+          "status": "PASSED",
+          "seconds": 0.054
+        },
+        {
+          "method": "getTargetReturnsModerationEvidence",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "getDetailReturnsReviewedTargetDetails",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "rejectsInvalidModerationActionsBeforeChangingAnything(ReportTargetType, ReportStatus, ReportModerationAction)[1]",
+          "status": "PASSED",
+          "seconds": 0.046
+        },
+        {
+          "method": "rejectsInvalidModerationActionsBeforeChangingAnything(ReportTargetType, ReportStatus, ReportModerationAction)[2]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "rejectsInvalidModerationActionsBeforeChangingAnything(ReportTargetType, ReportStatus, ReportModerationAction)[3]",
+          "status": "PASSED",
+          "seconds": 0.007
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.admin.AdminReputationServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminReputationServiceTest.java",
+      "sourceSha256": "3da60f0d4862d730c7632bd55e5a2cfe96f2d0691ca52b520667acd977cd7ec4",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.admin.AdminReputationServiceTest.xml",
+      "cases": [
+        {
+          "method": "updateThresholdsPersistsRanksAndRecordsAudit",
+          "status": "PASSED",
+          "seconds": 1.251
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.admin.AdminServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminServiceTest.java",
+      "sourceSha256": "23813e6ddfb102a40193049b663eccbe2b394f4039879cf0bd8e66ea53a3c034",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.admin.AdminServiceTest.xml",
+      "cases": [
+        {
+          "method": "statsKeepsUserCommunityPostAndCommentCountsInTheirCorrectFields",
+          "status": "PASSED",
+          "seconds": 0.081
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.admin.AdminUserServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/admin/AdminUserServiceTest.java",
+      "sourceSha256": "f5b226ba46d9479e7fe1f904464db2797cf01f7e5ba5bd4a876950d2b017bb74",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.admin.AdminUserServiceTest.xml",
+      "cases": [
+        {
+          "method": "adminCannotLockOwnAccount",
+          "status": "PASSED",
+          "seconds": 0.054
+        },
+        {
+          "method": "getUsersMapsSuspendedFilterAndAccountStatusToAdminContract",
+          "status": "PASSED",
+          "seconds": 0.121
+        },
+        {
+          "method": "unlockingRecordsAuditOnlyForAStatusChange",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "searchUsersPassesSearchStatusRoleAndPagination",
+          "status": "PASSED",
+          "seconds": 0.004
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.audit.ActivityLogServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/audit/ActivityLogServiceTest.java",
+      "sourceSha256": "8678a52f15a47a26570ae1da8938d9b4730d41ddf7ba800fad39ea8c12d51985",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.audit.ActivityLogServiceTest.xml",
+      "cases": [
+        {
+          "method": "listMapsStoredAuditDetailsAndPagination",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "recordCapturesCurrentActorActionTargetAndNote",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "recordCommunityReportDecisionUsesStaffActorAndDecisionSpecificAction(ReportStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "recordCommunityReportDecisionUsesStaffActorAndDecisionSpecificAction(ReportStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.002
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.auth.LocalAuthServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/auth/LocalAuthServiceTest.java",
+      "sourceSha256": "d285f1a0285b2eba219550d1173508753b51e357e10722b300769b2610526baa",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.auth.LocalAuthServiceTest.xml",
+      "cases": [
+        {
+          "method": "requestChangePasswordOtpUsesCurrentLocalAccount",
+          "status": "PASSED",
+          "seconds": 2.216
+        },
+        {
+          "method": "requiresChangePasswordTokenBoundToCurrentUserAndPurpose",
+          "status": "PASSED",
+          "seconds": 0.034
+        },
+        {
+          "method": "registerRejectsTakenUsernameForNewAccount",
+          "status": "PASSED",
+          "seconds": 0.041
+        },
+        {
+          "method": "doesNotConsumeResetTokenWhenPasswordIsUnchanged",
+          "status": "PASSED",
+          "seconds": 0.028
+        },
+        {
+          "method": "issuesTokensForActiveAccount",
+          "status": "PASSED",
+          "seconds": 0.042
+        },
+        {
+          "method": "resetPasswordStoresEncodedPasswordRevokesSessionsAndConsumesToken",
+          "status": "PASSED",
+          "seconds": 0.027
+        },
+        {
+          "method": "resendOtpNormalizesEmailBeforeDelegating",
+          "status": "PASSED",
+          "seconds": 0.022
+        },
+        {
+          "method": "verifyEmailAndIssueTokensActivatesAccountAndCreatesProfileAndPrivacy",
+          "status": "PASSED",
+          "seconds": 0.025
+        },
+        {
+          "method": "rejectsPasswordResetForGoogleAccount",
+          "status": "PASSED",
+          "seconds": 0.028
+        },
+        {
+          "method": "verifyChangePasswordOtpBindsTokenToPurposeAndCurrentAccount",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "registerRejectsActiveEmailWithoutSendingOtp",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "verifyForgotPasswordIssuesTokenOnlyAfterOtpVerification",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "verifyChangePasswordOtpRejectsIncorrectCodeWithoutIssuingToken",
+          "status": "PASSED",
+          "seconds": 0.026
+        },
+        {
+          "method": "forgotPasswordSendsRecoveryOtpForActiveLocalAccount",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "registerCreatesPendingLocalAccountWithEncodedPasswordAndNormalizedEmail",
+          "status": "PASSED",
+          "seconds": 0.141
+        },
+        {
+          "method": "changePasswordConsumesBoundTokenAndRevokesExistingSessions",
+          "status": "PASSED",
+          "seconds": 0.03
+        },
+        {
+          "method": "registerRefreshesPendingAccountAndUsesUsernameForBlankDisplayName",
+          "status": "PASSED",
+          "seconds": 0.04
+        },
+        {
+          "method": "verifyEmailAndIssueTokensStopsWhenOtpVerificationFails",
+          "status": "PASSED",
+          "seconds": 0.021
+        },
+        {
+          "method": "mapsBadCredentialsAndDoesNotIssueTokens",
+          "status": "PASSED",
+          "seconds": 0.03
+        },
+        {
+          "method": "rejectsInactiveAccounts(UserStatus, AuthErrorCode)[1]",
+          "status": "PASSED",
+          "seconds": 0.061
+        },
+        {
+          "method": "rejectsInactiveAccounts(UserStatus, AuthErrorCode)[2]",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "rejectsInactiveAccounts(UserStatus, AuthErrorCode)[3]",
+          "status": "PASSED",
+          "seconds": 0.032
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.auth.OtpServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/auth/OtpServiceTest.java",
+      "sourceSha256": "5847a769b63becef1564a2a6738ca3e8711d7dc8042a1cd834dbd1dadd9e3764",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.auth.OtpServiceTest.xml",
+      "cases": [
+        {
+          "method": "isInCooldownRequiresExistingPurposeSpecificCooldownKey(Boolean, boolean)[1]",
+          "status": "PASSED",
+          "seconds": 6.052
+        },
+        {
+          "method": "isInCooldownRequiresExistingPurposeSpecificCooldownKey(Boolean, boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.031
+        },
+        {
+          "method": "isInCooldownRequiresExistingPurposeSpecificCooldownKey(Boolean, boolean)[3]",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "shouldGenerateSixDigitsWithExpiryAndResetAttempts",
+          "status": "PASSED",
+          "seconds": 0.064
+        },
+        {
+          "method": "shouldRejectInvalidCodeWithoutConsumingStoredOtp(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.03
+        },
+        {
+          "method": "shouldRejectInvalidCodeWithoutConsumingStoredOtp(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.018
+        },
+        {
+          "method": "shouldRejectInvalidCodeWithoutConsumingStoredOtp(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "shouldRejectInvalidCodeWithoutConsumingStoredOtp(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.025
+        },
+        {
+          "method": "shouldRejectInvalidCodeWithoutConsumingStoredOtp(String)[5]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "shouldRejectSixthAttemptEvenWhenCodeMatches",
+          "status": "PASSED",
+          "seconds": 0.037
+        },
+        {
+          "method": "shouldConsumeMatchingCodeAtFifthAttempt",
+          "status": "PASSED",
+          "seconds": 0.028
+        },
+        {
+          "method": "getCooldownSecondsReturnsConfiguredResendDelay",
+          "status": "PASSED",
+          "seconds": 0.016
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.auth.PasswordResetTokenServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/auth/PasswordResetTokenServiceTest.java",
+      "sourceSha256": "22384f68a287e94d4708915aa3df1091b2b93f3433794e187676d3945381e60c",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.auth.PasswordResetTokenServiceTest.xml",
+      "cases": [
+        {
+          "method": "getEmailByTokenRejectsMissingOrExpiredToken",
+          "status": "PASSED",
+          "seconds": 0.024
+        },
+        {
+          "method": "getEmailByTokenResolvesTheStoredHashWithoutConsumingIt",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "generateTokenReturnsUrlSafeSecretAndStoresOnlyItsHashWithExpiry",
+          "status": "PASSED",
+          "seconds": 0.024
+        },
+        {
+          "method": "getEmailByTokenRejectsBlankTokenBeforeRedisAccess(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getEmailByTokenRejectsBlankTokenBeforeRedisAccess(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "getEmailByTokenRejectsBlankTokenBeforeRedisAccess(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "getEmailByTokenRejectsBlankTokenBeforeRedisAccess(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "consumeTokenRejectsBlankTokenBeforeRedisAccess(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "consumeTokenRejectsBlankTokenBeforeRedisAccess(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "consumeTokenRejectsBlankTokenBeforeRedisAccess(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "consumeTokenRejectsBlankTokenBeforeRedisAccess(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "consumeTokenDeletesTheHashedKey",
+          "status": "PASSED",
+          "seconds": 0.024
+        },
+        {
+          "method": "consumeTokenRejectsReplayAfterSuccessfulDeletion",
+          "status": "PASSED",
+          "seconds": 0.012
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.auth.SessionTokenValidatorTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/auth/SessionTokenValidatorTest.java",
+      "sourceSha256": "c4a3cc3f310cb27ba481c5d6ed34070795984e40619fffd91afdd48e6d85c7dd",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.auth.SessionTokenValidatorTest.xml",
+      "cases": [
+        {
+          "method": "validateRejectsRevokedSession",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "validateRejectsExpiredSession",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "validateRejectsUnknownSession",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "validateRejectsNonStringSessionClaimWithoutDatabaseLookup",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "validateRejectsSessionOwnedByAnotherTokenSubject",
+          "status": "PASSED",
+          "seconds": 0.095
+        },
+        {
+          "method": "validateRejectsMissingSessionClaimWithoutDatabaseLookup",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "validateAcceptsActiveUnexpiredSessionForTokenSubject",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "validateRejectsInactiveSessionOwner(UserStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "validateRejectsInactiveSessionOwner(UserStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "validateRejectsInactiveSessionOwner(UserStatus)[3]",
+          "status": "PASSED",
+          "seconds": 0.003
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.auth.SocialAuthServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/auth/SocialAuthServiceTest.java",
+      "sourceSha256": "979c88b215f5595c8693bbc1767c2632a9409b1f5e01284ed2d5401b72aa3330",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.auth.SocialAuthServiceTest.xml",
+      "cases": [
+        {
+          "method": "handleUserHasStatusPendingActivatesGoogleAccountAndRemovesLocalPassword",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "loginWithProviderCreatesActiveGoogleAccountWithNormalizedEmail",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "loginWithProviderRejectsUnverifiedProviderEmail",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "loginWithProviderReusesExistingActiveAccount",
+          "status": "PASSED",
+          "seconds": 0.005
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.auth.TokenServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/auth/TokenServiceTest.java",
+      "sourceSha256": "84c1bca58d8086510dd5b19c7240ea263fef6585b9c3347227be336c897ecd33",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.auth.TokenServiceTest.xml",
+      "cases": [
+        {
+          "method": "rejectsMissingRefreshTokenBeforeLookingUpSession(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.232
+        },
+        {
+          "method": "rejectsMissingRefreshTokenBeforeLookingUpSession(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "rejectsMissingRefreshTokenBeforeLookingUpSession(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "issueTokensCreatesDeviceSessionAndStoresHashedRefreshToken",
+          "status": "PASSED",
+          "seconds": 0.036
+        },
+        {
+          "method": "listSessionsMarksCurrentDeviceAndRestrictsToCurrentUser",
+          "status": "PASSED",
+          "seconds": 0.033
+        },
+        {
+          "method": "revokeSessionRevokesOwnedDeviceAndReportsWhetherItIsCurrent",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "refreshTokenReuseRevokesTheEntireCompromisedSession",
+          "status": "PASSED",
+          "seconds": 0.188
+        },
+        {
+          "method": "refreshTokenRotatesOldTokenWithinItsExistingSession",
+          "status": "PASSED",
+          "seconds": 0.054
+        },
+        {
+          "method": "revokeRefreshTokenRevokesCookieSessionAndAllItsTokens",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "revokeAllUserTokensRevokesAllActiveDeviceAndRefreshTokens",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "revokeSessionCannotRevokeAnotherUsersDevice",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "rejectsRevokedSessionBeforeLookingUpRefreshToken",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "rejectsExpiredStoredTokenWithoutRotatingIt",
+          "status": "PASSED",
+          "seconds": 0.01
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.comment.CommentQueryServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/comment/CommentQueryServiceTest.java",
+      "sourceSha256": "5c7217e70b9bc067b879f999aa59aa862071ff611ad0aac21f9b703421ddf102",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.comment.CommentQueryServiceTest.xml",
+      "cases": [
+        {
+          "method": "listDoesNotLoadCommentsWhenPostReadIsDenied",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "listReturnsCommentsInRepositoryOrderAfterReadCheck",
+          "status": "PASSED",
+          "seconds": 0.009
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.comment.CommentServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/comment/CommentServiceTest.java",
+      "sourceSha256": "2c8600ddfa914f38efe9b694ab29196a659acc236ddbd80642aa667b0a122c7a",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.comment.CommentServiceTest.xml",
+      "cases": [
+        {
+          "method": "createRejectsMissingPost",
+          "status": "PASSED",
+          "seconds": 0.471
+        },
+        {
+          "method": "countAllReturnsRepositoryCount",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "authorDeleteMarksCommentDeletedAndHidesItsContent",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "voteCreatesCurrentUsersVote(VoteType)[1]",
+          "status": "PASSED",
+          "seconds": 0.021
+        },
+        {
+          "method": "voteCreatesCurrentUsersVote(VoteType)[2]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "voteChangesExistingVoteWithoutCreatingAnother",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "createAcceptsTenThousandCharacterBoundary",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "deleteForAdminReturnsFalseForAlreadyDeletedComment",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "deleteByNonAuthorRequiresModerationAndPreservesContentOnDenial",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "createRejectsContentOverTenThousandCharacters",
+          "status": "PASSED",
+          "seconds": 0.017
+        },
+        {
+          "method": "updateChangesAuthorsContentAfterPermissionCheck",
+          "status": "PASSED",
+          "seconds": 0.025
+        },
+        {
+          "method": "deleteForAdminHidesVisibleComment",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "createReplyKeepsParentFromTheSamePost",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "rejectsEditingAnotherUsersComment",
+          "status": "PASSED",
+          "seconds": 0.022
+        },
+        {
+          "method": "createRejectsParentFromAnotherPostWithoutWriting",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "createPersistsTrimmedVisibleCommentAndEnqueuesNotification",
+          "status": "PASSED",
+          "seconds": 0.028
+        },
+        {
+          "method": "voteWithNullRemovesCurrentUsersVote",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "createRejectsBlankCommentWithoutAttachments",
+          "status": "PASSED",
+          "seconds": 0.01
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.community.CategoryServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/community/CategoryServiceTest.java",
+      "sourceSha256": "407932b23614fa931f9e51bf05f45830248cfe0f3e2d63d4272d1c80958c696b",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.community.CategoryServiceTest.xml",
+      "cases": [
+        {
+          "method": "createTrimsInputsAndReturnsThePersistedIdentity",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "deleteTranslatesConstraintFailureWhenReferenceAppearsAfterPrecheck",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "createTranslatesDatabaseConflictAfterTheUniquenessPrecheck",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "getCategoryByIdReturnsExistingCategory",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "updateExcludesItsOwnIdentityFromDuplicateChecks",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "findAllReturnsCategoryResponsesInRepositoryNameOrder",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "createRejectsDuplicateSlugWithoutSaving",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "updateRejectsMissingCategoryWithoutSaving",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "createRejectsDuplicateNameWithoutSaving",
+          "status": "PASSED",
+          "seconds": 0.023
+        },
+        {
+          "method": "deleteRejectsCategoryReferencedByCommunity",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "deleteRemovesAnUnusedCategoryAndFlushesConstraints",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "getCategoryByIdRejectsMissingCategory",
+          "status": "PASSED",
+          "seconds": 0.004
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.community.CommunityAuthorizationServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityAuthorizationServiceTest.java",
+      "sourceSha256": "3e4328cad87e001f8698df6b2440a108b86306ee56d177668964297b1c91d019",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.community.CommunityAuthorizationServiceTest.xml",
+      "cases": [
+        {
+          "method": "requireCommentPermissionAllowsActivePrivateMember",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "requireCommentPermissionRejectsInactivePrivateMember(MembershipStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "requireCommentPermissionRejectsInactivePrivateMember(MembershipStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "permitsActiveStaffToModerate(CommunityRole)[1]",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "permitsActiveStaffToModerate(CommunityRole)[2]",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "rejectsBannedMemberEvenInPublicCommunity",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "requireModeratorOrOwnerRejectsOrdinaryMember",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "allowsPublicCommentFromNonmemberButDeniesPrivateComment",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "requireOwnerRejectsOtherRoles(CommunityRole)[1]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "requireOwnerRejectsOtherRoles(CommunityRole)[2]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "requireOwnerAllowsOwner",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "requireMembershipRejectsMissingActiveMembership",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "requireCommentPermissionRejectsAnonymousUserBeforeLookingUpMembership",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "requireMembershipReturnsTheActiveMembership",
+          "status": "PASSED",
+          "seconds": 0.001
+        },
+        {
+          "method": "requireCommentPermissionRejectsInactiveCommunity(CommunityStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.004
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.community.CommunityInfoServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityInfoServiceTest.java",
+      "sourceSha256": "88c39d6b6168a9c6f424ada7d3a5056b5f305880a83c0d93a9ebfebed571546e",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.community.CommunityInfoServiceTest.xml",
+      "cases": [
+        {
+          "method": "updateInfoPreservesOmittedFields",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "getCommunityInfoByCommunityRejectsMissingInformation",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "buildImageUrlUsesPublicStorageUrlForExistingKey",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "resolveRulesUsesDefaultForBlankInput",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "updateInfoChangesProvidedDescriptionRulesCategoryAndVisibility",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "buildImageUrlReturnsNullForMissingKeyWithoutCallingStorage",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "createCommunityInfoStoresCategoryTrimmedDescriptionAndDefaultRules",
+          "status": "PASSED",
+          "seconds": 0.014
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.community.CommunityMemberServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityMemberServiceTest.java",
+      "sourceSha256": "14ed57d98a6a04815a02fc704e9738ae0756934ce7d4087de4fcd098c613c082",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.community.CommunityMemberServiceTest.xml",
+      "cases": [
+        {
+          "method": "leaveCommunityTransfersOwnershipToModeratorBeforeOrdinaryMember",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "reviewJoinRequestCannotReviewAnAlreadyClosedRequest",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "joinCommunityCreatesMemberWhenAnActiveOwnerExists",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "joinCommunityReusesPendingPrivateRequestWithoutDuplicateNotification",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "joinCommunityAssignsOwnerWhenNoActiveOwnerExists",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "joinCommunityReactivatesExistingMembershipAndClearsDeparture(MembershipStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.029
+        },
+        {
+          "method": "joinCommunityReactivatesExistingMembershipAndClearsDeparture(MembershipStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "kickMemberCannotRemoveOwner",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "leaveCommunityPreventsLastPrivateOwnerFromLeaving",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "transferOwnershipRejectsSelfTransferWithoutSaving",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "removeModeratorRejectsOrdinaryMember",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "removeModeratorDemotesToMemberWithoutChangingActiveStatus",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "reviewJoinRequestApprovesAndActivatesApplicant",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "countActiveMembersReturnsOnlyTheActiveCount",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "transferOwnershipChangesOwnerAndKeepsPreviousOwnerAsModerator",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "appointModeratorPromotesAnActiveMember",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "getActiveRoleReturnsThePersistedRole",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "transferOwnershipRejectsInactiveTargetWithoutChangingOwner(MembershipStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "transferOwnershipRejectsInactiveTargetWithoutChangingOwner(MembershipStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.017
+        },
+        {
+          "method": "transferOwnershipRejectsInactiveTargetWithoutChangingOwner(MembershipStatus)[3]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "hasPendingJoinRequestIsTrueForPendingApplicant",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "getCommunityMembersPreservesRoleFilterAndPagination",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getActiveRoleReturnsNullWithoutActiveMembership",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "reviewJoinRequestRejectsMissingRequest",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "appointModeratorRejectsNonOwnerBeforeResolvingTarget",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "reviewJoinRequestDoesNotApproveInactiveApplicant(UserStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "reviewJoinRequestDoesNotApproveInactiveApplicant(UserStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "reviewJoinRequestDoesNotApproveInactiveApplicant(UserStatus)[3]",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "hasPendingJoinRequestIsFalseWhenNoPendingRequestExists",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "addOwnerCreatesAnActiveOwnerWithTheGivenCommunityAndUser",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "joinCommunityRejectsBannedMemberBeforeCreatingARequest",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "reviewJoinRequestRejectsWithoutCreatingMembership",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "kickMemberMarksActiveTargetKicked",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "joinCommunityClosesAnOldRequestWhenCommunityIsNowPublic",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "listJoinRequestsRejectsPublicCommunity",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "leaveCommunityMarksAnOrdinaryMemberLeft",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "listJoinRequestsMapsPendingRequestsForAuthorizedStaff",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "leaveCommunityRejectsMissingMembership",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "joinCommunityRejectsActiveMemberWithoutCreatingAnotherMembership",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "appointModeratorRejectsAnOwnerOrExistingModerator(CommunityRole)[1]",
+          "status": "PASSED",
+          "seconds": 0.029
+        },
+        {
+          "method": "appointModeratorRejectsAnOwnerOrExistingModerator(CommunityRole)[2]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "joinCommunityCreatesPrivateRequestWithoutActivatingMembership",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getJoinedCommunitiesUsesTheCurrentUserAndActiveStatus",
+          "status": "PASSED",
+          "seconds": 0.002
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.community.CommunityRulesServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityRulesServiceTest.java",
+      "sourceSha256": "f89b27ca92de03e426f55d4a7e5bd77206fe6825a77d56070e9b689707eb5b2e",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.community.CommunityRulesServiceTest.xml",
+      "cases": [
+        {
+          "method": "resolveUsesDefaultForMissingOrBlankRules(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "resolveUsesDefaultForMissingOrBlankRules(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.0
+        },
+        {
+          "method": "resolveUsesDefaultForMissingOrBlankRules(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "resolveUsesDefaultForMissingOrBlankRules(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "resolveUsesDefaultForMissingOrBlankRules(String)[5]",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "getDefaultRulesProvidesNonemptyNormalizedMarkdown",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "resolvePreservesAnEmbeddedByteOrderMark",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "resolveNormalizesTransportArtifactsAndPreservesMarkdownWhitespace",
+          "status": "PASSED",
+          "seconds": 0.009
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.community.CommunityServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/community/CommunityServiceTest.java",
+      "sourceSha256": "8ad16fa238308a81c485d77bde3062256279d7cf7b20c388c7e5a23c38dbfd07",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.community.CommunityServiceTest.xml",
+      "cases": [
+        {
+          "method": "getAllCommunitiesOfJoinIncludesMembershipRoleInPreview",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "updateStatusRejectsNullBeforeAccessingRepository",
+          "status": "PASSED",
+          "seconds": 0.001
+        },
+        {
+          "method": "getCommunitiesSupportsManagementStatusAndVisibilityFilters",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "createCommunityNormalizesNameDefaultsToPublicAndCreatesOwnerMembership",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "getAllCommunitiesWithSpecPreservesPaginationAndMapsResults",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getCommunitiesByCategorySlugPreservesCategoryAndActiveFilter",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "getCommunityMembersRequiresMembershipForPrivateCommunity",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "getAllCommunitiesReturnsActiveCommunityPreviews",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "countAllReturnsTotalCommunityCount",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "updateStatusLocksCommunityAndNotifiesOwnerWhenBanned",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "getCommunityDetailConcealsLockedPrivateCommunityFromNonOwner",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "createCommunityRejectsTakenNameBeforeSaving",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "createCommunityTranslatesDatabaseUniquenessConflict",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getCommunityDetailShowsCurrentRoleAndPendingPrivateRequest",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "updateCommunityRequiresOwnerAndReturnsUpdatedInformation",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "countByStatusReturnsFilteredCount",
+          "status": "PASSED",
+          "seconds": 0.001
+        },
+        {
+          "method": "updateCommunityDoesNotWriteWhenOwnerPermissionIsDenied",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "searchCommunitiesReturnsMappedPageForManagementQuery",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "updateStatusIsIdempotentWithoutDuplicateNotification",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "getAllCommunitiesOfOwnerUsesCurrentAccount",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getCommunityDetailByIdSupportsInternalLookup",
+          "status": "PASSED",
+          "seconds": 0.003
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.media.ImageServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/media/ImageServiceTest.java",
+      "sourceSha256": "63f4f58a86ea24b8578c08284bb227dbfecb5d21e1689c7708b2aecdc0474c23",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.media.ImageServiceTest.xml",
+      "cases": [
+        {
+          "method": "deletePostImageAfterCommitDefersObjectDeletionUntilCommitCallback",
+          "status": "PASSED",
+          "seconds": 1.079
+        },
+        {
+          "method": "storeCommentImageRegistersCleanupForAnUncommittedUpload",
+          "status": "PASSED",
+          "seconds": 0.515
+        },
+        {
+          "method": "replacingImageKeepsOldObjectUntilCommitAndThenDeletesIt(ImageKind)[1]",
+          "status": "PASSED",
+          "seconds": 0.22
+        },
+        {
+          "method": "replacingImageKeepsOldObjectUntilCommitAndThenDeletesIt(ImageKind)[2]",
+          "status": "PASSED",
+          "seconds": 0.041
+        },
+        {
+          "method": "replacingImageKeepsOldObjectUntilCommitAndThenDeletesIt(ImageKind)[3]",
+          "status": "PASSED",
+          "seconds": 0.025
+        },
+        {
+          "method": "replacingImageKeepsOldObjectUntilCommitAndThenDeletesIt(ImageKind)[4]",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "storePostImageRegistersCleanupForAnUncommittedUpload",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "storeChatImageRegistersCleanupForAnUncommittedUpload",
+          "status": "PASSED",
+          "seconds": 0.018
+        },
+        {
+          "method": "storeCommentVideoRegistersCleanupForAnUncommittedUpload",
+          "status": "PASSED",
+          "seconds": 0.023
+        },
+        {
+          "method": "storePostVideoRegistersCleanupForAnUncommittedUpload",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "replacingImageDeletesNewObjectOnRollbackAndPreservesOldObject(ImageKind)[1]",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "replacingImageDeletesNewObjectOnRollbackAndPreservesOldObject(ImageKind)[2]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "replacingImageDeletesNewObjectOnRollbackAndPreservesOldObject(ImageKind)[3]",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "replacingImageDeletesNewObjectOnRollbackAndPreservesOldObject(ImageKind)[4]",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "validateCommentMediaPreservesValidationErrorWithoutRegisteringCleanup",
+          "status": "PASSED",
+          "seconds": 0.114
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.media.MediaStorageServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/media/MediaStorageServiceTest.java",
+      "sourceSha256": "9e618c6334eaed265d2e3763efe47f6b2bdae28bb0e5db55bda4eb71f16df64c",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.media.MediaStorageServiceTest.xml",
+      "cases": [
+        {
+          "method": "storePostImageTranslatesUploadFailureAfterReservingObject",
+          "status": "PASSED",
+          "seconds": 0.789
+        },
+        {
+          "method": "rejectsCorruptImageBeforeCallingStorage",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "resizesAvatarAndUsesRealImageFormatForObjectKey",
+          "status": "PASSED",
+          "seconds": 0.414
+        },
+        {
+          "method": "validateCommentMediaRejectsEmptyVideoWithoutCallingStorage",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "storeCommentVideoAcceptsFileTypeBoxAndUsesPrivateHeaders",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "storePostImageReservesObjectBeforeUploadAndUsesPostPrefix",
+          "status": "PASSED",
+          "seconds": 0.029
+        },
+        {
+          "method": "storeChatImageUsesPrivateCacheAndInlineContentDisposition",
+          "status": "PASSED",
+          "seconds": 0.03
+        },
+        {
+          "method": "rejectsVideoWithoutMp4HeaderBeforeUploading",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "reservesCommentObjectBeforeUploadAndMarksItPrivate",
+          "status": "PASSED",
+          "seconds": 0.023
+        },
+        {
+          "method": "safeDeleteAttemptsObjectRemovalAndToleratesStorageFailure",
+          "status": "PASSED",
+          "seconds": 0.028
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.notification.CommunityNotificationPreferenceServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/notification/CommunityNotificationPreferenceServiceTest.java",
+      "sourceSha256": "450cb6f2da2bff05875bb6198b849e93c2b2a5711278b6b9c2cf307ec0f1fda6",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.notification.CommunityNotificationPreferenceServiceTest.xml",
+      "cases": [
+        {
+          "method": "updateNewPostNotificationPreferenceRejectsNonmemberBeforeWriting",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "updateNewPostNotificationPreferenceWritesTheCurrentUserCommunityPair(boolean)[1]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "updateNewPostNotificationPreferenceWritesTheCurrentUserCommunityPair(boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "isNewPostNotificationEnabledDefaultsToTrueForAnActiveMember",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "isNewPostNotificationEnabledReturnsTheStoredPreference(boolean)[1]",
+          "status": "PASSED",
+          "seconds": 0.084
+        },
+        {
+          "method": "isNewPostNotificationEnabledReturnsTheStoredPreference(boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.004
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.notification.NotificationServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/notification/NotificationServiceTest.java",
+      "sourceSha256": "946ab672c089c9a8fda0b31da9781fd0466348761e4afe1c19277b36bf3512f3",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.notification.NotificationServiceTest.xml",
+      "cases": [
+        {
+          "method": "markAllNotificationsAsReadTargetsOnlyCurrentRecipient",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "getCurrentUserNotificationsFiltersLegacyChatAndSortsNewestFirst(boolean)[1]",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "getCurrentUserNotificationsFiltersLegacyChatAndSortsNewestFirst(boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "markingAnAlreadyReadNotificationIsIdempotentForItsRecipient",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "getCurrentUserNotificationSummaryExcludesLegacyChatEvenWithoutCallerExclusions",
+          "status": "PASSED",
+          "seconds": 0.074
+        },
+        {
+          "method": "markNotificationAsReadReturnsTrueForNewlyReadNotification",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "deleteCurrentUserReadNotificationsTargetsOnlyCurrentRecipient",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "cannotMarkReadWhenNotificationDoesNotBelongToRecipient",
+          "status": "PASSED",
+          "seconds": 0.003
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.post.PostAttachmentServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostAttachmentServiceTest.java",
+      "sourceSha256": "fc1b982458276d4013f3c7d8bbbc765f04e39ee90d08b5c7171bab4c5a5053ff",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.post.PostAttachmentServiceTest.xml",
+      "cases": [
+        {
+          "method": "findAttachmentsReturnsRepositoryDisplayOrder",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "saveAttachmentsPersistsRequestOrderAndCaptions",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "rejectsUnmappedMarkdownImageAndDuplicateFileIndex",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "saveAttachmentsRejectsObjectAlreadyReferencedByAnotherAttachment",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "rejectsAnExistingPhotoFromAnotherPost",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "storeNewImagesReplacesLocalMediaReferenceWithStoredKey(MediaType)[1]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "storeNewImagesReplacesLocalMediaReferenceWithStoredKey(MediaType)[2]",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "acceptsOwnedPhotoReferencesAndTheirMarkdownTokens",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "replaceAttachmentsSchedulesDeletionOnlyForRemovedObjects",
+          "status": "PASSED",
+          "seconds": 0.014
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.post.PostMarkdownTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostMarkdownTest.java",
+      "sourceSha256": "2f9e6d7adfa4cfb009936045315090c88a95c9d60257fb2cf271da6ffaf15bce",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.post.PostMarkdownTest.xml",
+      "cases": [
+        {
+          "method": "imageKeysReturnsEmptyForMissingContent(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "imageKeysReturnsEmptyForMissingContent(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "replaceImageKeysChangesOnlyMappedTokensAndPreservesSurroundingMarkdown",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "imageKeysRejectsTwentyOneDistinctImages",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "imageKeysAcceptsTwentyDistinctImages",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "replaceImageKeysPreservesNullContent",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "imageKeysDeduplicatesManagedKeysInFirstAppearanceOrder",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "imageKeysIgnoresOrdinaryRemoteImageUrls",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "replaceImageKeysTreatsReplacementMetacharactersLiterally",
+          "status": "PASSED",
+          "seconds": 0.002
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.post.PostQueryServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostQueryServiceTest.java",
+      "sourceSha256": "39d684de4aedcc743c143014cfb2e5f16cf9065c5c05a351b9bedf594d25af9b",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.post.PostQueryServiceTest.xml",
+      "cases": [
+        {
+          "method": "listTrashReturnsRestoreEligibilityAndStableDeletionOrder",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "listBuildsFeedForCurrentViewerAndMapsResponses",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getPostChecksReadPermissionBeforeReturningResponse",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "listForAdminUsesNormalizedCommunityAndManagementFilters",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "getForAdminReturnsPostWithoutPublishedOnlyRestriction",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "listRejectsPrivateCommunityFeedWithoutMembershipBeforeQueryingPosts",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "listSavedScopesSpecificationToCurrentAccountAndSearch",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "countAllReturnsTotalPostCount",
+          "status": "PASSED",
+          "seconds": 0.001
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.post.PostServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/post/PostServiceTest.java",
+      "sourceSha256": "0a43f34207a381c616796b74b11a69adb53e6b415188240da034bff31e8e02ea",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.post.PostServiceTest.xml",
+      "cases": [
+        {
+          "method": "deletePostByAuthorCreatesPersonalTrashEntry",
+          "status": "PASSED",
+          "seconds": 0.977
+        },
+        {
+          "method": "voteWithNullDeletesExistingVote",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "restorePostRejectsIneligibleUserWithoutChangingTrash",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "savePostFalseRemovesExistingSavedEntry",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "deniedModeratorPermissionLeavesPostUnchanged",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "deleteForAdminMarksModerationRemoval",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "updatePostPreservesCommunityAndUpdatesContentAndAttachments",
+          "status": "PASSED",
+          "seconds": 0.018
+        },
+        {
+          "method": "voteWithNullIsIdempotentWhenNoVoteExists",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "updatePostRejectsCommunityChangeBeforeTouchingAttachments",
+          "status": "PASSED",
+          "seconds": 0.011
+        },
+        {
+          "method": "createPostStopsBeforeSavingWhenMembershipIsDenied",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "voteChangesExistingVoteWithoutInsertingDuplicate",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "pinsAndUnpinsAfterCheckingReadAndModerationPermissions",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "deleteForAdminDoesNotOverwriteExistingTrashMetadata",
+          "status": "PASSED",
+          "seconds": 0.024
+        },
+        {
+          "method": "restorePostRestoresEligibleAuthorsTrashAndClearsDeletionMetadata",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "deletePostDeniedModeratorPermissionLeavesPublishedPostUnchanged",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "savePostCreatesSavedEntryForCurrentUser",
+          "status": "PASSED",
+          "seconds": 0.026
+        },
+        {
+          "method": "deletePostByModeratorRecordsThePreviousStatus",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "voteCreatesCurrentUsersFirstVote(VoteType)[1]",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "voteCreatesCurrentUsersFirstVote(VoteType)[2]",
+          "status": "PASSED",
+          "seconds": 0.015
+        },
+        {
+          "method": "createPostRejectsUnsupportedTypes(PostType)[1]",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "createPostRejectsEmptyContentBeforeWriting",
+          "status": "PASSED",
+          "seconds": 0.008
+        },
+        {
+          "method": "restoreForAdminRejectsRemovalFromInactiveCommunity",
+          "status": "PASSED",
+          "seconds": 0.034
+        },
+        {
+          "method": "savePostDoesNotDuplicateExistingSavedEntry",
+          "status": "PASSED",
+          "seconds": 0.101
+        },
+        {
+          "method": "restoreForAdminRejectsOrdinaryPublishedPost",
+          "status": "PASSED",
+          "seconds": 0.098
+        },
+        {
+          "method": "restoreForAdminRestoresTheStateBeforeModerationRemoval",
+          "status": "PASSED",
+          "seconds": 0.022
+        },
+        {
+          "method": "createPostPublishesTrimmedTitleAndQueuesNotification",
+          "status": "PASSED",
+          "seconds": 0.123
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.report.ReportReviewServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/report/ReportReviewServiceTest.java",
+      "sourceSha256": "bfd9c64645b265f4f728cf7201f84fd1fdc63c67eab499d8b5d266d12eb9e056",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.report.ReportReviewServiceTest.xml",
+      "cases": [
+        {
+          "method": "communityReviewCannotHandleReportsAboutTheCommunityItself",
+          "status": "PASSED",
+          "seconds": 0.295
+        },
+        {
+          "method": "getDetailMapsStoredReportAndTargetIdentity",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "reviewForCommunityPersistsStaffDecisionAndRecordsAudit",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "reviewForCommunityRejectsReportFromAnotherCommunity",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "listMessagesReturnsEmptyWhenACommunityFilterCannotApplyToMessages",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "requiresModeratorOrOwnerAndRejectsBlankDecisionNoteBeforeAccessingReport",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "getTargetReturnsCapturedMessageEvidenceAndAuditsAccess",
+          "status": "PASSED",
+          "seconds": 0.013
+        },
+        {
+          "method": "reviewRecordsDecisionActorAndTrimmedNoteAndNotifiesReporter(ReportStatus)[1]",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "reviewRecordsDecisionActorAndTrimmedNoteAndNotifiesReporter(ReportStatus)[2]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "reviewRejectsAlreadyHandledReportWithoutOverwritingDecision",
+          "status": "PASSED",
+          "seconds": 0.009
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.report.ReportServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/report/ReportServiceTest.java",
+      "sourceSha256": "6d80aaae18d19bdc3f8ebc201536744061821fb7697346fcbdb6ae60c7afc3c4",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.report.ReportServiceTest.xml",
+      "cases": [
+        {
+          "method": "createPersistsPendingReportForEachTargetAndQueuesNotification(ReportTargetType)[1]",
+          "status": "PASSED",
+          "seconds": 0.025
+        },
+        {
+          "method": "createPersistsPendingReportForEachTargetAndQueuesNotification(ReportTargetType)[2]",
+          "status": "PASSED",
+          "seconds": 0.006
+        },
+        {
+          "method": "createPersistsPendingReportForEachTargetAndQueuesNotification(ReportTargetType)[3]",
+          "status": "PASSED",
+          "seconds": 0.017
+        },
+        {
+          "method": "createPersistsPendingReportForEachTargetAndQueuesNotification(ReportTargetType)[4]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "createRejectsDuplicatePendingReportWithoutSavingOrNotifying(ReportTargetType)[1]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "createRejectsDuplicatePendingReportWithoutSavingOrNotifying(ReportTargetType)[2]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "createRejectsDuplicatePendingReportWithoutSavingOrNotifying(ReportTargetType)[3]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "createRejectsDuplicatePendingReportWithoutSavingOrNotifying(ReportTargetType)[4]",
+          "status": "PASSED",
+          "seconds": 0.016
+        },
+        {
+          "method": "listMineRestrictsResultsToCurrentReporterAndRequestedStatus(ReportTargetType)[1]",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "listMineRestrictsResultsToCurrentReporterAndRequestedStatus(ReportTargetType)[2]",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "listMineRestrictsResultsToCurrentReporterAndRequestedStatus(ReportTargetType)[3]",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "listMineRestrictsResultsToCurrentReporterAndRequestedStatus(ReportTargetType)[4]",
+          "status": "PASSED",
+          "seconds": 0.004
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.user.PublicUserProfileServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/user/PublicUserProfileServiceTest.java",
+      "sourceSha256": "e876f158828c74863fbb89348bde3b8285a17ecb1f7aa7763d72f9dc62e65980",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.user.PublicUserProfileServiceTest.xml",
+      "cases": [
+        {
+          "method": "getByUsernameHandlesMissingProfileWithoutInventingFields",
+          "status": "PASSED",
+          "seconds": 0.019
+        },
+        {
+          "method": "getByUsernameShowsOnlyExplicitlyEnabledPersonalFields",
+          "status": "PASSED",
+          "seconds": 0.012
+        },
+        {
+          "method": "getByIdHidesPersonalFieldsWhenPrivacySettingsAreMissing",
+          "status": "PASSED",
+          "seconds": 0.007
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.user.UserPrivacyServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserPrivacyServiceTest.java",
+      "sourceSha256": "79dfd8abce3d88105f124358dc8196cab01515d36f04b090c7f7eb1d27821947",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.user.UserPrivacyServiceTest.xml",
+      "cases": [
+        {
+          "method": "createDefaultPrivacyCreatesSettingsForGivenAccount",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "partialUpdatePreservesOtherPreference",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "emptyUpdateReturnsDefaultsWithoutWritingSettings",
+          "status": "PASSED",
+          "seconds": 0.012
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.user.UserProfileServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserProfileServiceTest.java",
+      "sourceSha256": "50988b15ec193204044e790fccba87044c2855df71f8a216e9a293d346e99f06",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.user.UserProfileServiceTest.xml",
+      "cases": [
+        {
+          "method": "getMyProfileBuildsCurrentAccountResponseWhenOptionalRowsAreMissing",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "updateMyProfileCreatesMissingProfileAndPrivacyForCurrentUser",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "createProfileAssociatesDisplayNameWithGivenUser",
+          "status": "PASSED",
+          "seconds": 0.014
+        },
+        {
+          "method": "updateMyProfileAppliesProvidedFieldsAndPreservesOmittedFields",
+          "status": "PASSED",
+          "seconds": 0.01
+        },
+        {
+          "method": "upsertDisplayNameCreatesMissingProfile",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "upsertDisplayNameUpdatesExistingProfile",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "createProfileIfAbsentCreatesMissingProfile",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "createProfileIfAbsentPreservesExistingDisplayName",
+          "status": "PASSED",
+          "seconds": 0.003
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.user.UserReputationServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserReputationServiceTest.java",
+      "sourceSha256": "519cda97214a7d685392ebd756300bd8fae020f687fac7eeabc53adabf969c1f",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.user.UserReputationServiceTest.xml",
+      "cases": [
+        {
+          "method": "getThresholdsReturnsAdministratorConfiguredRanks",
+          "status": "PASSED",
+          "seconds": 0.02
+        },
+        {
+          "method": "getThresholdsUsesDefaultRanksWhenSettingsAreMissing",
+          "status": "PASSED",
+          "seconds": 0.032
+        },
+        {
+          "method": "combinesWeightedPostAndCommentVotes",
+          "status": "PASSED",
+          "seconds": 0.066
+        },
+        {
+          "method": "appliesRankAtDefaultBoundaries(long, Rank, boolean)[1]",
+          "status": "PASSED",
+          "seconds": 0.044
+        },
+        {
+          "method": "appliesRankAtDefaultBoundaries(long, Rank, boolean)[2]",
+          "status": "PASSED",
+          "seconds": 0.04
+        },
+        {
+          "method": "appliesRankAtDefaultBoundaries(long, Rank, boolean)[3]",
+          "status": "PASSED",
+          "seconds": 0.043
+        },
+        {
+          "method": "appliesRankAtDefaultBoundaries(long, Rank, boolean)[4]",
+          "status": "PASSED",
+          "seconds": 0.033
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.user.UserSearchServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserSearchServiceTest.java",
+      "sourceSha256": "01b93dad132e4bf983b0485335ae868a650eb3ddad676ea39653add5b80ea3bf",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.user.UserSearchServiceTest.xml",
+      "cases": [
+        {
+          "method": "searchReturnsEmptyWithoutDatabaseLookupForBlankQuery(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.001
+        },
+        {
+          "method": "searchReturnsEmptyWithoutDatabaseLookupForBlankQuery(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.001
+        },
+        {
+          "method": "searchReturnsEmptyWithoutDatabaseLookupForBlankQuery(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.001
+        },
+        {
+          "method": "searchReturnsEmptyWithoutDatabaseLookupForBlankQuery(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.001
+        },
+        {
+          "method": "searchReturnsProfileDisplayNameBioAndPublicAvatar",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "searchUsesUsernameWhenProfileIsMissing",
+          "status": "PASSED",
+          "seconds": 0.002
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.service.user.UserServiceTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/service/user/UserServiceTest.java",
+      "sourceSha256": "de253765dc20fe735a58f6f24438db880c2c44f3ff48c29fd1feecc678abf237",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.service.user.UserServiceTest.xml",
+      "cases": [
+        {
+          "method": "getByUsernameRejectsMissingAccount",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "findForManagementReturnsRequestedPage",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "getCurrentUserResolvesActiveAuthenticatedAccount",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "updateStatusChangesAndPersistsAccount",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "getActiveByUsernameReturnsActiveAccount",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "countAllReturnsTotalAccountCount",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "countByStatusReturnsFilteredAccountCount",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "getByIdReturnsAccount",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "getCurrentUserRejectsMissingAuthentication",
+          "status": "PASSED",
+          "seconds": 0.007
+        },
+        {
+          "method": "requireStatusRejectsAccountInDifferentState",
+          "status": "PASSED",
+          "seconds": 0.003
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.validator.PasswordMatchesValidatorTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/validator/PasswordMatchesValidatorTest.java",
+      "sourceSha256": "d0a068277670379567c68fcd37f2659c664265a61d3bfa150370142932260632",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.validator.PasswordMatchesValidatorTest.xml",
+      "cases": [
+        {
+          "method": "shouldAttachMismatchToConfirmationField",
+          "status": "PASSED",
+          "seconds": 0.245
+        },
+        {
+          "method": "shouldAcceptMatchingPasswordsOrDeferMissingFieldsToRequiredValidation(String, String)[1]",
+          "status": "PASSED",
+          "seconds": 0.003
+        },
+        {
+          "method": "shouldAcceptMatchingPasswordsOrDeferMissingFieldsToRequiredValidation(String, String)[2]",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "shouldAcceptMatchingPasswordsOrDeferMissingFieldsToRequiredValidation(String, String)[3]",
+          "status": "PASSED",
+          "seconds": 0.002
+        }
+      ]
+    },
+    {
+      "class": "com.discuss.discuss.unit.validator.UniqueUsernameValidatorTest",
+      "source": "backend/src/test/java/com/discuss/discuss/unit/validator/UniqueUsernameValidatorTest.java",
+      "sourceSha256": "502da56c2c148b39b66629a524ca4aba4492cf4da612b9be5d16108db897a408",
+      "report": "backend/target/surefire-reports/TEST-com.discuss.discuss.unit.validator.UniqueUsernameValidatorTest.xml",
+      "cases": [
+        {
+          "method": "shouldAllowUsernameWithoutAnActiveAccount",
+          "status": "PASSED",
+          "seconds": 0.004
+        },
+        {
+          "method": "shouldDelegateMissingValueValidationWithoutQueryingDatabase(String)[1]",
+          "status": "PASSED",
+          "seconds": 0.002
+        },
+        {
+          "method": "shouldDelegateMissingValueValidationWithoutQueryingDatabase(String)[2]",
+          "status": "PASSED",
+          "seconds": 0.009
+        },
+        {
+          "method": "shouldDelegateMissingValueValidationWithoutQueryingDatabase(String)[3]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "shouldDelegateMissingValueValidationWithoutQueryingDatabase(String)[4]",
+          "status": "PASSED",
+          "seconds": 0.005
+        },
+        {
+          "method": "shouldRejectActiveUsernameAfterTrimming",
+          "status": "PASSED",
+          "seconds": 0.002
+        }
+      ]
+    }
+  ]
+}

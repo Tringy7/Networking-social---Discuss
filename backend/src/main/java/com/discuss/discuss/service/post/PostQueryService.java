@@ -13,14 +13,15 @@ import com.discuss.discuss.repository.PostRepository;
 import com.discuss.discuss.service.community.CommunityAuthorizationService;
 import com.discuss.discuss.service.community.CommunitySupport;
 import com.discuss.discuss.service.user.UserService;
+import com.discuss.discuss.utils.annotation.auth.HasRole;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import static com.discuss.discuss.service.post.PostSpecifications.*;
 
 @Service
 @RequiredArgsConstructor
@@ -32,48 +33,80 @@ public class PostQueryService {
     private final CommunityAuthorizationService communityAuthorizationService;
     private final PostSupport postSupport;
     private final PageMapper pageMapper;
+    private final PostSpecifications postSpecifications;
 
-    // ==================== LIST: SPECIFICATIONS ====================
     @Transactional(readOnly = true)
-    public PageResponseDTO<PostResponseDTO> list(String communityName, String username, String tab,
+    public PageResponseDTO<PostResponseDTO> listPosts(String communityName, String username, String tab,
                                                  int page, int size, String searchKeyword) {
         User currentUser = userService.getCurrentUser();
         Community community = resolveListCommunity(communityName, currentUser);
-        if (username != null) userService.getUserActive(username);
+        if (username != null) userService.getActiveByUsername(username);
 
-        Specification<Post> postSpecification = visibleTo(currentUser);
-        if (community != null) postSpecification = postSpecification.and(inCommunity(community));
-        if (username != null) postSpecification = postSpecification.and(writtenBy(username));
-        if (searchKeyword != null && !searchKeyword.isBlank()) postSpecification = postSpecification.and(matchesText(searchKeyword));
-        postSpecification = postSpecification.and(ordered(community != null, "popular".equals(tab)));
+        Specification<Post> specification = postSpecifications.buildFeedSpecification(
+                currentUser, community, username, tab, searchKeyword);
 
-        return pageMapper.toResponse(
-                postRepository.findAll(postSpecification, PageRequest.of(page, size)).map(p -> postSupport.toResponse(p, currentUser)));
+        return findPostResponses(specification, PageRequest.of(page, size), currentUser);
     }
 
     @Transactional(readOnly = true)
-    public PageResponseDTO<PostResponseDTO> listSaved(int page, int size) {
+    public PageResponseDTO<PostResponseDTO> listSaved(int page, int size, String search) {
         User user = userService.getCurrentUser();
-        Specification<Post> savedByUser = savedBy(user);
-        return pageMapper.toResponse(postRepository.findAll(visibleTo(user).and(savedByUser),
-                PageRequest.of(page, size)).map(post -> postSupport.toResponse(post, user)));
+        Specification<Post> specification = postSpecifications.buildSavedSpecification(user, search);
+        return findPostResponses(specification, PageRequest.of(page, size), user);
     }
 
     @Transactional(readOnly = true)
     public PageResponseDTO<TrashedPostResponseDTO> listTrash(int page, int size) {
         User user = userService.getCurrentUser();
 
-        var pageable = PageRequest.of(page, size,
+        PageRequest pageable = PageRequest.of(page, size,
                 Sort.by("deletedAt").descending()
                         .and(Sort.by("id").descending()));
 
-        var result = postRepository.findByUserIdAndStatus(
-                user.getId(), PostStatus.DELETED, pageable);
+        Specification<Post> specification = postSpecifications.buildTrashSpecification(user);
+        Page<Post> result = postRepository.findAll(specification, pageable);
 
         return pageMapper.toResponse(result.map(post -> new TrashedPostResponseDTO(
                 postSupport.toResponse(post, user),
                 post.getDeletedAt(),
-                PostService.canRestoreDeletedPost(post, user))));
+                postSupport.canRestore(post, user))));
+    }
+
+    @Transactional(readOnly = true)
+    public PostResponseDTO getPost(Long id) {
+        User user = userService.getCurrentUser();
+        Post post = postSupport.findPublished(id);
+        postSupport.requireRead(post, user);
+        return postSupport.toResponse(post, user);
+    }
+
+    @HasRole("ADMIN")
+    @Transactional(readOnly = true)
+    public long countAll() {
+        return postRepository.count();
+    }
+
+    @HasRole("ADMIN")
+    @Transactional(readOnly = true)
+    public PageResponseDTO<PostResponseDTO> listForAdmin(Pageable pageable,
+            PostStatus status, String communityName, String search) {
+        User actor = userService.getCurrentUser();
+        Specification<Post> specification = postSpecifications.buildManagementSpecification(
+                status, communitySupport.normalize(communityName), search);
+        return findPostResponses(specification, pageable, actor);
+    }
+
+    @HasRole("ADMIN")
+    @Transactional(readOnly = true)
+    public PostResponseDTO getForAdmin(Long id) {
+        Post post = postRepository.findById(id).orElseThrow(postSupport::notFound);
+        return postSupport.toResponse(post, userService.getCurrentUser());
+    }
+
+    private PageResponseDTO<PostResponseDTO> findPostResponses(
+            Specification<Post> specification, Pageable pageable, User currentUser) {
+        return pageMapper.toResponse(postRepository.findAll(specification, pageable)
+                .map(post -> postSupport.toResponse(post, currentUser)));
     }
 
     private Community resolveListCommunity(String communityName, User currentUser) {

@@ -1,7 +1,8 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
+import { ApiError } from '../../services/apiClient';
 import GoogleSignInButton from '../../components/auth/GoogleSignInButton.tsx';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
@@ -11,6 +12,9 @@ import { AuthDivider, AuthError, AuthHeading, AuthSwitch } from '../../component
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const authenticated = useAuthStore(state => state.isAuthenticated);
+  const role = useAuthStore(state => state.activeRole);
   const { login, loginSocial } = useAuthStore();
   const { addToast } = useToastStore();
 
@@ -22,7 +26,7 @@ export const LoginPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const requestInFlight = useRef(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (requestInFlight.current) return;
     const errors: Record<string, string> = {};
@@ -40,8 +44,15 @@ export const LoginPage: React.FC = () => {
     try {
       await login(emailOrUsername, password);
       addToast('Chào mừng bạn quay trở lại DISCUSS!', 'success');
-      navigate('/', { replace: true });
+      const from = location.state?.from;
+      const destination = from?.pathname?.startsWith('/admin') && from.pathname !== '/admin/login'
+        ? `${from.pathname}${from.search || ''}` : '/admin';
+      navigate(useAuthStore.getState().activeRole === 'ADMIN' ? destination : '/', { replace: true });
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.code === 'ACCOUNT_LOCKED') {
+        navigate('/account-locked', { state: { accountIdentifier: emailOrUsername.trim() } });
+        return;
+      }
       setFieldErrors(getApiFieldErrors(err));
       setError(err instanceof Error ? err.message : 'Đăng nhập không thành công.');
     } finally {
@@ -59,8 +70,12 @@ export const LoginPage: React.FC = () => {
     try {
       await loginSocial('google', credential);
       addToast('Đăng nhập với Google thành công!', 'success');
-      navigate('/', { replace: true });
+      navigate(useAuthStore.getState().activeRole === 'ADMIN' ? '/admin' : '/', { replace: true });
     } catch (error: unknown) {
+      if (error instanceof ApiError && error.code === 'ACCOUNT_LOCKED') {
+        navigate('/account-locked', { replace: true });
+        return;
+      }
       setFieldErrors(getApiFieldErrors(error));
       setError(error instanceof Error ? error.message : 'Đăng nhập Google không thành công.');
     } finally {
@@ -68,6 +83,8 @@ export const LoginPage: React.FC = () => {
       setIsLoading(false);
     }
   }, [addToast, loginSocial, navigate]);
+
+  if (authenticated) return <Navigate to={role === 'ADMIN' ? '/admin' : '/'} replace />;
 
   return (
     <div className="auth-page">
@@ -149,9 +166,9 @@ export const LoginPage: React.FC = () => {
         </Button>
       </form>
 
-      <AuthDivider />
+      <><AuthDivider />
       <GoogleSignInButton disabled={isLoading} onCredential={handleGoogleSignIn} />
-      <AuthSwitch prompt="Chưa có tài khoản?" to="/register">Đăng ký</AuthSwitch>
+      <AuthSwitch prompt="Chưa có tài khoản?" to="/register">Đăng ký</AuthSwitch></>
     </div>
   );
 };

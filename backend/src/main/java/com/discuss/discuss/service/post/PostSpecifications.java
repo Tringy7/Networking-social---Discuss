@@ -13,20 +13,62 @@ import com.discuss.discuss.enums.MembershipStatus;
 import com.discuss.discuss.enums.PostStatus;
 import com.discuss.discuss.enums.VoteType;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import org.springframework.data.jpa.domain.Specification;
 
-public final class PostSpecifications {
+@Component
+public class PostSpecifications {
 
-    private PostSpecifications() {}
+    public Specification<Post> buildFeedSpecification(
+            User currentUser, Community community, String username, String tab, String search) {
+        return visibleTo(currentUser)
+                .and(inCommunity(community))
+                .and(writtenBy(username))
+                .and(matchesText(search))
+                .and(ordered(community != null, "popular".equals(tab)));
+    }
+
+    public Specification<Post> buildSavedSpecification(User user, String search) {
+        return visibleTo(user).and(savedBy(user)).and(matchesText(search));
+    }
+
+    public Specification<Post> buildTrashSpecification(User user) {
+        return writtenByUserId(user.getId()).and(hasStatus(PostStatus.DELETED));
+    }
+
+    public Specification<Post> buildManagementSpecification(
+            PostStatus status, String communityName, String search) {
+        return hasStatus(status)
+                .and(hasCommunityName(communityName))
+                .and(matchesText(search == null ? null : search.trim()));
+    }
+
+    private Specification<Post> hasStatus(PostStatus status) {
+        return (root, query, cb) -> status == null
+                ? cb.conjunction() : cb.equal(root.get("status"), status);
+    }
+
+    private Specification<Post> hasCommunityName(String communityName) {
+        return (root, query, cb) -> communityName == null || communityName.isBlank()
+                ? cb.conjunction() : cb.equal(root.get("community").get("name"), communityName);
+    }
+
+    private Specification<Post> writtenByUserId(Long userId) {
+        return (root, query, cb) -> cb.equal(root.get("user").get("id"), userId);
+    }
 
     /** Post đã đăng, community còn hoạt động, và (community public hoặc currentUser là memberRoot active). */
-    public static Specification<Post> visibleTo(User currentUser) {
+    private Specification<Post> visibleTo(User currentUser) {
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
-            var membershipQuery = criteriaQuery.subquery(Long.class);
-            var memberRoot = membershipQuery.from(CommunityMember.class);
+            Subquery<Long> membershipQuery = criteriaQuery.subquery(Long.class);
+            Root<CommunityMember> memberRoot = membershipQuery.from(CommunityMember.class);
             membershipQuery.select(memberRoot.get("id")).where(
                     criteriaBuilder.equal(memberRoot.get("community"), postRoot.get("community")),
                     criteriaBuilder.equal(memberRoot.get("user").get("id"), currentUser.getId()),
@@ -40,20 +82,25 @@ public final class PostSpecifications {
         };
     }
 
-    public static Specification<Post> inCommunity(Community community) {
-        return (postRoot, criteriaQuery, criteriaBuilder) -> criteriaBuilder.equal(postRoot.get("community"), community);
+    private Specification<Post> inCommunity(Community community) {
+        return (postRoot, criteriaQuery, criteriaBuilder) -> community == null
+                ? criteriaBuilder.conjunction() : criteriaBuilder.equal(postRoot.get("community"), community);
     }
 
-    public static Specification<Post> writtenBy(String username) {
-        return (postRoot, criteriaQuery, criteriaBuilder) -> criteriaBuilder.equal(postRoot.get("user").get("username"), username);
+    private Specification<Post> writtenBy(String username) {
+        return (postRoot, criteriaQuery, criteriaBuilder) -> username == null
+                ? criteriaBuilder.conjunction() : criteriaBuilder.equal(postRoot.get("user").get("username"), username);
     }
 
     /** Tìm trong title và nội dung Markdown. */
-    public static Specification<Post> matchesText(String searchKeyword) {
+    private Specification<Post> matchesText(String searchKeyword) {
+        if (searchKeyword == null || searchKeyword.isBlank()) {
+            return (root, query, cb) -> cb.conjunction();
+        }
         String searchPattern = likePattern(searchKeyword);
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
-            var contentQuery = criteriaQuery.subquery(Long.class);
-            var contentRoot = contentQuery.from(PostContent.class);
+            Subquery<Long> contentQuery = criteriaQuery.subquery(Long.class);
+            Root<PostContent> contentRoot = contentQuery.from(PostContent.class);
 
             contentQuery.select(contentRoot.get("id")).where(
                     criteriaBuilder.equal(contentRoot.get("post"), postRoot),
@@ -64,15 +111,15 @@ public final class PostSpecifications {
     }
 
     /** Chỉ áp dụng ORDER BY cho criteriaQuery lấy dữ liệu, bỏ qua criteriaQuery count. */
-    public static Specification<Post> ordered(boolean sortPinnedFirst, boolean sortByPopularity) {
+    private Specification<Post> ordered(boolean sortPinnedFirst, boolean sortByPopularity) {
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
             if (criteriaQuery.getResultType() == Long.class) return null;
 
             List<Order> sortOrders = new ArrayList<>();
             if (sortPinnedFirst) sortOrders.add(criteriaBuilder.desc(postRoot.get("isPinned")));
             if (sortByPopularity) {
-                var voteScoreQuery = criteriaQuery.subquery(Long.class);
-                var voteRoot = voteScoreQuery.from(PostVote.class);
+                Subquery<Long> voteScoreQuery = criteriaQuery.subquery(Long.class);
+                Root<PostVote> voteRoot = voteScoreQuery.from(PostVote.class);
                 voteScoreQuery.select(criteriaBuilder.coalesce(criteriaBuilder.sum(criteriaBuilder.<Long>selectCase()
                         .when(criteriaBuilder.equal(voteRoot.get("voteType"), VoteType.UP), 1L)
                         .otherwise(-1L)), 0L)).where(criteriaBuilder.equal(voteRoot.get("post"), postRoot));
@@ -94,14 +141,18 @@ public final class PostSpecifications {
         return "%" + escapedKeyword + "%";
     }
 
-    public static Specification<Post> savedBy(User user) {
+    private Specification<Post> savedBy(User user) {
         return (root, query, cb) -> {
-            var saves = query.subquery(Long.class);
-            var saved = saves.from(PostSave.class);
+            Subquery<Long> saves = query.subquery(Long.class);
+            Root<PostSave> saved = saves.from(PostSave.class);
             saves.select(saved.get("id")).where(cb.equal(saved.get("post"), root),
                     cb.equal(saved.get("user").get("id"), user.getId()));
             if (query.getResultType() != Long.class) {
-                query.orderBy(cb.desc(saves), cb.desc(root.get("id")));
+                Subquery<LocalDateTime> savedAt = query.subquery(LocalDateTime.class);
+                Root<PostSave> savedEntry = savedAt.from(PostSave.class);
+                savedAt.select(savedEntry.get("createdAt")).where(cb.equal(savedEntry.get("post"), root),
+                        cb.equal(savedEntry.get("user").get("id"), user.getId()));
+                query.orderBy(cb.desc(savedAt), cb.desc(saves));
             }
             return cb.exists(saves);
         };

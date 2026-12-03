@@ -5,7 +5,6 @@ export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'PENDING' | 'LOC
 export interface PrivacySettings {
   showDateOfBirth: boolean;
   showLocation: boolean;
-  showPostsOnProfile: boolean;
 }
 
 export interface AppearanceSettings {
@@ -24,6 +23,7 @@ export interface User {
   username: string;
   displayName: string;
   email: string;
+  provider?: 'LOCAL' | 'GOOGLE';
   avatarUrl: string;
   bannerUrl: string;
   bio: string;
@@ -35,6 +35,11 @@ export interface User {
   status: AccountStatus;
   createdAt: string;
   karma: number;
+  reputation?: {
+    score: number;
+    rank: 'MEMBER' | 'CONTRIBUTOR' | 'TRUSTED' | 'HIGHLY_TRUSTED';
+    hasReputationBadge: boolean;
+  };
 }
 
 export type CommunityCategory = 
@@ -68,6 +73,7 @@ export interface Community {
   status: 'ACTIVE' | 'RESTRICTED' | 'BANNED';
   memberCount: number;
   currentUserRole: CommunityMemberRole;
+  joinRequestPending?: boolean;
   ownerId: string;
   ownerUsername: string;
   createdAt: string;
@@ -130,6 +136,7 @@ export interface Post {
   isSaved: boolean;
   createdAt: string;
   pinned?: boolean;
+  savedAt?: string | null;
 }
 
 export interface CommentAttachment {
@@ -161,8 +168,8 @@ export interface Comment {
   createdAt: string;
 }
 
-export type ReportContentType = 'POST' | 'COMMENT' | 'COMMUNITY' | 'USER';
-export type ReportTargetType = 'POST' | 'COMMENT' | 'COMMUNITY';
+export type ReportContentType = ReportTargetType | 'USER';
+export type ReportTargetType = 'POST' | 'COMMENT' | 'COMMUNITY' | 'MESSAGE';
 export type ReportReason = 'SPAM' | 'HARASSMENT' | 'HATE_SPEECH' | 'INAPPROPRIATE_CONTENT' | 'MISINFORMATION' | 'OTHER';
 export interface CreateReportRequest {
   targetType: ReportTargetType;
@@ -171,6 +178,18 @@ export interface CreateReportRequest {
   description?: string;
 }
 export type ReportStatus = 'PENDING' | 'RESOLVED' | 'REJECTED';
+
+export interface MyReport {
+  id: number;
+  targetType: ReportTargetType;
+  targetId: number;
+  communityName: string;
+  reason: ReportReason;
+  description: string | null;
+  status: ReportStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+}
 
 export interface Report {
   id: string;
@@ -198,7 +217,11 @@ export interface CommunityMember {
   status: 'ACTIVE' | 'MUTED' | 'BANNED';
 }
 
-export type NotificationType = 'REPLY' | 'MENTION' | 'INVITE' | 'MOD_ACTION' | 'SYSTEM';
+export type NotificationType = 'COMMUNITY_POST_CREATED' | 'POST_COMMENTED' | 'COMMENT_REPLIED'
+  | 'REPORT_SUBMITTED' | 'REPORT_REVIEWED' | 'REPORT_WARNING'
+  | 'COMMUNITY_JOIN_CONFIRMED' | 'COMMUNITY_MEMBER_JOINED'
+  | 'COMMUNITY_JOIN_REQUEST_SENT' | 'COMMUNITY_JOIN_REQUEST_RECEIVED'
+  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED';
 
 export interface NotificationItem {
   id: string;
@@ -212,28 +235,4 @@ export interface NotificationItem {
   targetUrl: string;
   isRead: boolean;
   createdAt: string;
-}
-
-export interface ChatMessage {
-  id: string;
-  senderId: string;
-  senderUsername: string;
-  text: string;
-  timestamp: string;
-  isMe: boolean;
-}
-
-export interface Conversation {
-  id: string;
-  participant: {
-    id: string;
-    username: string;
-    displayName: string;
-    avatarUrl: string;
-    status: 'online' | 'offline';
-  };
-  lastMessage: string;
-  lastMessageTime: string;
-  unreadCount: number;
-  messages: ChatMessage[];
 }

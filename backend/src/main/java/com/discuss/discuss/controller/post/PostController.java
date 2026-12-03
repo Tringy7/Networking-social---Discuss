@@ -3,17 +3,17 @@ package com.discuss.discuss.controller.post;
 import com.discuss.discuss.dto.common.ApiResponse;
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.post.*;
-import com.discuss.discuss.service.post.PostService;
-import com.discuss.discuss.service.post.PostInteractionService;
 import com.discuss.discuss.service.post.PostQueryService;
+import com.discuss.discuss.service.post.PostService;
 import jakarta.validation.Valid;
-import java.util.List;
-import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -22,12 +22,11 @@ import org.springframework.web.bind.annotation.*;
 public class PostController {
 
     private final PostService postService;
-    private final PostInteractionService postInteractionService;
     private final PostQueryService postQueryService;
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PostResponseDTO> createPost(@Valid @RequestBody CreatePostRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(postService.createPost(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(postService.createPost(request, List.of()));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -39,29 +38,42 @@ public class PostController {
 
     @PutMapping("/{id}/vote")
     public ResponseEntity<PostResponseDTO> vote(@PathVariable Long id, @Valid @RequestBody VoteRequestDTO request) {
-        return ResponseEntity.ok(postInteractionService.vote(id, request.type()));
+        return ResponseEntity.ok(postService.vote(id, request.type()));
     }
 
     @DeleteMapping("/{id}/vote")
     public ResponseEntity<PostResponseDTO> removeVote(@PathVariable Long id) {
-        return ResponseEntity.ok(postInteractionService.vote(id, null));
+        return ResponseEntity.ok(postService.vote(id, null));
     }
 
     @PutMapping("/{id}/save")
-    public ResponseEntity<PostResponseDTO> save(@PathVariable Long id) {
-        return ResponseEntity.ok(postInteractionService.savePost(id, true));
+    public ResponseEntity<PostResponseDTO> bookmarkPost(@PathVariable Long id) {
+        return ResponseEntity.ok(postService.savePost(id, true));
     }
 
     @DeleteMapping("/{id}/save")
-    public ResponseEntity<PostResponseDTO> unsave(@PathVariable Long id) {
-        return ResponseEntity.ok(postInteractionService.savePost(id, false));
+    public ResponseEntity<PostResponseDTO> removePostBookmark(@PathVariable Long id) {
+        return ResponseEntity.ok(postService.savePost(id, false));
+    }
+
+    @PutMapping("/{id}/pin")
+    public ResponseEntity<Void> pin(@PathVariable @Positive Long id) {
+        postService.setPinned(id, true);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/pin")
+    public ResponseEntity<Void> unpin(@PathVariable @Positive Long id) {
+        postService.setPinned(id, false);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/saved")
     public ResponseEntity<PageResponseDTO<PostResponseDTO>> saved(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(postQueryService.listSaved(page, size));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(name = "q", required = false) @Size(max = 200) String search) {
+        return ResponseEntity.ok(postQueryService.listSaved(page, size, search == null ? null : search.trim()));
     }
 
     @GetMapping("/trash")
@@ -72,13 +84,13 @@ public class PostController {
     }
 
     @PostMapping("/{id}/restore")
-    public ResponseEntity<PostResponseDTO> restore(@PathVariable Long id) {
+    public ResponseEntity<PostResponseDTO> restorePost(@PathVariable Long id) {
         return ResponseEntity.ok(postService.restorePost(id));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<PostResponseDTO> getPost(@PathVariable Long id) {
-        return ResponseEntity.ok(postService.getPost(id));
+        return ResponseEntity.ok(postQueryService.getPost(id));
     }
 
     /**
@@ -87,7 +99,7 @@ public class PostController {
      */
     @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PostResponseDTO> updatePost(@PathVariable Long id, @Valid @RequestBody CreatePostRequestDTO request) {
-        return ResponseEntity.ok(postService.updatePost(id, request));
+        return ResponseEntity.ok(postService.updatePost(id, request, List.of()));
     }
 
     @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -104,11 +116,11 @@ public class PostController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponseDTO<PostResponseDTO>> list(
+    public ResponseEntity<PageResponseDTO<PostResponseDTO>> listPosts(
             @RequestParam(defaultValue = "for-you") @Pattern(regexp = "for-you|latest|popular") String tab,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(required = false) @Size(max = 200) String q) {
-        return ResponseEntity.ok(postQueryService.list(null, null, tab, page, size, q));
+        return ResponseEntity.ok(postQueryService.listPosts(null, null, tab, page, size, q));
     }
 }
