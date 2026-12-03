@@ -32,7 +32,7 @@ jobs:
         with:
           name: automated-test-evidence
           path: |
-            doc/testing/results/
+            storage/testing/results/
             backend/target/surefire-reports/
             backend/target/integration-reports/
             backend/target/site/jacoco/

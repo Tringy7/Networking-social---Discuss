@@ -4,7 +4,7 @@ Khu vực `/admin` phục vụ quản trị viên cần tra cứu, kiểm duyệ
 
 ## Bố cục và nhận diện
 
-Xem khung Sidebar-07, hệ màu Lyra Neutral và các quy tắc trình bày trong [tài liệu thiết kế](../doc/design.md#giao-diện-quản-trị). Bảng chia sẻ thành phần shadcn Table và dùng phân trang từ máy chủ.
+Xem khung Sidebar-07, hệ màu Lyra Neutral và các quy tắc trình bày trong [tài liệu thiết kế](../docs/frontend/UI_UX_GUIDELINES.md#giao-diện-quản-trị). Bảng chia sẻ thành phần shadcn Table và dùng phân trang từ máy chủ.
 
 ## Các màn hình
 

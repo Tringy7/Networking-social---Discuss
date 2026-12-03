@@ -7,7 +7,7 @@ import PostCard from '../../components/post/PostCardView';
 import RightSidebar from '../../components/layout/RightSidebar';
 import Avatar from '../../components/ui/Avatar';
 import EditorialTabs from '../../components/ui/EditorialTabs';
-import { Flame, Clock, Star, ArrowUpRight } from 'lucide-react';
+import { Clock, Star, ArrowUpRight, TrendingUp } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useToastStore } from '../../store/useToastStore';
 import { POSTS_AVAILABLE } from '../../services';
@@ -15,18 +15,20 @@ import { POSTS_AVAILABLE } from '../../services';
 const tabs = [
   { id: 'for-you', label: 'Cho bạn', icon: Star },
   { id: 'latest', label: 'Mới nhất', icon: Clock },
-  { id: 'popular', label: 'Phổ biến', icon: Flame },
+  { id: 'trending', label: 'Xu hướng', icon: TrendingUp },
 ];
 export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const currentTab = searchParams.get('tab') || 'for-you';
-  const { posts, feedIds, hasMore, loading, loadMore, hydrate } = usePostStore();
+  const requestedTab = searchParams.get('tab') === 'popular' ? 'trending' : searchParams.get('tab');
+  const currentTab = tabs.find(({ id }) => id === requestedTab)?.id ?? 'for-you';
+  const { posts, feedIds, feedTab, hasMore, loading, loadMore, hydrate } = usePostStore();
   const { user, isAuthenticated } = useAuthStore();
   const addToast = useToastStore((state) => state.addToast);
   const intensity = useSettingsStore((state) => state.settings.animationIntensity);
   const reduced = useReducedMotion();
   const quiet = reduced || intensity !== 'full';
   const [displayCount, setDisplayCount] = useState(6);
+  const visibleCount = currentTab === 'trending' ? Infinity : displayCount;
   const loadMoreSentinel = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
   const loadFailedRef = useRef(false);
@@ -36,11 +38,14 @@ export default function HomePage() {
     hydrate(currentTab).catch((error: unknown) => addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'));
   }, [addToast, currentTab, hydrate, isAuthenticated]);
 
-  const sorted = posts.filter((post) => feedIds.includes(post.id)).sort((a, b) => {
-    if (currentTab === 'popular') return b.voteScore - a.voteScore;
-    if (currentTab === 'for-you' && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
+  const postsById = new Map(posts.map((post) => [post.id, post]));
+  const sorted = feedTab === currentTab ? feedIds.flatMap((id) => postsById.get(id) ?? []) : [];
+  if (currentTab !== 'trending') {
+    sorted.sort((a, b) => {
+      if (currentTab === 'for-you' && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }
 
   useEffect(() => {
     const target = loadMoreSentinel.current;
@@ -53,7 +58,7 @@ export default function HomePage() {
       }
       if (loading || loadingMoreRef.current || loadFailedRef.current) return;
 
-      if (displayCount < sorted.length) {
+      if (visibleCount < sorted.length) {
         setDisplayCount((count) => Math.min(count + 20, sorted.length));
         return;
       }
@@ -70,7 +75,7 @@ export default function HomePage() {
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [addToast, displayCount, hasMore, loadMore, loading, sorted.length]);
+  }, [addToast, visibleCount, hasMore, loadMore, loading, sorted.length]);
 
   return <div className="feed-layout home-feed">
     <div className="feed-column">
@@ -94,7 +99,7 @@ export default function HomePage() {
         onChange={(id) => { setSearchParams({ tab: id }); setDisplayCount(6); }} />
       {!POSTS_AVAILABLE && <p role="status" className="feed-notice">Bài viết mẫu · Tương tác được lưu trong phiên hiện tại.</p>}
       <div className="discussion-list discussion-cards">
-        {sorted.slice(0, displayCount).map((post) => <motion.div key={post.id}
+        {sorted.slice(0, visibleCount).map((post) => <motion.div key={post.id}
           initial={quiet ? false : { opacity: 0.8 }} animate={{ opacity: 1 }}
           transition={{ duration: quiet ? 0 : 0.12 }}>
           <PostCard post={post} />
@@ -104,7 +109,7 @@ export default function HomePage() {
         <h2>Chưa có bài viết để hiển thị</h2>
         <Link className="text-sm font-semibold text-[var(--color-orange-ink)]" to="/explore">Khám phá cộng đồng</Link>
       </section>}
-      {(displayCount < sorted.length || hasMore) && <div ref={loadMoreSentinel} className="h-2" aria-hidden="true" />}
+      {(visibleCount < sorted.length || hasMore) && <div ref={loadMoreSentinel} className="h-2" aria-hidden="true" />}
       {loading && <p role="status" className="feed-notice">Đang tải thêm bài viết…</p>}
     </div>
     <RightSidebar />

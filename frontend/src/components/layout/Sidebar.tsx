@@ -23,7 +23,7 @@ export default function Sidebar() {
     ? matchPath({ path: '/c/:name/moderation', end: true }, location.pathname)?.params.name === managed.name
       && (new URLSearchParams(location.search).has('type') || new URLSearchParams(location.search).get('tab') === 'reports')
     : false;
-  const popular = location.pathname === '/' && new URLSearchParams(location.search).get('tab') === 'popular';
+  const trending = location.pathname === '/' && ['trending', 'popular'].includes(new URLSearchParams(location.search).get('tab') ?? '');
   const link = (to: string, label: string, Icon: React.ElementType, active?: boolean) => {
     const props = { to, title: collapsed ? label : undefined, 'aria-label': label };
     const content = <>
@@ -54,8 +54,8 @@ export default function Sidebar() {
       </dl><Link className="sidebar-profile-link" to={`/u/${user.username}`}>Xem hồ sơ <ArrowUpRight size={12} aria-hidden="true" /></Link></div>}
       <div className="sidebar-scroll">
         <nav className="side-group" aria-label="Bảng tin và khám phá">
-          {link('/', 'Trang chủ', Home, location.pathname === '/' && !popular)}
-          {link('/?tab=popular', 'Phổ biến', TrendingUp, popular)}
+          {link('/', 'Trang chủ', Home, location.pathname === '/' && !trending)}
+          {link('/?tab=trending', 'Xu hướng', TrendingUp, trending)}
           {link('/explore', 'Khám phá cộng đồng', Compass)}
         </nav>
         {isAuthenticated && user ? <>

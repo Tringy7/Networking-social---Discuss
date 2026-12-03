@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'doc/testing/results'
+OUT = ROOT / 'storage/testing/results'
 OUT.mkdir(parents=True, exist_ok=True)
 cases = []
 

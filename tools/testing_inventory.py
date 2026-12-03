@@ -14,7 +14,7 @@ for base in ('backend/src/main', 'frontend/src', 'backend/src/test', 'frontend/t
                       'mappings': re.findall(r'@(?:Get|Post|Put|Patch|Delete|Request)Mapping[^\n]*', source),
                       'rules': [line.strip() for line in source.splitlines() if any(token in line for token in
                                 ('throw new ', '@PreAuthorize', '@Lock', '@Query', '@Transactional', '@EventListener', '@Scheduled'))]})
-out = ROOT / 'doc/testing'
+out = ROOT / 'storage/testing'
 out.mkdir(parents=True, exist_ok=True)
 (out / 'source-inventory.json').write_text(json.dumps(files, indent=2, ensure_ascii=False), encoding='utf-8')
 print(f'Inventoried {len(files)} source and test files')

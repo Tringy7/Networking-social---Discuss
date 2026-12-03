@@ -1,5 +1,6 @@
 package com.discuss.discuss.service.post;
 
+import com.discuss.discuss.entity.Comment;
 import com.discuss.discuss.entity.Community;
 import com.discuss.discuss.entity.CommunityMember;
 import com.discuss.discuss.entity.Post;
@@ -7,6 +8,7 @@ import com.discuss.discuss.entity.PostContent;
 import com.discuss.discuss.entity.PostSave;
 import com.discuss.discuss.entity.PostVote;
 import com.discuss.discuss.entity.User;
+import com.discuss.discuss.enums.CommentStatus;
 import com.discuss.discuss.enums.CommunityStatus;
 import com.discuss.discuss.enums.CommunityVisibility;
 import com.discuss.discuss.enums.MembershipStatus;
@@ -25,14 +27,21 @@ import java.util.Locale;
 
 @Component
 public class PostSpecifications {
+    private static final int TRENDING_WINDOW_DAYS = 7;
 
     public Specification<Post> buildFeedSpecification(
             User currentUser, Community community, String username, String tab, String search) {
-        return visibleTo(currentUser)
+        LocalDateTime rankedAt = "trending".equals(tab) ? LocalDateTime.now() : null;
+        Specification<Post> scope = visibleTo(currentUser)
                 .and(inCommunity(community))
                 .and(writtenBy(username))
-                .and(matchesText(search))
-                .and(ordered(community != null, "popular".equals(tab)));
+                .and(matchesText(search));
+        if (rankedAt != null) {
+            scope = scope.and((root, query, cb) -> cb.and(
+                    cb.equal(root.get("community").get("visibility"), CommunityVisibility.PUBLIC),
+                    cb.greaterThanOrEqualTo(root.get("createdAt"), rankedAt.minusDays(TRENDING_WINDOW_DAYS))));
+        }
+        return scope.and(ordered(community != null, "popular".equals(tab), rankedAt));
     }
 
     public Specification<Post> buildSavedSpecification(User user, String search) {
@@ -111,19 +120,32 @@ public class PostSpecifications {
     }
 
     /** Chỉ áp dụng ORDER BY cho criteriaQuery lấy dữ liệu, bỏ qua criteriaQuery count. */
-    private Specification<Post> ordered(boolean sortPinnedFirst, boolean sortByPopularity) {
+    private Specification<Post> ordered(boolean sortPinnedFirst, boolean sortByPopularity, LocalDateTime rankedAt) {
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
             if (criteriaQuery.getResultType() == Long.class) return null;
 
             List<Order> sortOrders = new ArrayList<>();
             if (sortPinnedFirst) sortOrders.add(criteriaBuilder.desc(postRoot.get("isPinned")));
-            if (sortByPopularity) {
+            if (sortByPopularity || rankedAt != null) {
                 Subquery<Long> voteScoreQuery = criteriaQuery.subquery(Long.class);
                 Root<PostVote> voteRoot = voteScoreQuery.from(PostVote.class);
                 voteScoreQuery.select(criteriaBuilder.coalesce(criteriaBuilder.sum(criteriaBuilder.<Long>selectCase()
                         .when(criteriaBuilder.equal(voteRoot.get("voteType"), VoteType.UP), 1L)
                         .otherwise(-1L)), 0L)).where(criteriaBuilder.equal(voteRoot.get("post"), postRoot));
-                sortOrders.add(criteriaBuilder.desc(voteScoreQuery));
+                if (rankedAt == null) {
+                    sortOrders.add(criteriaBuilder.desc(voteScoreQuery));
+                } else {
+                    sortOrders.add(criteriaBuilder.desc(TrendingScore.expression(
+                            criteriaBuilder, voteScoreQuery, postRoot.get("createdAt"), rankedAt)));
+                    Subquery<Long> commentCount = criteriaQuery.subquery(Long.class);
+                    Root<Comment> comment = commentCount.from(Comment.class);
+                    commentCount.select(criteriaBuilder.count(comment)).where(
+                            criteriaBuilder.equal(comment.get("post"), postRoot),
+                            criteriaBuilder.equal(comment.get("status"), CommentStatus.VISIBLE));
+                    sortOrders.add(criteriaBuilder.desc(criteriaBuilder.<Long>selectCase()
+                            .when(criteriaBuilder.gt(voteScoreQuery, 0L), commentCount)
+                            .otherwise(0L)));
+                }
             }
             sortOrders.add(criteriaBuilder.desc(postRoot.get("createdAt")));
             sortOrders.add(criteriaBuilder.desc(postRoot.get("id")));

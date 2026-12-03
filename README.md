@@ -1,330 +1,311 @@
-# Discuss
+# DISCUSS — Mạng xã hội thảo luận theo cộng đồng
 
-Discuss là nền tảng mạng xã hội chia sẻ và thảo luận theo cộng đồng chủ đề. Người dùng có thể khám phá cộng đồng, đăng bài viết dạng Markdown, bình luận, phản ứng, lưu bài, báo cáo vi phạm, nhận thông báo và quản lý tài khoản. Hệ thống còn cung cấp cổng quản trị để kiểm duyệt người dùng, cộng đồng, bài viết, báo cáo, danh mục và ghi nhật ký hoạt động.
+[![React](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.1-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge)](https://openjdk.org/projects/jdk/21/)
+[![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
 
-Xem bố cục các màn hình, design tokens và thành phần dùng chung trong [tài liệu thiết kế giao diện](doc/design.md).
+**DISCUSS** là ứng dụng web giúp người dùng kết nối theo chủ đề, xây dựng cộng đồng, chia sẻ bài viết và trao đổi qua bình luận. Dự án gồm frontend React và backend Spring Boot, kết hợp REST API, WebSocket, phân quyền cộng đồng và quản lý đăng nhập trên nhiều thiết bị.
 
-## 1. Mục tiêu dự án
+[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Tài liệu kỹ thuật](docs/README.md) · [Module và API](#module-và-api) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Cách sử dụng](#hướng-dẫn-sử-dụng) · [Kiểm thử](#kiểm-thử)
 
-- Xây dựng môi trường thảo luận trực tuyến theo từng chủ đề.
-- Hỗ trợ bài viết Markdown, media, bình luận, bình chọn và lưu bài.
-- Cung cấp quy trình xác thực an toàn và quản lý phiên đăng nhập.
-- Xây dựng cơ chế báo cáo, moderator review và kiểm duyệt quản trị.
-- Phân tách frontend, REST API, cơ sở dữ liệu, Redis và object storage.
+## Chức năng chính
 
-## 2. Công nghệ sử dụng
+| Nhóm | Chức năng |
+| --- | --- |
+| Tài khoản | Đăng ký, xác minh email bằng OTP, đăng nhập local/Google, đổi và khôi phục mật khẩu |
+| Hồ sơ cá nhân | Cập nhật thông tin, quyền riêng tư, ảnh đại diện và ảnh bìa |
+| Cộng đồng | Khám phá, tìm kiếm, tạo cộng đồng, tham gia/rời; gửi và duyệt yêu cầu tham gia cộng đồng riêng tư |
+| Quản lý cộng đồng | Chỉnh sửa nội quy, quản lý thành viên, bổ nhiệm moderator và chuyển quyền chủ |
+| Bài viết | Tạo/sửa/xóa mềm/khôi phục bài, Markdown, media, ghim, bình chọn, lưu bài và bảng tin Trending |
+| Bình luận | Bình luận, trả lời theo luồng, đính kèm ảnh và bình chọn |
+| Báo cáo | Báo cáo bài viết, bình luận, cộng đồng hoặc tin nhắn; owner/moderator/admin xử lý theo quyền |
+| Thông báo | Danh sách, bộ đếm chưa đọc, đánh dấu đã đọc; transactional outbox và tín hiệu WebSocket |
+| Chat | Hội thoại riêng 1–1, văn bản qua WebSocket, tệp qua REST, trạng thái đọc, reaction, chặn và thu hồi tin |
+| Uy tín | Tổng hợp điểm từ vote hợp lệ, phân hạng và cấu hình ngưỡng uy tín |
+| Quản trị | Thống kê, quản lý người dùng/cộng đồng/bài viết/danh mục/báo cáo và nhật ký hoạt động |
+| Bảo mật | Cookie HttpOnly, refresh token rotation, xem và đăng xuất từng thiết bị |
+| Giao diện | Hỗ trợ sáng/tối, trình xem ảnh và bố cục phù hợp nhiều kích thước màn hình |
 
-### 2.1. Frontend
+> **Phạm vi hiện tại:** các chức năng trên đã có mã triển khai trong nhánh này. Trạng thái và giới hạn từng module được ghi trong [tài liệu kỹ thuật](docs/README.md); kết quả kiểm thử cần đối chiếu với lần chạy thực tế.
 
-- React 19, JavaScript và TypeScript.
-- Vite.
-- React Router DOM.
-- Zustand.
-- Fetch API thông qua API client dùng chung; Axios có trong một số module cũ.
-- Tailwind CSS.
-- Framer Motion, Lucide React và Recharts.
-- `react-markdown`, `remark-gfm` và `rehype-highlight` để hiển thị Markdown.
+## Công nghệ sử dụng
 
-### 2.2. Backend
+| Thành phần | Công nghệ |
+| --- | --- |
+| Frontend | React 19, TypeScript/JavaScript, Vite 8, React Router, Zustand |
+| Giao diện | Tailwind CSS 4, shadcn/ui, Base UI, Lucide React, Framer Motion |
+| Backend | Java 21, Spring Boot 4.1.1, Spring Security |
+| Dữ liệu | MySQL, Spring Data JPA / Hibernate |
+| Xác thực | JWT, cookie HttpOnly, Google Sign-In, OTP qua email |
+| Hạ tầng | Redis, MinIO, SMTP |
+| Realtime và xử lý sự kiện | Spring WebSocket, transactional outbox, worker thông báo sau commit và lịch recovery |
+| Kiểm thử | JUnit, Mockito, Testcontainers, JaCoCo; Vitest, Testing Library, Playwright |
+| Công cụ | Maven Wrapper, npm, Docker Compose |
 
-- Java 21.
-- Spring Boot 4.
-- Spring MVC, Spring Validation và RESTful API.
-- Spring Security và Spring OAuth2 Resource Server.
-- JWT và BCrypt.
-- Spring Data JPA/Hibernate.
-- MySQL.
-- Redis.
-- Spring Mail và Thymeleaf.
-- Google social sign-in.
-- MinIO cho media.
-- Thumbnailator và WebP ImageIO.
-- MapStruct và Lombok.
-- Maven.
-- Spring `@Scheduled` cho notification outbox worker.
+## Kiến trúc và cấu trúc thư mục
 
-## 3. Kiến trúc tổng thể
+```mermaid
+flowchart LR
+    UI[React SPA] -->|REST JSON và multipart| API[Spring Boot API]
+    UI <-->|WebSocket chat và notification| WS[WebSocket handlers]
+    API --> S[Service nghiệp vụ]
+    WS --> S
+    S --> DB[(MySQL: dữ liệu, phiên và outbox)]
+    S --> R[(Redis: OTP và token xác minh)]
+    S --> M[(MinIO: media và attachment)]
+    S --> E[SMTP: email xác minh]
+    DB --> W[Notification outbox worker]
+    W -->|Sau commit| WS
+```
+
+Backend là một ứng dụng Spring Boot phân chia trách nhiệm theo miền nghiệp vụ. REST cung cấp dữ liệu bền vững; WebSocket hỗ trợ gửi văn bản chat và báo thay đổi để giao diện đồng bộ. Sự kiện thông báo được lưu cùng transaction với dữ liệu nghiệp vụ trước khi worker xử lý. Xem [kiến trúc hệ thống](docs/backend/architecture/SYSTEM_ARCHITECTURE.md) và [dòng dữ liệu](docs/backend/architecture/DATA_FLOW.md).
 
 ```text
-Trình duyệt
-    |
-    +-- React SPA
-    |     +-- React Router
-    |     +-- Zustand
-    |     +-- Markdown renderer
-    |     +-- Fetch API client + cookie xác thực
-    |
-    +-- REST/JSON
-          |
-          +-- Spring Boot
-                +-- Controller
-                +-- Service
-                +-- Repository
-                +-- JPA/Hibernate
-                +-- MySQL
-                +-- Redis
-                +-- SMTP
-                +-- MinIO
-                +-- Notification Outbox Worker
+.
+├── backend/
+│   ├── src/main/java/com/discuss/discuss/
+│   │   ├── config/         # Cấu hình bảo mật và hạ tầng
+│   │   ├── controller/     # REST API
+│   │   ├── service/        # Xử lý nghiệp vụ
+│   │   ├── repository/     # Truy vấn dữ liệu
+│   │   ├── entity/         # Mô hình database
+│   │   ├── dto/            # Request / response
+│   │   └── exception/      # Xử lý lỗi
+│   ├── src/main/resources/application.properties
+│   └── pom.xml
+├── frontend/
+│   ├── src/
+│   │   ├── components/     # Thành phần giao diện
+│   │   ├── pages/          # Các trang chức năng
+│   │   ├── layouts/        # Bố cục dùng chung
+│   │   ├── routes/         # Điều hướng
+│   │   ├── services/       # Gọi API
+│   │   └── store/          # Quản lý trạng thái
+│   └── package.json
+├── docs/
+│   ├── backend/            # Kiến trúc, dữ liệu, bảo mật và module backend
+│   ├── frontend/           # Component, state và module frontend
+│   ├── integration/        # Hợp đồng API, realtime, luồng xuyên module
+│   └── utils/              # Quy ước phát triển
+├── data/                   # SQL dữ liệu mẫu
+├── tools/                  # Runner và công cụ tổng hợp kiểm thử
+├── storage/                # Dữ liệu local và báo cáo sinh tự động
+├── docker-compose.yml
+├── .env.example
+└── README.md
 ```
 
-Frontend gọi backend qua `VITE_API_URL`, mặc định `http://localhost:8080`. API client gửi `credentials: 'include'`, xử lý lỗi tập trung và tự làm mới access token khi refresh thành công.
+## Tài liệu kỹ thuật
 
-Backend được tổ chức theo controller, DTO, mapper, service, repository, entity và exception handler theo từng miền nghiệp vụ.
+Bắt đầu tại [docs/README.md](docs/README.md). Tài liệu giải thích trách nhiệm, cách triển khai và tương tác giữa các thành phần, kèm sơ đồ kiến trúc, sequence, dòng dữ liệu và mô hình quan hệ.
 
-## 4. Chức năng đã triển khai
+| Nội dung | Tài liệu |
+| --- | --- |
+| Kiến trúc toàn hệ thống | [System Architecture](docs/backend/architecture/SYSTEM_ARCHITECTURE.md) |
+| Backend và ranh giới xử lý | [Backend Architecture](docs/backend/architecture/BACKEND_ARCHITECTURE.md), [Data Flow](docs/backend/architecture/DATA_FLOW.md) |
+| Dữ liệu, bảo mật và lỗi | [Database](docs/backend/DATABASE_DESIGN.md), [Security](docs/backend/SECURITY_DESIGN.md), [Error Handling](docs/backend/ERROR_HANDLING.md) |
+| Frontend và routing | [Frontend Architecture](docs/frontend/architecture/FRONTEND_ARCHITECTURE.md) |
+| Component và state | [Component Architecture](docs/frontend/architecture/COMPONENT_ARCHITECTURE.md), [State Management](docs/frontend/architecture/STATE_MANAGEMENT.md) |
+| Giao diện và quy ước | [UI/UX](docs/frontend/UI_UX_GUIDELINES.md), [Quy ước phát triển](docs/utils/README.md) |
+| Hợp đồng HTTP | [API Contract](docs/integration/API_CONTRACT.md) |
+| Tương tác giữa module | [Module Interaction](docs/integration/MODULE_INTERACTION.md), [Cross-module Workflows](docs/integration/CROSS_MODULE_WORKFLOWS.md) |
+| WebSocket và outbox | [Realtime Communication](docs/integration/REALTIME_COMMUNICATION.md) |
+| Kiểm thử | [Backend](docs/backend/TESTING_GUIDELINES.md), [Frontend](docs/frontend/TESTING_GUIDELINES.md) |
 
-### 4.1. Xác thực và tài khoản
+### Module và API
 
-- Đăng ký tài khoản và xác minh email bằng OTP.
-- Gửi lại OTP có thời hạn và cơ chế gửi lại.
-- Đăng nhập bằng username/password.
-- Đăng nhập bằng Google ID token.
-- Access token và refresh token lưu trong HTTP-only cookie.
-- Làm mới access token bằng refresh token.
-- Liệt kê và thu hồi phiên đăng nhập.
-- Đăng xuất và thu hồi refresh token.
-- Quên mật khẩu, xác minh OTP đặt lại mật khẩu và đặt mật khẩu mới.
-- Đổi mật khẩu theo luồng OTP riêng.
-- Trang tài khoản bị khóa.
-- Băm mật khẩu bằng BCrypt.
-- Kiểm tra loại access/refresh token và trạng thái phiên trong JWT decoder.
+Mỗi tài liệu module backend có mục **8. Tích hợp API**, gồm bảng phương thức, endpoint và chức năng. Các tài liệu frontend mô tả page, component, store/hook và service tương ứng.
 
-### 4.2. Hồ sơ người dùng
+| Module | Trách nhiệm | Backend và bảng API | Frontend |
+| --- | --- | --- | --- |
+| AUTH | Xác thực, OTP, token và phiên | [AUTH](docs/backend/modules/AUTH.md) | [AUTH](docs/frontend/modules/AUTH.md) |
+| ACCOUNT | Hồ sơ và quyền riêng tư | [ACCOUNT](docs/backend/modules/ACCOUNT.md) | [ACCOUNT](docs/frontend/modules/ACCOUNT.md) |
+| COMMUNITY | Cộng đồng, thành viên và quyền quản lý | [COMMUNITY](docs/backend/modules/COMMUNITY.md) | [COMMUNITY](docs/frontend/modules/COMMUNITY.md) |
+| POST | Bài viết, bảng tin, Trending, lưu và ghim | [POST](docs/backend/modules/POST.md) | [POST](docs/frontend/modules/POST.md) |
+| COMMENT | Bình luận và trả lời theo luồng | [COMMENT](docs/backend/modules/COMMENT.md) | [COMMENT](docs/frontend/modules/COMMENT.md) |
+| VOTE | Bình chọn bài viết/bình luận | [VOTE](docs/backend/modules/VOTE.md) | Trong POST/COMMENT |
+| REPORT | Báo cáo và quyết định kiểm duyệt | [REPORT](docs/backend/modules/REPORT.md) | Trong các luồng báo cáo, COMMUNITY và ADMIN |
+| NOTIFICATION | Thông báo, outbox và đồng bộ realtime | [NOTIFICATION](docs/backend/modules/NOTIFICATION.md) | [NOTIFICATION](docs/frontend/modules/NOTIFICATION.md) |
+| CHAT | Hội thoại 1–1, tin nhắn và attachment | [CHAT](docs/backend/modules/CHAT.md) | [CHAT](docs/frontend/modules/CHAT.md) |
+| SEARCH | Tìm người dùng, bài viết và cộng đồng | [SEARCH](docs/backend/modules/SEARCH.md) | [SEARCH](docs/frontend/modules/SEARCH.md) |
+| REPUTATION | Tổng hợp điểm và ngưỡng hạng uy tín | [REPUTATION](docs/backend/modules/REPUTATION.md) | Trong ACCOUNT và ADMIN |
+| ADMIN | Quản trị toàn hệ thống | [ADMIN](docs/backend/modules/ADMIN.md) | [ADMIN](docs/frontend/modules/ADMIN.md) |
+| MEDIA | Xử lý ảnh/video và lưu object | [MEDIA](docs/backend/modules/MEDIA.md) | Trong các form upload và chat |
+| AUDIT_LOG | Nhật ký thao tác quản trị/kiểm duyệt | [AUDIT_LOG](docs/backend/modules/AUDIT_LOG.md) | Trong ADMIN |
 
-- Xem hồ sơ cá nhân và hồ sơ công khai.
-- Cập nhật tên hiển thị, bio, vị trí, ngày sinh và giới tính.
-- Tải avatar và banner.
-- Cấu hình quyền hiển thị ngày sinh, vị trí và bài viết.
-- Tìm kiếm người dùng.
-- Xem bài viết và thống kê công khai của người dùng.
+## Cài đặt và chạy dự án
 
-### 4.3. Cộng đồng
+### 1. Yêu cầu
 
-- Khám phá, tìm kiếm và lọc cộng đồng theo danh mục.
-- Tạo và cập nhật cộng đồng.
-- Tải/cập nhật avatar và banner.
-- Tham gia/rời cộng đồng.
-- Xem thành viên và vai trò.
-- Bổ nhiệm/gỡ moderator.
-- Kick thành viên.
-- Chuyển quyền owner.
-- Thiết lập nhận thông báo bài viết mới.
-- Dùng quy tắc và trạng thái public/private/active/locked.
+- **JDK 21**.
+- **Node.js** tương thích Vite: nhánh 20 từ `20.19`, hoặc `22.12` trở lên.
+- **MySQL**, **Redis**, **MinIO** và tài khoản **SMTP**.
+- **Docker Compose** nếu chạy MinIO bằng cấu hình có sẵn.
+- Thông tin **Google OAuth** nếu sử dụng đăng nhập Google.
 
-### 4.4. Bài viết
+Dự án có Maven Wrapper nên không bắt buộc cài Maven riêng.
 
-- Tạo bài viết bằng JSON hoặc multipart.
-- Hỗ trợ Markdown, tiêu đề, slug, tóm tắt, liên kết, loại bài và media.
-- Chỉnh sửa toàn bộ nội dung; community của bài không thay đổi.
-- Xem bài theo feed, cộng đồng và người dùng.
-- Tab feed: dành cho bạn, mới nhất, nổi bật.
-- Tìm kiếm bài viết.
-- Upvote/downvote bài viết.
-- Lưu/bỏ lưu bài viết.
-- Xem bài đã lưu.
-- Xóa mềm vào thùng rác.
-- Khôi phục bài viết.
-- Xóa bài viết.
-- Hiển thị Markdown và media.
+### 2. Clone repository
 
-### 4.5. Bình luận
-
-- Xem danh sách/cây bình luận theo bài viết.
-- Tạo bình luận bằng văn bản hoặc kèm hình ảnh.
-- Trả lời bình luận cha.
-- Chỉnh sửa và xóa bình luận.
-- Upvote/downvote bình luận.
-- Kiểm tra quyền xem và thao tác theo bài viết/cộng đồng.
-
-### 4.6. Báo cáo và kiểm duyệt
-
-- Gửi báo cáo bài viết, bình luận hoặc cộng đồng.
-- Phân loại trạng thái báo cáo.
-- Owner/moderator xem và xử lý báo cáo trong cộng đồng.
-- Quản trị viên xem danh sách, chi tiết, tìm kiếm và lọc báo cáo.
-- Giải quyết/từ chối báo cáo kèm ghi chú.
-- Ghi activity log cho thao tác kiểm duyệt.
-
-### 4.7. Thông báo
-
-- Thông báo bài viết mới trong cộng đồng.
-- Thông báo bình luận và phản hồi bình luận.
-- Thông báo báo cáo mới và kết quả xử lý.
-- Phân trang, lọc chưa đọc và đếm số thông báo chưa đọc.
-- Đánh dấu một thông báo hoặc toàn bộ là đã đọc.
-- Xóa thông báo đã đọc.
-- Đưa các sự kiện vào transactional outbox.
-- Worker `@Scheduled` xử lý theo batch, retry và đánh dấu thất bại sau số lần tối đa.
-
-### 4.8. Quản trị
-
-- Dashboard thống kê tổng quan.
-- Quản lý người dùng: tìm kiếm, lọc, xem chi tiết, khóa/mở khóa.
-- Quản lý cộng đồng: tìm kiếm, lọc, xem chi tiết, khóa/mở khóa.
-- Quản lý bài viết: tìm kiếm, lọc, xem chi tiết và xóa.
-- Quản lý danh mục: xem, tạo, sửa, xóa.
-- Quản lý báo cáo: xem, lọc, xem chi tiết, giải quyết/từ chối.
-- Xem activity log theo actor, action và target type.
-- Endpoint `/admin/**` yêu cầu role `ADMIN`.
-
-### 4.9. Media
-
-- Tải avatar/banner người dùng và cộng đồng.
-- Tải nhiều media cho bài viết/bình luận.
-- Kiểm soát dung lượng, kích thước pixel, số tệp, multipart và mức xử lý đồng thời.
-- Lưu object và tạo URL công khai bằng MinIO.
-
-## 5. Mô hình dữ liệu chính
-
-- **Người dùng:** `User`, `UserProfile`, `UserPrivacySettings`, `RefreshToken`, `AuthSession`.
-- **Cộng đồng:** `Community`, `CommunityInfo`, `CommunityMember`, `CommunityNotificationPreference`, `Category`, `BanHistory`.
-- **Bài viết:** `Post`, `PostContent`, `PostMedia`, `PostSave`, `PostVote`.
-- **Bình luận:** `Comment`, `CommentAttachment`, `CommentVote`.
-- **Báo cáo:** `PostReport`, `CommentReport`, `CommunityReport`.
-- **Thông báo:** `Notification`, `OutboxEvent`.
-- **Quản trị:** `AdminActivityLog`.
-
-Dự án sử dụng JPA/Hibernate để ánh xạ entity vào MySQL. Hibernate được cấu hình `ddl-auto=update` và dữ liệu danh mục/cộng đồng được seed bằng `CommandLineRunner`.
-
-## 6. Luồng hoạt động tiêu biểu
-
-### 6.1. Đăng ký và đăng nhập
-
-1. Người dùng gửi thông tin đăng ký.
-2. Backend kiểm tra dữ liệu, tạo tài khoản và gửi OTP qua email.
-3. Người dùng xác minh OTP.
-4. Backend phát hành access token/refresh token và đặt HTTP-only cookie.
-5. Frontend khôi phục phiên và tải dữ liệu người dùng.
-
-### 6.2. Tạo bài viết
-
-1. Người dùng nhập Markdown, tiêu đề và media.
-2. Frontend gửi JSON hoặc multipart request.
-3. `PostController` validation và gọi `PostService`.
-4. Media được xử lý/lưu qua MinIO.
-5. Bài viết được lưu JPA; một outbox event được tạo.
-6. `NotificationOutboxWorker` tạo thông báo cho thành viên phù hợp.
-
-### 6.3. Báo cáo và xử lý
-
-1. Người dùng gửi báo cáo bài viết/bình luận/cộng đồng.
-2. Backend lưu báo cáo và tạo outbox event.
-3. Owner/moderator hoặc quản trị viên nhận thông báo.
-4. Người có thẩm quyền giải quyết hoặc từ chối.
-5. Backend ghi activity log và thông báo cho người báo cáo.
-
-## 7. Bảo mật
-
-- JWT được đọc từ cookie `access_token`, fallback từ Authorization Bearer.
-- Access token có thời hạn ngắn; refresh token có thời hạn dài.
-- Refresh token được lưu/băm và gắn với phiên.
-- Có thể thu hồi từng phiên hoặc toàn bộ phiên hiện tại.
-- Mật khẩu được mã hóa bằng BCrypt.
-- OTP lưu Redis, có thời hạn và giới hạn số lần xác minh.
-- CORS cấu hình danh sách origin frontend được phép.
-- `/admin/**` yêu cầu role `ADMIN`.
-- Validation và `GlobalExceptionHandler` xử lý lỗi tập trung.
-
-## 8. Trạng thái còn hạn chế
-
-- Tin nhắn vẫn dùng dữ liệu demo/local; backend chưa có API `/messages`.
-- Chưa tích hợp WebSocket/Socket.IO real-time.
-- Chưa tích hợp AI/LLM, grammar checker, dịch văn bản hoặc speech processing.
-- Chưa thấy Swagger/OpenAPI trong cấu hình backend.
-- Chưa thấy cơ chế rate limiting tổng quát.
-- Dependency Cloudinary có trong pom nhưng luồng media hiện triển khai chủ yếu bằng MinIO.
-
-## 9. Cấu hình và chạy dự án
-
-### 9.1. Yêu cầu
-
-- JDK 21.
-- Maven hoặc Maven Wrapper.
-- Node.js và npm.
-- MySQL.
-- Redis.
-- SMTP server.
-- MinIO hoặc object storage tương thích.
-- Google OAuth client nếu dùng đăng nhập Google.
-
-### 9.2. Frontend
-
-```powershell
-cd frontend
-npm install
-npm run dev
+```bash
+git clone https://github.com/Tringy7/Networking-social---Discuss.git
+cd Networking-social---Discuss
 ```
 
-Tạo `frontend/.env` nếu backend không chạy tại địa chỉ mặc định:
+Chọn nhánh phát triển phù hợp nếu các tính năng chưa được merge vào `main`.
+
+### 3. Chuẩn bị dịch vụ
+
+Tạo database trong MySQL:
+
+```sql
+CREATE DATABASE discuss CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Khởi động Redis và MinIO. Nếu dùng Docker Compose của dự án, tạo `.env` ở gốc theo `.env.example`, sau đó chạy:
+
+```bash
+docker compose up -d minio
+```
+
+**Lưu ý:** compose hiện chỉ chạy MinIO và dùng image nội bộ `discuss-minio:local`. Cần nạp/build image này trước hoặc dùng dịch vụ MinIO đã có. MySQL và Redis phải chuẩn bị riêng.
+
+### 4. Cấu hình môi trường
+
+Tạo **`backend/.env`**:
+
+```dotenv
+DB_URL=jdbc:mysql://localhost:3306/discuss?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+DB_USERNAME=your_database_user
+DB_PASSWORD=your_database_password
+
+JWT_SECRET=your_base64_encoded_random_secret
+
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=your_smtp_username
+MAIL_PASSWORD=your_smtp_password
+
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=
+
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+
+MINIO_ENDPOINT=http://localhost:9000
+MINIO_ACCESS_KEY=your_minio_access_key
+MINIO_SECRET_KEY=your_minio_secret_key
+MINIO_BUCKET=discuss-media
+```
+
+`JWT_SECRET` phải là chuỗi Base64 của ít nhất 32 byte ngẫu nhiên. Thay toàn bộ giá trị mẫu bằng cấu hình thực tế. Backend đọc `.env` theo thư mục làm việc, vì vậy chạy BE từ `backend/`.
+
+Tạo **`frontend/.env`**:
 
 ```dotenv
 VITE_API_URL=http://localhost:8080
-VITE_GOOGLE_CLIENT_ID=<Google OAuth client ID>
+VITE_GOOGLE_CLIENT_ID=your_google_client_id
 ```
 
-### 9.3. Backend
+Client ID Google ở FE và BE phải khớp. Không đặt mật khẩu hoặc client secret vào biến `VITE_*` vì các biến này xuất hiện trong bundle frontend. Không commit `.env`.
 
-Backend đọc file `backend/.env`. Cần cấu hình:
+### 5. Chạy backend
 
-- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
-- `JWT_SECRET`.
-- `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`.
-- `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`.
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
-- `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`.
-
-Không commit file `.env` hoặc secret thật.
+Mở terminal thứ nhất:
 
 ```powershell
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-### 9.4. MinIO
+Trên macOS/Linux, dùng `./mvnw spring-boot:run`.
 
-```powershell
-docker compose up -d minio
-```
+### 6. Chạy frontend
 
-Docker Compose hiện chỉ khai báo dịch vụ MinIO; MySQL và Redis cần chạy riêng.
+Mở terminal thứ hai từ gốc repository:
 
-## 10. Kiểm thử
-
-```powershell
+```bash
 cd frontend
+npm ci
+npm run dev
+```
+
+| Dịch vụ | Địa chỉ local |
+| --- | --- |
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:8080 |
+| MinIO API | http://localhost:9000 |
+| MinIO Console | http://localhost:9001 |
+
+Dùng thống nhất `localhost`. CORS hiện cho phép frontend tại `http://localhost:5173`; đổi domain/port cần cập nhật `SecurityConfiguration`. Cookie mặc định có `Secure=true`: nếu trình duyệt không nhận cookie qua HTTP local, ghi đè `APP_COOKIE_SECURE=false` cho môi trường local; khi triển khai HTTPS giữ `true`.
+
+## Hướng dẫn sử dụng
+
+1. **Tạo tài khoản:** đăng ký, nhận OTP qua email và xác minh trước khi đăng nhập bằng username/mật khẩu.
+2. **Tham gia thảo luận:** khám phá cộng đồng tại `/explore`, mở hoặc tạo cộng đồng, đăng bài và bình luận theo quyền.
+3. **Lưu nội dung:** bình chọn, lưu bài và xem lại tại `/saved`.
+4. **Quản lý cộng đồng:** chủ cộng đồng mở cài đặt để chỉnh nội quy, quản lý thành viên và chuyển quyền.
+5. **Báo cáo vi phạm:** chọn báo cáo ở bài viết, bình luận, trang cộng đồng hoặc tin nhắn; bổ sung mô tả nếu chọn lý do khác.
+6. **Thông báo và chat:** xem `/notifications`, mở `/messages` để trao đổi riêng hoặc quản lý trạng thái đọc/chặn người dùng.
+7. **Quản trị:** tài khoản ADMIN truy cập khu quản trị để quản lý dữ liệu, xử lý báo cáo và tra cứu nhật ký.
+8. **Quản lý thiết bị:** mở **Cài đặt → Tài khoản & Bảo mật** (`/settings/account`) để xem và đăng xuất từng phiên.
+
+Cộng đồng công khai cho phép người đã đăng nhập bình luận dù chưa tham gia, miễn không bị ban. Cộng đồng riêng tư yêu cầu thành viên hợp lệ; thao tác tham gia tạo yêu cầu chờ owner/moderator duyệt trước khi có quyền thành viên.
+
+Mỗi lần đăng nhập tạo phiên riêng cho thiết bị/trình duyệt. Refresh giữ nguyên phiên đó; đăng xuất một phiên không ảnh hưởng các phiên khác. Đổi/reset mật khẩu thu hồi toàn bộ phiên của tài khoản.
+
+## Build
+
+**Backend**, từ `backend/`:
+
+```powershell
+.\mvnw.cmd package
+```
+
+**Frontend**, từ `frontend/`:
+
+```bash
 npm run build
-npm run lint
-
-cd ../backend
-.\mvnw.cmd test
+npm run preview
 ```
 
-Cần kiểm thử:
+Frontend build vào `frontend/dist/`. Chi tiết lệnh frontend tại [frontend/README.md](frontend/README.md).
 
-- Đăng ký, OTP, đăng nhập, refresh và thu hồi phiên.
-- Phân quyền người dùng/cộng đồng/quản trị viên.
-- Tạo/sửa/xóa/khôi phục bài viết.
-- Bình luận, vote, lưu bài và tìm kiếm.
-- Báo cáo và luồng moderator/admin review.
-- Upload media và giới hạn dung lượng.
-- Notification outbox, retry và trạng thái thất bại.
+## Kiểm thử
 
-## 11. Prompt tham khảo để tạo báo cáo bằng AI
+| Phạm vi | Thư mục chạy | Lệnh |
+| --- | --- | --- |
+| Backend unit | backend | `.\mvnw.cmd test` |
+| Backend integration | backend | `.\mvnw.cmd verify -Pintegration` |
+| Backend E2E | backend | `.\mvnw.cmd verify -Pe2e` |
+| Toàn bộ backend và coverage mới | backend | `.\mvnw.cmd clean verify -Pall-tests` |
+| Frontend unit/integration | frontend | `npm run test:unit` / `npm run test:integration` |
+| Frontend coverage | frontend | `npm run test:coverage` |
+| Browser E2E | frontend | `npm run test:e2e` |
+| Kiểm tra mã frontend | frontend | `npm run lint` |
 
-```text
-Dựa trên README và mã nguồn dự án Discuss, hãy soạn báo cáo đồ án bằng tiếng Việt theo mẫu báo cáo tốt nghiệp.
+Integration/E2E cần hạ tầng theo test harness; browser E2E cần Chromium (`npx playwright install chromium`). Xem [kiểm thử backend](docs/backend/TESTING_GUIDELINES.md) và [frontend](docs/frontend/TESTING_GUIDELINES.md) để chuẩn bị Docker/image và đọc kết quả. Báo cáo tổng hợp nằm trong `storage/testing/`; có mã test không đồng nghĩa đã chạy thành công.
 
-Yêu cầu:
-1. Giữ đúng công nghệ thực tế: React, Spring Boot, JPA/Hibernate, MySQL, Redis, JWT, BCrypt, Google sign-in, MinIO và Spring Scheduled.
-2. Phân biệt giữa chức năng hoàn thiện và tin nhắn demo chưa có backend.
-3. Mô tả luồng xác thực, bài viết, bình luận, báo cáo, thông báo, moderator và quản trị viên.
-4. Không thêm Node.js/Express, TypeORM, Redux Toolkit, Socket.IO, AI/LLM, Swagger/OpenAPI, node-cron hoặc rate limiting nếu chưa có bằng chứng.
-5. Không bịa số liệu hiệu năng hoặc kết quả khảo sát.
-6. Gắn lý thuyết với implementation của dự án.
-7. Entity không đồng nghĩa chức năng API đã hoàn thiện.
-8. Nếu thiếu dữ liệu, ghi [CẦN BỔ SUNG: ...].
-9. Liệt kê hình giao diện, use case, ERD, sơ đồ lớp, sơ đồ tuần tự, kết quả kiểm thử và môi trường triển khai cần bổ sung.
-```
+## Lưu ý
 
-[Xem kiến trúc và mô hình dữ liệu của hệ thống chat](doc/chat-architecture.md).
+- Backend dùng `ddl-auto=update` trong môi trường phát triển và có dữ liệu khởi tạo danh mục/cộng đồng. Kiểm tra cấu hình trước khi dùng database thật.
+- MinIO phải kết nối được khi BE khởi động; SMTP và Redis cần cho các luồng OTP.
+- Các token cũ không có thông tin phiên hợp lệ cần đăng nhập lại sau khi cập nhật bảo mật.
+- Khi triển khai, cấu hình HTTPS, cookie, CORS, secret và migration phù hợp; compose hiện chưa đóng gói toàn hệ thống.
+
+## Hướng phát triển
+
+Các mục dưới đây là định hướng tiếp theo, chưa phải cam kết đã triển khai:
+
+- [ ] Chuẩn hóa migration database và cấu hình triển khai toàn hệ thống.
+- [ ] Bổ sung truyền sự kiện realtime giữa nhiều instance backend.
+- [ ] Đánh giá hiệu năng truy vấn feed, tìm kiếm và tổng hợp reputation khi dữ liệu tăng.
+- [ ] Mở rộng cá nhân hóa bảng tin; tab `for-you` hiện chưa có mô hình học máy.
+- [ ] Tiếp tục mở rộng kiểm thử các luồng quyền, đồng thời, retry và reconnect.
+
+## Tác giả
+
+**Nguyễn Hữu Trí** — [GitHub](https://github.com/Tringy7).
