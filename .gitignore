@@ -64,10 +64,8 @@ coverage/
 # Local Storage & Tools
 # ==========================================
 storage/
-tools/*
-!tools/testing_inventory.py
-!tools/test_report.py
-!tools/run-tests.ps1
+/tools/
+/.github/
 
 # Generated automated test artifacts
 frontend/test-results/
@@ -83,9 +81,9 @@ backend/browser-backend.log
 # Local Taste Skill installation
 /.agents/skills/design-taste-frontend/
 
+# Local documentation and test directories
+docs/
+test/
 # Local Impeccable installation
 /.agents/skills/impeccable/
-/.github/skills/impeccable/
-/.github/agents/impeccable-*.agent.md
-/.github/hooks/impeccable.json
 /.codex/hooks.json
