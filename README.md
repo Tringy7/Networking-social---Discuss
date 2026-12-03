@@ -276,19 +276,24 @@ Frontend build vào `frontend/dist/`. Chi tiết lệnh frontend tại [frontend
 
 ## Kiểm thử
 
+Test được chia thành unit, integration và E2E cho backend; frontend có unit, integration và browser E2E. Hướng dẫn chi tiết về cấu trúc, phạm vi, môi trường, lệnh chạy và báo cáo nằm ở [kiểm thử backend](docs/backend/TESTING_GUIDELINES.md) và [kiểm thử frontend](docs/frontend/TESTING_GUIDELINES.md).
+
 | Phạm vi | Thư mục chạy | Lệnh |
 | --- | --- | --- |
-| Backend unit | backend | `.\mvnw.cmd test` |
-| Backend integration | backend | `.\mvnw.cmd verify -Pintegration` |
-| Backend E2E | backend | `.\mvnw.cmd verify -Pe2e` |
-| Toàn bộ backend và coverage mới | backend | `.\mvnw.cmd clean verify -Pall-tests` |
-| Frontend unit/integration | frontend | `npm run test:unit` / `npm run test:integration` |
-| Frontend coverage | frontend | `npm run test:coverage` |
-| Browser E2E | frontend | `npm run test:e2e` |
-| Kiểm tra mã frontend | frontend | `npm run lint` |
+| Backend unit | `backend` | ` .\mvnw.cmd test` |
+| Backend integration | `backend` | ` .\mvnw.cmd verify -Pintegration` |
+| Backend E2E | `backend` | ` .\mvnw.cmd verify -Pe2e` |
+| Tất cả tầng backend, coverage mới | `backend` | ` .\mvnw.cmd clean verify -Pall-tests` |
+| Frontend unit | `frontend` | `npm run test:unit` |
+| Frontend integration | `frontend` | `npm run test:integration` |
+| Frontend unit + integration | `frontend` | `npm test` |
+| Frontend coverage | `frontend` | `npm run test:coverage` |
+| Frontend browser E2E | `frontend` | `npm run test:e2e` |
+| Toàn bộ frontend | `frontend` | `npm run test:all` |
+| Lint frontend | `frontend` | `npm run lint` |
+| Backend + frontend và tổng hợp báo cáo | repository root | `powershell -ExecutionPolicy Bypass -File tools/run-tests.ps1 -Level all` |
 
-Integration/E2E cần hạ tầng theo test harness; browser E2E cần Chromium (`npx playwright install chromium`). Xem [kiểm thử backend](docs/backend/TESTING_GUIDELINES.md) và [frontend](docs/frontend/TESTING_GUIDELINES.md) để chuẩn bị Docker/image và đọc kết quả. Báo cáo tổng hợp nằm trong `storage/testing/`; có mã test không đồng nghĩa đã chạy thành công.
-
+Runner ở root nhận các mức `unit`, `integration`, `e2e` và `all`; runner chạy tầng tương ứng cho cả hai ứng dụng rồi tổng hợp kết quả vào `storage/testing/`. Integration và E2E cần hạ tầng của test harness; backend workflow cần Docker và image MinIO phù hợp, browser E2E cần Chromium (`npx playwright install chromium`). Trên PowerShell có thể dùng `npm.cmd`/`npx.cmd` nếu chính sách chặn script launcher. Mã test hoặc báo cáo cũ không chứng minh lần chạy hiện tại đã thành công.
 ## Lưu ý
 
 - Backend dùng `ddl-auto=update` trong môi trường phát triển và có dữ liệu khởi tạo danh mục/cộng đồng. Kiểm tra cấu hình trước khi dùng database thật.
