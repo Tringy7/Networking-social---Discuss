@@ -229,12 +229,14 @@ public class CommunityMemberService {
     }
 
     public CommunityRole getActiveRole(Community community, User user) {
+        if (user == null) return null;
         return memberRepository.findByCommunityAndUserAndStatus(community, user, MembershipStatus.ACTIVE)
                 .map(CommunityMember::getRole)
                 .orElse(null);
     }
 
     public boolean hasPendingJoinRequest(Community community, User user) {
+        if (user == null) return false;
         return joinRequestRepository.findByCommunityAndApplicantAndStatus(community, user, Status.PENDING).isPresent();
     }
 

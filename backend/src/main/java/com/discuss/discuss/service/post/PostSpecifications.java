@@ -75,6 +75,12 @@ public class PostSpecifications {
 
     /** Post đã đăng, community còn hoạt động, và (community public hoặc currentUser là memberRoot active). */
     private Specification<Post> visibleTo(User currentUser) {
+        if (currentUser == null) {
+            return (postRoot, criteriaQuery, criteriaBuilder) -> criteriaBuilder.and(
+                    criteriaBuilder.equal(postRoot.get("status"), PostStatus.PUBLISHED),
+                    criteriaBuilder.equal(postRoot.get("community").get("status"), CommunityStatus.ACTIVE),
+                    criteriaBuilder.equal(postRoot.get("community").get("visibility"), CommunityVisibility.PUBLIC));
+        }
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
             Subquery<Long> membershipQuery = criteriaQuery.subquery(Long.class);
             Root<CommunityMember> memberRoot = membershipQuery.from(CommunityMember.class);

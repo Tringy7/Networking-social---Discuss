@@ -39,12 +39,12 @@ export const SearchResultsPage: React.FC = () => {
     let active = true;
     setPostResults(null); setCommunityResults(null); setMatchingPeople([]);
     setPostSearchFailed(false); setCommunitySearchFailed(false); setPeopleSearchFailed(false);
-    setPostsLoading(!!query && (activeTab === 'posts' || activeTab === 'all') && isAuthenticated);
+    setPostsLoading(!!query && (activeTab === 'posts' || activeTab === 'all'));
     setCommunitiesLoading(!!query && activeTab !== 'people');
     setIsPeopleSearchLoading(!!query && (activeTab === 'people' || activeTab === 'all') && USER_SEARCH_AVAILABLE && isAuthenticated);
     if (!query.trim()) return;
     const timer = setTimeout(() => {
-      if ((activeTab === 'posts' || activeTab === 'all') && isAuthenticated) {
+      if (activeTab === 'posts' || activeTab === 'all') {
         searchPosts(query).then(page => {
           if (active) setPostResults({ query, ids: page.content.map(post => post.id), total: page.totalElements, page: page.page, last: page.last });
         }).catch(() => { if (active) setPostSearchFailed(true); })
@@ -120,7 +120,7 @@ export const SearchResultsPage: React.FC = () => {
           <Button variant="secondary" size="sm" onClick={() => setSearchRetry(value => value + 1)}>Thử lại</Button></div>}
         {loading && <p role="status" className="sr-only">Đang tìm kiếm…</p>}
         {!query && <p className="search-results-notice">Nhập nội dung để tìm bài viết, u/tên để tìm người dùng hoặc c/tên để tìm cộng đồng.</p>}
-        {!isAuthenticated && activeTab !== 'communities' && <p className="search-results-notice"><Link to="/login">Đăng nhập</Link> để tìm bài viết và người dùng.</p>}
+        {!isAuthenticated && (activeTab === 'people' || activeTab === 'all') && <p className="search-results-notice"><Link to="/login">Đăng nhập</Link> để tìm hồ sơ. Bài viết và cộng đồng công khai vẫn có thể xem.</p>}
         {showPosts && matchingPosts.length > 0 && <section aria-label="Bài viết">
           {sectionHeading('Bài viết', 'posts')}
           <div className="search-post-list">{matchingPosts.slice(0, activeTab === 'all' ? 5 : undefined).map(post => <SearchPostResult key={post.id} post={post} />)}</div>
@@ -137,7 +137,7 @@ export const SearchResultsPage: React.FC = () => {
             <div><h3>{person.displayName}</h3><span>u/{person.username}</span>{person.bio && <p>{person.bio}</p>}</div><ChevronRight size={18} />
           </Link>)}
         </section>}
-        {!!query && visibleResultsCount === 0 && !loading && !failed && (isAuthenticated || activeTab === 'communities') && <div className="search-results-empty"><Search size={28} /><h2>Không tìm thấy kết quả cho “{query}”</h2><p>Thử từ khóa khác hoặc kiểm tra lại chính tả.</p></div>}
+        {!!query && visibleResultsCount === 0 && !loading && !failed && (isAuthenticated || activeTab !== 'people') && <div className="search-results-empty"><Search size={28} /><h2>Không tìm thấy kết quả cho “{query}”</h2><p>Thử từ khóa khác hoặc kiểm tra lại chính tả.</p></div>}
       </div>
       {showPosts && (matchingCommunities.length > 0 || communitiesLoading || communitySearchFailed) && <aside className="search-community-sidebar" aria-label="Cộng đồng liên quan"><h2>Cộng đồng liên quan</h2>
         {communitiesLoading ? <p role="status">Đang tìm cộng đồng…</p> : matchingCommunities.length ? <>{matchingCommunities.slice(0, 5).map(community => communityRow(community, true))}

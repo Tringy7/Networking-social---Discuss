@@ -45,7 +45,8 @@ public class PostSupport {
         Long id = post.getId();
         return postMapper.toResponse(post, content, media,
                 postRepository.voteScore(id), postRepository.countComments(id),
-                userVote(id, currentUser), postSaveRepository.findByPostIdAndUserId(id, currentUser.getId()).orElse(null));
+                currentUser == null ? null : userVote(id, currentUser),
+                currentUser == null ? null : postSaveRepository.findByPostIdAndUserId(id, currentUser.getId()).orElse(null));
     }
 
     private VoteType userVote(Long id, User user) {
@@ -61,8 +62,8 @@ public class PostSupport {
         if (community.getStatus() != CommunityStatus.ACTIVE) throw notFound();
 
         boolean isPrivateCommunity = community.getVisibility() == CommunityVisibility.PRIVATE;
-        if (isPrivateCommunity && communityMemberRepository.findByCommunityAndUserAndStatus(
-                community, user, MembershipStatus.ACTIVE).isEmpty()) {
+        if (isPrivateCommunity && (user == null || communityMemberRepository.findByCommunityAndUserAndStatus(
+                community, user, MembershipStatus.ACTIVE).isEmpty())) {
             throw notFound();
         }
     }

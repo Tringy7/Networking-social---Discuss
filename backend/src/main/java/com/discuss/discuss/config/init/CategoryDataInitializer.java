@@ -1,3 +1,4 @@
+/*
 package com.discuss.discuss.config.init;
 
 import com.discuss.discuss.entity.Category;
@@ -74,3 +75,4 @@ public class CategoryDataInitializer implements CommandLineRunner {
         }
     }
 }
+*/

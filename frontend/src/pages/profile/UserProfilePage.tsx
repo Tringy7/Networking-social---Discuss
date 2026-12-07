@@ -66,7 +66,7 @@ export const UserProfilePage: React.FC = () => {
   const [hasMorePosts, setHasMorePosts] = useState(false);
   const [postsLoading, setPostsLoading] = useState(false);
   useEffect(() => {
-    if (!username || !currentUser) return;
+    if (!username) return;
     let active = true;
     setPostPage(0); setPostsLoading(true); setPostTotal(undefined);
     loadUserPosts(username).then(result => { if (active) { setHasMorePosts(!result.last); setPostTotal(result.totalElements); } })

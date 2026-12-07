@@ -38,7 +38,7 @@ public class PostQueryService {
     @Transactional(readOnly = true)
     public PageResponseDTO<PostResponseDTO> listPosts(String communityName, String username, String tab,
                                                  int page, int size, String searchKeyword) {
-        User currentUser = userService.getCurrentUser();
+        User currentUser = userService.getCurrentUserOrNull();
         Community community = resolveListCommunity(communityName, currentUser);
         if (username != null) userService.getActiveByUsername(username);
 
@@ -74,7 +74,7 @@ public class PostQueryService {
 
     @Transactional(readOnly = true)
     public PostResponseDTO getPost(Long id) {
-        User user = userService.getCurrentUser();
+        User user = userService.getCurrentUserOrNull();
         Post post = postSupport.findPublished(id);
         postSupport.requireRead(post, user);
         return postSupport.toResponse(post, user);
@@ -113,6 +113,7 @@ public class PostQueryService {
         if (communityName == null) return null;
         Community community = communitySupport.getCommunityByNameAndStatusActive(communityName);
         if (community.getVisibility() == CommunityVisibility.PRIVATE) {
+            if (currentUser == null) throw postSupport.notFound();
             communityAuthorizationService.requireMembership(community, currentUser);
         }
         return community;

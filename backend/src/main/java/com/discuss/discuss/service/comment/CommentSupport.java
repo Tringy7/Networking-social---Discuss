@@ -48,7 +48,7 @@ public class CommentSupport {
         CommentResponseDTO response = commentMapper.toResponse(comment, attachments);
         if (comment.getStatus() == CommentStatus.VISIBLE) {
             response.setVoteScore(voteRepository.voteScore(comment.getId()));
-            response.setUserVote(voteRepository.findByCommentIdAndUserId(comment.getId(), user.getId())
+            response.setUserVote(user == null ? null : voteRepository.findByCommentIdAndUserId(comment.getId(), user.getId())
                     .map(CommentVote::getVoteType).orElse(null));
         }
         return response;

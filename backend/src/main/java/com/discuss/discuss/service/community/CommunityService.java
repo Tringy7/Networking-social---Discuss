@@ -128,7 +128,9 @@ public class CommunityService {
         Community community = communitySupport.getCommunityByNameAndStatusActive(name);
 
         if (community.getVisibility() == CommunityVisibility.PRIVATE) {
-            communityAuthorizationService.requireMembership(community, userService.getCurrentUser());
+            User viewer = userService.getCurrentUserOrNull();
+            if (viewer == null) throw new CommunityException(CommunityErrorCode.COMMUNITY_NOT_FOUND);
+            communityAuthorizationService.requireMembership(community, viewer);
         }
 
         Page<CommunityMemberResponseDTO> members =
@@ -145,16 +147,23 @@ public class CommunityService {
     @Transactional(readOnly = true)
     public CommunityDetailResponseDTO getCommunityDetail(String name) {
         Community community = communitySupport.getCommunityByName(name);
-        User viewer = userService.getCurrentUser();
+        User viewer = userService.getCurrentUserOrNull();
         if (community.getStatus() == CommunityStatus.BANED) {
             boolean canSeeStatus = community.getVisibility() == CommunityVisibility.PUBLIC
-                    || (community.getOwner() != null && community.getOwner().getId().equals(viewer.getId()));
+                    || (viewer != null && community.getOwner() != null
+                    && community.getOwner().getId().equals(viewer.getId()));
             throw new CommunityException(canSeeStatus ? CommunityErrorCode.COMMUNITY_LOCKED : CommunityErrorCode.COMMUNITY_NOT_FOUND);
+        }
+        if (community.getVisibility() == CommunityVisibility.PRIVATE && viewer == null) {
+            throw new CommunityException(CommunityErrorCode.COMMUNITY_NOT_FOUND);
+        }
+        if (community.getVisibility() == CommunityVisibility.PRIVATE) {
+            communityAuthorizationService.requireMembership(community, viewer);
         }
         CommunityDetailResponseDTO detail = toDetail(community);
         CommunityRole role = communityMemberService.getActiveRole(community, viewer);
         detail.setCurrentUserRole(role);
-        detail.setJoinRequestPending(role == null && community.getVisibility() == CommunityVisibility.PRIVATE
+        detail.setJoinRequestPending(viewer != null && role == null && community.getVisibility() == CommunityVisibility.PRIVATE
                 && communityMemberService.hasPendingJoinRequest(community, viewer));
         return detail;
     }

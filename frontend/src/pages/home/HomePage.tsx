@@ -34,9 +34,8 @@ export default function HomePage() {
   const loadFailedRef = useRef(false);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
     hydrate(currentTab).catch((error: unknown) => addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'));
-  }, [addToast, currentTab, hydrate, isAuthenticated]);
+  }, [addToast, currentTab, hydrate]);
 
   const postsById = new Map(posts.map((post) => [post.id, post]));
   const sorted = feedTab === currentTab ? feedIds.flatMap((id) => postsById.get(id) ?? []) : [];

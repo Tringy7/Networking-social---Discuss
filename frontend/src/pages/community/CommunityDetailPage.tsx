@@ -88,14 +88,14 @@ export const CommunityDetailPage: React.FC = () => {
   const canLoadPosts = Boolean(lockedCommunity !== communityName && community && !isCommunityLoading && !privateContentLocked && !communityLoadFailed);
 
   React.useEffect(() => {
-    if (!communityName || !isAuthenticated || !canLoadPosts) return;
+    if (!communityName || !canLoadPosts) return;
     let active = true;
     setPostPage(0); setPostsLoading(true);
     loadCommunityPosts(communityName).then((more) => { if (active) setHasMorePosts(more); })
       .catch((error: unknown) => { if (active) addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'); })
       .finally(() => { if (active) setPostsLoading(false); });
     return () => { active = false; };
-  }, [communityName, isAuthenticated, canLoadPosts, loadCommunityPosts, addToast, postListRevision]);
+  }, [communityName, canLoadPosts, loadCommunityPosts, addToast, postListRevision]);
 
   // Auto-open composer if ?action=create is in URL
   React.useEffect(() => {

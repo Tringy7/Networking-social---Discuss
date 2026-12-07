@@ -70,9 +70,17 @@ public class SecurityConfiguration {
             BearerTokenResolver bearerTokenResolver) throws Exception {
 
         String[] PUBLIC_ENDPOINTS = {
-            "/auth/**",
-            "/explore",
-            "/explore/**"
+                "/auth/**",
+                "/explore",
+                "/explore/**",
+                "/categories",
+                "/communities/*",
+                "/communities/*/members",
+                "/communities/*/posts",
+                "/posts",
+                "/posts/*",
+                "/posts/*/comments",
+                "/users/*/posts"
         };
 
         http
@@ -83,6 +91,8 @@ public class SecurityConfiguration {
                                 .requestMatchers("/admin/**").hasRole("ADMIN")
                                 .requestMatchers("/auth/sessions", "/auth/sessions/**").authenticated()
                                 .requestMatchers("/auth/change-password", "/auth/change-password/**").authenticated()
+                                // User-specific post collections must be matched before public post reads.
+                                .requestMatchers(HttpMethod.GET, "/posts/saved", "/posts/trash").authenticated()
                                 .requestMatchers(HttpMethod.GET, "/communities", "/categories/*/communities").permitAll()
                                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                                 .anyRequest().authenticated())
