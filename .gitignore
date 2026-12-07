@@ -82,7 +82,6 @@ backend/browser-backend.log
 /.agents/skills/design-taste-frontend/
 
 # Local documentation and test directories
-docs/
 test/
 # Local Impeccable installation
 /.agents/skills/impeccable/
