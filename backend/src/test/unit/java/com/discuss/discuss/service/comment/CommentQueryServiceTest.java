@@ -23,7 +23,7 @@ class CommentQueryServiceTest {
 
     @Test
     void listReturnsCommentsInRepositoryOrderAfterReadCheck() {
-        when(users.getCurrentUser()).thenReturn(user);
+        when(users.getCurrentUserOrNull()).thenReturn(user);
         when(posts.findPublished(3L)).thenReturn(post);
         var comment = new Comment();
         var response = new CommentResponseDTO();
@@ -35,7 +35,7 @@ class CommentQueryServiceTest {
 
     @Test
     void listDoesNotLoadCommentsWhenPostReadIsDenied() {
-        when(users.getCurrentUser()).thenReturn(user);
+        when(users.getCurrentUserOrNull()).thenReturn(user);
         when(posts.findPublished(3L)).thenReturn(post);
         doThrow(new PostException(PostErrorCode.POST_NOT_FOUND)).when(posts).requireRead(post, user);
         assertThatExceptionOfType(PostException.class).isThrownBy(() -> service.listPostComments(3L));

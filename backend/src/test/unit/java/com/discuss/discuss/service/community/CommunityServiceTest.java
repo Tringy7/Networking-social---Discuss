@@ -103,7 +103,7 @@ class CommunityServiceTest {
     void getCommunityMembersRequiresMembershipForPrivateCommunity() {
         community.setVisibility(CommunityVisibility.PRIVATE);
         when(support.getCommunityByNameAndStatusActive("java")).thenReturn(community);
-        when(users.getCurrentUser()).thenReturn(owner);
+        when(users.getCurrentUserOrNull()).thenReturn(owner);
         when(members.getCommunityMembers(community, CommunityRole.MODERATOR, pageable)).thenReturn(Page.empty(pageable));
         assertThat(service.getCommunityMembers(pageable, "java", CommunityRole.MODERATOR).getContent()).isEmpty();
         verify(authorization).requireMembership(community, owner);
@@ -113,7 +113,7 @@ class CommunityServiceTest {
     void getCommunityDetailShowsCurrentRoleAndPendingPrivateRequest() {
         community.setVisibility(CommunityVisibility.PRIVATE);
         when(support.getCommunityByName("java")).thenReturn(community);
-        when(users.getCurrentUser()).thenReturn(owner);
+        when(users.getCurrentUserOrNull()).thenReturn(owner);
         when(mapper.toDetail(community, null, 0L)).thenReturn(new CommunityDetailResponseDTO());
         when(members.hasPendingJoinRequest(community, owner)).thenReturn(true);
         var result = service.getCommunityDetail("java");
