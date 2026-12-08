@@ -86,3 +86,6 @@ test/
 # Local Impeccable installation
 /.agents/skills/impeccable/
 /.codex/hooks.json
+
+# docs
+/docs/report
