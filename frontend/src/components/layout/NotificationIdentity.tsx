@@ -17,6 +17,7 @@ const notificationIdentity = {
   COMMUNITY_JOIN_APPROVED: { icon: UserCheck, label: 'Yêu cầu được duyệt' },
   COMMUNITY_LOCKED: { icon: ShieldAlert, label: 'Cộng đồng đã bị khóa' },
   COMMUNITY_JOIN_REJECTED: { icon: UserX, label: 'Yêu cầu bị từ chối' },
+  NEW_FOLLOWER: { icon: UserPlus, label: 'Người theo dõi mới' },
 } satisfies Record<NotificationType, { icon: typeof Bell; label: string }>;
 
 export function NotificationIcon({ item }: { item: NotificationItem }) {

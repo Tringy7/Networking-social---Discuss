@@ -93,6 +93,7 @@ public class SecurityConfiguration {
                                 .requestMatchers("/auth/change-password", "/auth/change-password/**").authenticated()
                                 // User-specific post collections must be matched before public post reads.
                                 .requestMatchers(HttpMethod.GET, "/posts/saved", "/posts/trash").authenticated()
+                                .requestMatchers(HttpMethod.GET, "/users/*/follow-status", "/users/*/followers", "/users/*/following").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/communities", "/categories/*/communities").permitAll()
                                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                                 .anyRequest().authenticated())

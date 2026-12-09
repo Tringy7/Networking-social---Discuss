@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 import { assertImageRequestSize } from '../utils/imageUploadLimits';
-import { Community, CommunityMember, Post, User, Report, MyReport, CreateReportRequest, NotificationItem } from '../types';
+import { Community, CommunityMember, Post, User, Report, MyReport, CreateReportRequest, NotificationItem, FollowSummary, FollowUserPage } from '../types';
 interface AuthResponse {
   message?: string;
   data?: Partial<User>;
@@ -212,6 +212,16 @@ export const userService = {
     formData.append('file', file);
     return apiClient.put<UserResponse>('/users/me/banner', formData);
   },
+};
+
+export const followService = {
+  getSummary: (userId: string) => apiClient.get<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow-status`),
+  follow: (userId: string) => apiClient.post<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow`),
+  unfollow: (userId: string) => apiClient.delete<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow`),
+  listFollowers: (userId: string, page = 0) => apiClient.get<FollowUserPage>(
+    `/users/${encodeURIComponent(userId)}/followers?page=${page}&size=20`),
+  listFollowing: (userId: string, page = 0) => apiClient.get<FollowUserPage>(
+    `/users/${encodeURIComponent(userId)}/following?page=${page}&size=20`),
 };
 
 interface CommunityApiResponse {
@@ -682,7 +692,11 @@ function mapNotification(item: NotificationResponse): NotificationItem {
     REPORT_WARNING: item.reportTargetType === 'COMMUNITY'
       ? `Cảnh cáo từ quản trị viên hệ thống: cộng đồng ${item.communityName ? `c/${item.communityName}` : 'của bạn'} được xác định có vi phạm.`
       : 'Cảnh cáo từ quản trị viên hệ thống: bài viết của bạn được xác định có vi phạm.',
+    NEW_FOLLOWER: 'đang theo dõi bạn.',
   };
+  if (item.type === 'NEW_FOLLOWER' && item.actor) {
+    targetUrl = `/u/${encodeURIComponent(item.actor.username)}`;
+  }
   if (item.type === 'REPORT_SUBMITTED') {
     targetUrl = item.reportTargetType === 'MESSAGE'
       ? `/admin/reports/MESSAGE/${item.reportId}`
@@ -727,6 +741,9 @@ export const notificationService = {
   markNotificationAsRead: (id: string) => apiClient.put<void>(`/notifications/${encodeURIComponent(id)}/read`),
   markAllNotificationsAsRead: () => apiClient.put<void>('/notifications/read-all'),
   deleteReadNotifications: () => apiClient.delete<void>('/notifications/read'),
+  getFollowPreference: () => apiClient.get<{ enabled: boolean }>('/users/me/settings/notifications/follow'),
+  setFollowPreference: (enabled: boolean) => apiClient.put<{ enabled: boolean }>(
+    '/users/me/settings/notifications/follow', { enabled }),
   getCommunityNotificationPreference: (name: string) => apiClient.get<{ newPostEnabled: boolean }>(
     `/communities/${encodeURIComponent(name)}/notification-preferences`),
   updateCommunityNotificationPreference: (name: string, newPostEnabled: boolean) => apiClient.put<{ newPostEnabled: boolean }>(

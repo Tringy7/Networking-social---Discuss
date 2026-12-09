@@ -4,7 +4,7 @@ import { useChatStore } from '../../store/useChatStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { usePostStore } from '../../store/usePostStore';
 import { useToastStore } from '../../store/useToastStore';
-import { userService } from '../../services';
+import { followService, userService } from '../../services';
 import { User } from '../../types';
 import ContextPanel from '../../components/layout/ContextPanel';
 import PostCard from '../../components/post/PostCardView';
@@ -18,6 +18,7 @@ import SavedPostsPage from '../saved/SavedPostsPage';
 import MyReportsPage from '../reports/MyReportsPage';
 import './profileLibrary.css';
 import ImageCropEditor from '../../components/profile/ImageCropEditor';
+import UserFollowList from './UserFollowList';
 import {
   Calendar,
   MapPin,
@@ -32,6 +33,8 @@ import {
   UserRound,
   Bookmark,
   Flag,
+  Users,
+  UserPlus,
 } from 'lucide-react';
 
 const genderLabels: Record<string, string> = {
@@ -60,6 +63,8 @@ export const UserProfilePage: React.FC = () => {
   const [isSavingBanner, setIsSavingBanner] = useState(false);
   const [profileUser, setProfileUser] = useState<User | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [followSummary, setFollowSummary] = useState<{ following: boolean; followersCount: number; followingCount: number } | null>(null);
+  const [followSaving, setFollowSaving] = useState(false);
 
   const [postTotal, setPostTotal] = useState<number>();
   const [postPage, setPostPage] = useState(0);
@@ -77,7 +82,8 @@ export const UserProfilePage: React.FC = () => {
 
   const isMe = Boolean(currentUser && currentUser.username === username);
   const requestedTab = params.get('tab');
-  const profileTab = requestedTab === 'about' || (isMe && (requestedTab === 'saved' || requestedTab === 'reports'))
+  const profileTab = requestedTab === 'about' || requestedTab === 'followers' || requestedTab === 'following'
+    || (isMe && (requestedTab === 'saved' || requestedTab === 'reports'))
     ? requestedTab : 'posts';
 
   useEffect(() => {
@@ -131,6 +137,33 @@ export const UserProfilePage: React.FC = () => {
       active = false;
     };
   }, [addToast, authStatus, currentUser, isMe, username]);
+
+  useEffect(() => {
+    if (!profileUser) return;
+    let active = true;
+    setFollowSummary(null);
+    followService.getSummary(profileUser.id).then(summary => {
+      if (active) setFollowSummary(summary);
+    }).catch((error: unknown) => {
+      if (active) addToast(error instanceof Error ? error.message : 'Không thể tải thông tin theo dõi.', 'error');
+    });
+    return () => { active = false; };
+  }, [addToast, profileUser]);
+
+  const toggleFollow = async () => {
+    if (!profileUser || !followSummary || followSaving) return;
+    setFollowSaving(true);
+    try {
+      const updated = followSummary.following
+        ? await followService.unfollow(profileUser.id)
+        : await followService.follow(profileUser.id);
+      setFollowSummary(updated);
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : 'Không thể cập nhật theo dõi.', 'error');
+    } finally {
+      setFollowSaving(false);
+    }
+  };
 
   const closeAvatarEditor = () => setIsAvatarEditorOpen(false);
   const closeBannerEditor = () => setIsBannerEditorOpen(false);
@@ -213,6 +246,11 @@ export const UserProfilePage: React.FC = () => {
                     <MessageSquare size={14} aria-hidden="true" /> Nhắn tin
                   </Link>
                   )}
+                  {currentUser ? <Button type="button" variant={followSummary?.following ? 'secondary' : 'primary'} size="sm"
+                    disabled={!followSummary} isLoading={followSaving} aria-pressed={followSummary?.following ?? false}
+                    leftIcon={<UserPlus className="h-4 w-4" />} onClick={() => void toggleFollow()}>
+                    {followSummary?.following ? 'Đang theo dõi' : 'Theo dõi'}
+                  </Button> : <Link to="/login" className="profile-edit-link"><UserPlus size={14} aria-hidden="true" /> Theo dõi</Link>}
                 </>
               )}
 
@@ -238,6 +276,8 @@ export const UserProfilePage: React.FC = () => {
         <TabsList className="profile-tab-list" aria-label="Nội dung hồ sơ">
           <TabsTrigger value="posts"><FileText size={16} /> Bài viết</TabsTrigger>
           <TabsTrigger value="about"><UserRound size={16} /> Giới thiệu</TabsTrigger>
+          <TabsTrigger value="followers"><Users size={16} /> Người theo dõi{followSummary ? ` · ${followSummary.followersCount}` : ''}</TabsTrigger>
+          <TabsTrigger value="following"><UserPlus size={16} /> Đang theo dõi{followSummary ? ` · ${followSummary.followingCount}` : ''}</TabsTrigger>
           {isMe && <TabsTrigger value="saved"><Bookmark size={16} /> Đã lưu</TabsTrigger>}
           {isMe && <TabsTrigger value="reports"><Flag size={16} /> Báo cáo của tôi</TabsTrigger>}
         </TabsList>
@@ -274,6 +314,8 @@ export const UserProfilePage: React.FC = () => {
           {isMe && <Link to="/settings/profile">Chỉnh sửa hồ sơ</Link>}
         </ContextPanel>
         </div></TabsContent>
+        <TabsContent value="followers"><UserFollowList userId={profileUser.id} relation="followers" /></TabsContent>
+        <TabsContent value="following"><UserFollowList userId={profileUser.id} relation="following" /></TabsContent>
         <TabsContent value="about">
         <aside className="profile-about" aria-label="Giới thiệu người dùng">
           <section className="profile-about-content">

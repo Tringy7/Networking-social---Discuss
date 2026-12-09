@@ -90,6 +90,7 @@ public class NotificationOutboxWorker {
             case COMMUNITY_JOIN_APPROVED -> notifyMembershipDecision(event,
                     NotificationType.COMMUNITY_JOIN_APPROVED, NotificationType.COMMUNITY_MEMBER_JOINED);
             case COMMUNITY_JOIN_REJECTED -> notifyMembershipDecision(event, NotificationType.COMMUNITY_JOIN_REJECTED, null);
+            case USER_FOLLOWED -> notifyNewFollower(event);
         }
         event.setStatus(OutboxStatus.COMPLETED);
         event.setProcessedAt(LocalDateTime.now());
@@ -161,6 +162,23 @@ public class NotificationOutboxWorker {
         Community community = entities.find(Community.class, event.getCommunityId());
         saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.REPORT_WARNING,
                 community == null ? null : community.getName());
+    }
+
+    private void notifyNewFollower(OutboxEvent event) {
+        User recipient = entities.find(User.class, event.getTargetUserId());
+        User actor = entities.find(User.class, event.getActorId());
+        if (recipient == null || actor == null || recipient.getStatus() != UserStatus.ACTIVE
+                || actor.getStatus() != UserStatus.ACTIVE || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        List<Boolean> preferences = entities.createQuery("""
+                select preference.newFollowerEnabled from UserNotificationPreference preference
+                where preference.user.id = :userId
+                """, Boolean.class).setParameter("userId", recipient.getId()).getResultList();
+        if (!preferences.isEmpty() && !preferences.get(0)) {
+            return;
+        }
+        saveRecipientNotification(event, recipient.getId(), NotificationType.NEW_FOLLOWER, null);
     }
 
     private void saveRecipientNotification(OutboxEvent event, Long recipient, NotificationType type, String communityName) {
