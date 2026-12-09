@@ -221,7 +221,31 @@ export type NotificationType = 'COMMUNITY_POST_CREATED' | 'POST_COMMENTED' | 'CO
   | 'REPORT_SUBMITTED' | 'REPORT_REVIEWED' | 'REPORT_WARNING'
   | 'COMMUNITY_JOIN_CONFIRMED' | 'COMMUNITY_MEMBER_JOINED'
   | 'COMMUNITY_JOIN_REQUEST_SENT' | 'COMMUNITY_JOIN_REQUEST_RECEIVED'
-  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED';
+  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED' | 'NEW_FOLLOWER';
+
+export interface FollowSummary {
+  following: boolean;
+  followersCount: number;
+  followingCount: number;
+}
+
+export interface FollowUser {
+  id: string | number;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface FollowUserPage {
+  content: FollowUser[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
 
 export interface NotificationItem {
   id: string;

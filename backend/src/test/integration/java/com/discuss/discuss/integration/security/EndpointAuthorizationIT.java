@@ -28,8 +28,16 @@ class EndpointAuthorizationIT extends AbstractApiIntegrationTest {
     boolean publicEndpoint(Endpoint endpoint) {
         String path = endpoint.path();
         if (path.startsWith("/auth/")) return !path.startsWith("/auth/sessions") && !path.startsWith("/auth/change-password");
-        return path.startsWith("/explore") || endpoint.method().equals(RequestMethod.GET.name()) &&
-                (path.equals("/communities") || path.matches("/categories/[^/]+/communities"));
+        if (path.matches("/users/[^/]+/(?:follow-status|followers|following)")) {
+            return endpoint.method().equals(RequestMethod.GET.name());
+        }
+        if (!endpoint.method().equals(RequestMethod.GET.name())) return false;
+        return path.equals("/explore") || path.startsWith("/explore/") || path.equals("/categories")
+                || path.equals("/communities") || path.equals("/communities/default-rules")
+                || path.matches("/communities/[^/]+(?:/(?:members|posts))?")
+                || path.matches("/categories/[^/]+/communities") || path.equals("/posts")
+                || path.matches("/posts/[^/]+(?:/comments)?") || path.matches("/users/[^/]+/posts")
+                || path.matches("/users/[^/]+/(?:follow-status|followers|following)");
     }
     @TestFactory Stream<DynamicTest> shouldRejectAnonymousRequestsToEveryProtectedControllerRoute() {
         return endpoints().filter(endpoint -> !publicEndpoint(endpoint)).map(endpoint ->

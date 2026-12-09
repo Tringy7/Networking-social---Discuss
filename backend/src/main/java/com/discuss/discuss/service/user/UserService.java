@@ -63,6 +63,13 @@ public class UserService {
         return user;
     }
 
+    @Transactional(readOnly = true)
+    public User getActiveById(Long id) {
+        User user = getById(id);
+        requireStatus(user, UserStatus.ACTIVE);
+        return user;
+    }
+
     @HasRole("ADMIN")
     public long countAll() {
         return userRepository.count();

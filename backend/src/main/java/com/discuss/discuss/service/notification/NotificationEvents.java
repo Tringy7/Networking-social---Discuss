@@ -45,6 +45,11 @@ public class NotificationEvents {
         saveAndSignalOutboxEvent(newOutboxEvent(type, applicantId).communityId(communityId).build());
     }
 
+    public void enqueueUserFollowedNotification(Long followerId, Long followedId) {
+        saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.USER_FOLLOWED, followerId)
+                .targetUserId(followedId).build());
+    }
+
     public void enqueueCommunityLockedNotification(Long adminId, Long communityId, Long ownerId) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.COMMUNITY_LOCKED, adminId)
                 .communityId(communityId).warningRecipientId(ownerId).build());

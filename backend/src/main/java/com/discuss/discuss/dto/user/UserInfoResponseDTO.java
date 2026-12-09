@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UserInfoResponseDTO {
 
+    private Long id;
     private String username;
     private String email;
     private Provider provider;
