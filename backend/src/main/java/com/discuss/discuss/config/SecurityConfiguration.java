@@ -69,20 +69,6 @@ public class SecurityConfiguration {
             JwtAuthenticationConverter jwtAuthenticationConverter,
             BearerTokenResolver bearerTokenResolver) throws Exception {
 
-        String[] PUBLIC_ENDPOINTS = {
-                "/auth/**",
-                "/explore",
-                "/explore/**",
-                "/categories",
-                "/communities/*",
-                "/communities/*/members",
-                "/communities/*/posts",
-                "/posts",
-                "/posts/*",
-                "/posts/*/comments",
-                "/users/*/posts"
-        };
-
         http
                 .csrf(c -> c.disable())
                 .cors(Customizer.withDefaults())
@@ -94,8 +80,13 @@ public class SecurityConfiguration {
                                 // User-specific post collections must be matched before public post reads.
                                 .requestMatchers(HttpMethod.GET, "/posts/saved", "/posts/trash").authenticated()
                                 .requestMatchers(HttpMethod.GET, "/users/*/follow-status", "/users/*/followers", "/users/*/following").permitAll()
-                                .requestMatchers(HttpMethod.GET, "/communities", "/categories/*/communities").permitAll()
-                                .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                                .requestMatchers(HttpMethod.GET,
+                                        "/explore", "/explore/**", "/categories",
+                                        "/communities", "/communities/*", "/communities/*/members",
+                                        "/communities/*/posts", "/categories/*/communities",
+                                        "/posts", "/posts/*", "/posts/*/comments", "/users/*/posts")
+                                        .permitAll()
+                                .requestMatchers("/auth/**").permitAll()
                                 .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt
