@@ -35,9 +35,11 @@ Byte tệp ở MinIO, metadata trong MySQL. Callback bù trừ không biến hai
 
 # Bộ dữ liệu SQL mẫu
 
-File `data/social-demo-data.sql` nạp dữ liệu tổng hợp cho môi trường phát triển. File tạo **1.000 bài viết** gồm 120 bài luận dài, 400 bài hỏi đáp và 480 bài thảo luận; kèm bình luận theo luồng, lượt thích, lưu bài, thông báo, tin nhắn, tài khoản và cộng đồng.
+File `data/social-demo-data.sql` nạp dữ liệu tổng hợp cho môi trường phát triển. File tạo **1.000 bài viết `TEXT`** gồm 120 bài luận dài, 400 bài hỏi đáp và 480 bài thảo luận. Ba nhóm này mô tả nội dung tiêu đề/bài viết, không phải giá trị của enum `PostType` (hiện chỉ có `TEXT` và `LINK`). Bộ seed còn có bình luận theo luồng, post/comment votes, lưu bài, thông báo, tin nhắn, tài khoản, hồ sơ, cộng đồng và membership.
 
-Tổng số bản ghi được tạo xấp xỉ **11.627** trên các bảng dữ liệu mạng xã hội. Nội dung không lấy từ người dùng thật, tài khoản mẫu không có mật khẩu đăng nhập và không tạo tệp đính kèm giả.
+Seed cũng có một số hàng mẫu cho `user_notification_preferences`, role Moderator cộng đồng, follow/block và báo cáo bài viết/bình luận/cộng đồng. Các hội thoại là hội thoại trực tiếp theo entity `chat_conversations`, `chat_members`, `chat_messages` và `chat_requests`; request được liên kết với đúng hai thành viên của hội thoại. Dữ liệu báo cáo mẫu ở trạng thái chờ để phục vụ màn hình kiểm duyệt.
+
+Nội dung không lấy từ người dùng thật, tài khoản mẫu không có mật khẩu đăng nhập và không tạo tệp đính kèm giả. Các loại post media/attachment, báo cáo tin nhắn, yêu cầu tham gia cộng đồng và OutboxEvent không được giả lập trong bộ dữ liệu này.
 
 #### Cách chạy
 

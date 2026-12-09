@@ -1,4 +1,4 @@
-/*
+
 package com.discuss.discuss.config.init;
 
 import com.discuss.discuss.entity.User;
@@ -69,4 +69,3 @@ public class DefaultAccountDataInitializer implements CommandLineRunner {
         }
     }
 }
-*/

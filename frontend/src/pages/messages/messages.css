@@ -82,6 +82,16 @@
 .chat-search input { width: 100%; min-width: 0; background: transparent; color: var(--text-primary); font-size: .81rem; }
 .chat-search input:focus { outline: none; }
 .chat-search:focus-within { outline: 2px solid var(--chat-accent); }
+.chat-search-wrap { position: relative; }
+.chat-follow-suggestions { position: absolute; z-index: 20; inset: calc(100% + 7px) 0 auto; display: grid; gap: 3px; max-height: 290px; overflow-y: auto; padding: 8px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-surface); box-shadow: 0 12px 28px rgb(15 23 42 / 14%); }
+.chat-follow-suggestions-title { padding: 4px 7px 6px; color: var(--text-secondary); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.chat-follow-suggestions > p { padding: 7px; color: var(--text-secondary); font-size: .8rem; }
+.chat-follow-suggestions > button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px; border-radius: 7px; text-align: left; }
+.chat-follow-suggestions > button:hover, .chat-follow-suggestions > button:focus-visible { background: var(--bg-hover); }
+.chat-follow-suggestions > button > span:last-child { display: grid; min-width: 0; }
+.chat-follow-suggestions strong, .chat-follow-suggestions small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-follow-suggestions strong { font-size: .83rem; }
+.chat-follow-suggestions small { color: var(--text-secondary); font-size: .75rem; }
 .chat-thread-list { overflow: auto; padding: 6px; }
 .chat-thread {
   display: grid;
@@ -192,7 +202,7 @@
 .chat-empty p { max-width: 29ch; font-size: .85rem; color: var(--text-secondary); }
 .chat-recipient { display: grid; gap: 9px; width: min(100%, 290px); margin-top: 8px; text-align: left; font-size: .85rem; }
 .chat-recipient input { min-height: 41px; padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 7px; }
-.chat-recipient > div { display: flex; justify-content: flex-end; gap: 8px; }
+.chat-recipient > div:last-child { display: flex; justify-content: flex-end; gap: 8px; }
 .chat-error { justify-content: space-between; padding: 7px 10px; margin-bottom: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: .84rem; color: var(--color-danger, var(--chat-accent)); }
 @media (max-width: 760px) {
   .chat-page { padding: 12px; }

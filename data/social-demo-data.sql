@@ -1,5 +1,9 @@
--- DISCUSS social demo dataset: 1,000 posts (120 essays, 400 Q&A, 480 discussions).
--- Also seeds users, profiles, privacy, communities, memberships, 2,000 comments, votes, saves, notifications and chats.
+-- DISCUSS social demo dataset aligned with current JPA entities.
+-- Seeds 1,000 TEXT posts (120 essays, 400 Q&A, 480 discussions; these are editorial labels, not PostType enum values),
+-- synthetic users/profiles/privacy/preferences, 9 communities and their memberships,
+-- 2,000 comments, post/comment votes, saves, notifications, follows, a chat block,
+-- pending post/comment/community/chat reports, a private-community join request, a closed ban history,
+-- and direct chat conversations/messages/reactions including a hidden message.
 -- MySQL 8+, run once against a development database after the application schema exists.
 -- No real credentials or media files are created. This script adds synthetic records; it does not delete existing data.
 SET NAMES utf8mb4;
@@ -58,8 +62,12 @@ INSERT INTO users (username, email, password, role, status, provider, created_at
 ('demo_member_38', 'demo_member_38@seed.invalid', NULL, 'USER', 'ACTIVE', 'LOCAL', NOW(), NOW()),
 ('demo_member_39', 'demo_member_39@seed.invalid', NULL, 'USER', 'ACTIVE', 'LOCAL', NOW(), NOW()),
 ('demo_member_40', 'demo_member_40@seed.invalid', NULL, 'USER', 'ACTIVE', 'LOCAL', NOW(), NOW()) ON DUPLICATE KEY UPDATE username=VALUES(username);
+
+-- One demo member is assigned Moderator in each community to exercise CommunityRole.MODERATOR.
+-- The community owner remains the owner_id on communities; membership OWNER is kept consistent below.
 INSERT INTO user_profiles (user_id, display_name, bio, location, gender, date_of_birth, created_at, updated_at) SELECT id, 'DISCUSS Demo Owner', 'Sample account that owns demo communities.', 'Hà Nội', 'PREFER_NOT_TO_SAY', '2000-01-01', NOW(), NOW() FROM users WHERE username='demo_owner' AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id=users.id);
 INSERT INTO user_privacy_settings (user_id, show_date_of_birth, show_location, allow_chat_requests, created_at, updated_at) SELECT id, TRUE, TRUE, TRUE, NOW(), NOW() FROM users WHERE username='demo_owner' AND NOT EXISTS (SELECT 1 FROM user_privacy_settings p WHERE p.user_id=users.id);
+INSERT IGNORE INTO user_notification_preferences (user_id, new_follower_enabled, created_at, updated_at) SELECT id, TRUE, NOW(), NOW() FROM users WHERE username LIKE 'demo_member_%' OR username='demo_owner';
 INSERT INTO user_profiles (user_id, display_name, bio, location, gender, date_of_birth, created_at, updated_at) SELECT id, 'Minh Anh 01', 'Tài khoản dữ liệu tổng hợp cho môi trường demo DISCUSS.', 'Huế', 'PREFER_NOT_TO_SAY', '2000-01-01', NOW(), NOW() FROM users WHERE username='demo_member_01' AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id=users.id);
 INSERT INTO user_privacy_settings (user_id, show_date_of_birth, show_location, allow_chat_requests, created_at, updated_at) SELECT id, TRUE, TRUE, TRUE, NOW(), NOW() FROM users WHERE username='demo_member_01' AND NOT EXISTS (SELECT 1 FROM user_privacy_settings p WHERE p.user_id=users.id);
 INSERT INTO user_profiles (user_id, display_name, bio, location, gender, date_of_birth, created_at, updated_at) SELECT id, 'Gia Huy 02', 'Tài khoản dữ liệu tổng hợp cho môi trường demo DISCUSS.', 'Huế', 'PREFER_NOT_TO_SAY', '2000-01-01', NOW(), NOW() FROM users WHERE username='demo_member_02' AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id=users.id);
@@ -160,7 +168,38 @@ INSERT INTO communities (owner_id, name, status, visibility, created_at, updated
 INSERT INTO community_info (community_id, category_id, description, rules, updated_at) SELECT c.id, cat.id, 'Kỹ năng số, an toàn trực tuyến và xây dựng cộng đồng tích cực.', 'Tôn trọng thành viên; không chia sẻ dữ liệu cá nhân; nêu rõ khi nội dung chỉ là kinh nghiệm cá nhân.', NOW() FROM communities c JOIN categories cat ON cat.slug='careers-work' WHERE c.name='demo-cong-dong' AND NOT EXISTS (SELECT 1 FROM community_info ci WHERE ci.community_id=c.id);
 
 -- Join demo authors to every demo community and enable community notifications.
+-- Keep the user's primary community role equal to the ownership relation.
 INSERT INTO community_members (community_id, user_id, role, status, joined_at, left_at) SELECT c.id, u.id, IF(u.username='demo_owner','OWNER','MEMBER'), 'ACTIVE', NOW(), NULL FROM communities c JOIN users u ON u.username LIKE 'demo_member_%' OR u.username='demo_owner' WHERE c.name LIKE 'demo-%' AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=u.id);
+-- Promote one synthetic member per community; update existing membership rows on re-run.
+UPDATE community_members m
+JOIN communities c ON c.id=m.community_id
+JOIN users u ON u.id=m.user_id
+SET m.role='MODERATOR', m.status='ACTIVE', m.left_at=NULL
+WHERE u.username = CASE c.name
+    WHEN 'demo-lap-trinh' THEN 'demo_member_01'
+    WHEN 'demo-java' THEN 'demo_member_02'
+    WHEN 'demo-frontend' THEN 'demo_member_03'
+    WHEN 'demo-ai' THEN 'demo_member_04'
+    WHEN 'demo-hoc-tap' THEN 'demo_member_05'
+    WHEN 'demo-design' THEN 'demo_member_06'
+    WHEN 'demo-game' THEN 'demo_member_07'
+    WHEN 'demo-cong-dong' THEN 'demo_member_08'
+END;
+INSERT INTO community_members (community_id, user_id, role, status, joined_at, left_at)
+SELECT c.id, u.id, 'MODERATOR', 'ACTIVE', NOW(), NULL
+FROM communities c
+JOIN users u ON u.username = CASE c.name
+    WHEN 'demo-lap-trinh' THEN 'demo_member_01'
+    WHEN 'demo-java' THEN 'demo_member_02'
+    WHEN 'demo-frontend' THEN 'demo_member_03'
+    WHEN 'demo-ai' THEN 'demo_member_04'
+    WHEN 'demo-hoc-tap' THEN 'demo_member_05'
+    WHEN 'demo-design' THEN 'demo_member_06'
+    WHEN 'demo-game' THEN 'demo_member_07'
+    WHEN 'demo-cong-dong' THEN 'demo_member_08'
+END
+WHERE c.name LIKE 'demo-%'
+AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=u.id);
 INSERT INTO community_notification_preferences (user_id, community_id, new_post_enabled, updated_at) SELECT m.user_id, m.community_id, TRUE, NOW() FROM community_members m JOIN communities c ON c.id=m.community_id WHERE c.name LIKE 'demo-%' AND NOT EXISTS (SELECT 1 FROM community_notification_preferences p WHERE p.user_id=m.user_id AND p.community_id=m.community_id);
 
 CREATE TEMPORARY TABLE tmp_seed_posts (seed_seq INT PRIMARY KEY, post_id BIGINT NOT NULL);
@@ -23073,106 +23112,210 @@ INSERT IGNORE INTO comment_votes (comment_id, user_id, vote_type, created_at) SE
 INSERT IGNORE INTO comment_votes (comment_id, user_id, vote_type, created_at) SELECT c.comment_id, u.id, 'UP', NOW() FROM tmp_seed_comments c JOIN users u ON u.username='demo_member_05' WHERE c.seed_seq=2000;
 
 -- Accepted direct-chat requests and lightweight reactions.
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_04' JOIN users b ON b.username='demo_member_10' WHERE c.seed_seq=1;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_04' JOIN users b ON b.username='demo_member_11' WHERE c.seed_seq=1 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_12' WHERE msg.client_id='4905b6db-5dca-5139-84fc-7400fa83f043';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_14' WHERE msg.client_id='54f6b97d-e2c6-552c-a275-4828f71572b9';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_16' WHERE msg.client_id='1991c836-deda-5ccd-a6c0-d2272f90ab86';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_07' JOIN users b ON b.username='demo_member_13' WHERE c.seed_seq=2;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_07' JOIN users b ON b.username='demo_member_14' WHERE c.seed_seq=2 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_13' WHERE msg.client_id='cf52b1e9-3761-5b96-ac5a-e4adf7dd223e';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_15' WHERE msg.client_id='c2c61902-65bb-57a4-baa5-e7dd6cb236f5';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_17' WHERE msg.client_id='bbe9f91c-fb47-599c-aeea-a1195acf18b3';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_10' JOIN users b ON b.username='demo_member_16' WHERE c.seed_seq=3;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_10' JOIN users b ON b.username='demo_member_17' WHERE c.seed_seq=3 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_14' WHERE msg.client_id='161c91c1-1730-5345-9e50-b996c2d036f9';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_16' WHERE msg.client_id='d39835d9-d7d8-59ba-9690-e7b60bab8e3a';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_18' WHERE msg.client_id='32d58a9f-1719-5731-929f-ce5154848c5e';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_13' JOIN users b ON b.username='demo_member_19' WHERE c.seed_seq=4;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_13' JOIN users b ON b.username='demo_member_20' WHERE c.seed_seq=4 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_15' WHERE msg.client_id='110d0fab-4ba1-52f5-9a3b-dc4216f908f3';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_17' WHERE msg.client_id='683fd56f-b793-5cf9-9616-f65ac210f765';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_19' WHERE msg.client_id='a2da4722-13d4-569a-a9ea-6590813b2402';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_16' JOIN users b ON b.username='demo_member_22' WHERE c.seed_seq=5;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_16' JOIN users b ON b.username='demo_member_23' WHERE c.seed_seq=5 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_16' WHERE msg.client_id='e45572c4-6fb8-5b82-9ad0-395595392a1b';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_18' WHERE msg.client_id='736d29e8-724b-5311-a291-2df7fcca1523';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_20' WHERE msg.client_id='2dc39913-7ac3-5f4f-b2b3-f4f9c067ac7d';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_19' JOIN users b ON b.username='demo_member_25' WHERE c.seed_seq=6;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_19' JOIN users b ON b.username='demo_member_26' WHERE c.seed_seq=6 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_17' WHERE msg.client_id='a78d2663-d5d9-516c-b928-c8d1332fd033';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_19' WHERE msg.client_id='4a93e96d-83ee-545a-bb92-54dd9c3465e0';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_21' WHERE msg.client_id='4ce099e9-b667-58bc-a322-516ee3cf9595';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_22' JOIN users b ON b.username='demo_member_28' WHERE c.seed_seq=7;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_22' JOIN users b ON b.username='demo_member_29' WHERE c.seed_seq=7 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_18' WHERE msg.client_id='2821194f-adb3-5d40-a084-95f930112275';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_20' WHERE msg.client_id='489ad1fb-4555-51c4-b689-94050eb28fb2';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_22' WHERE msg.client_id='05b05704-a5d8-56ec-9615-b44322286d32';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_25' JOIN users b ON b.username='demo_member_31' WHERE c.seed_seq=8;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_25' JOIN users b ON b.username='demo_member_32' WHERE c.seed_seq=8 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_19' WHERE msg.client_id='4017059e-1f25-5691-98f6-ec09557051f0';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_21' WHERE msg.client_id='7e2c8bdb-bf00-58e3-b0d4-36030a8d2c24';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_23' WHERE msg.client_id='29d6367f-a509-5337-a5ea-847f71e7f033';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_28' JOIN users b ON b.username='demo_member_34' WHERE c.seed_seq=9;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_28' JOIN users b ON b.username='demo_member_35' WHERE c.seed_seq=9 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_20' WHERE msg.client_id='c6b5ac5a-5806-5e2b-9313-926e5152b555';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_22' WHERE msg.client_id='527b46fe-62c6-5851-93d1-258e311a0fd1';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_24' WHERE msg.client_id='b1cd52c2-ffe2-5512-bb76-195e9380b22a';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_31' JOIN users b ON b.username='demo_member_37' WHERE c.seed_seq=10;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_31' JOIN users b ON b.username='demo_member_38' WHERE c.seed_seq=10 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_21' WHERE msg.client_id='96c8f545-931b-56cf-a91e-64bfce3c113f';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_23' WHERE msg.client_id='7c789cfc-c2d6-5fc1-856e-641019a6899e';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_25' WHERE msg.client_id='824843ab-b3f8-55e5-9524-0ee02fd53fb7';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_34' JOIN users b ON b.username='demo_member_40' WHERE c.seed_seq=11;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_34' JOIN users b ON b.username='demo_member_01' WHERE c.seed_seq=11 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_22' WHERE msg.client_id='049ee5ed-bd9b-51a1-9bcd-d43cefa4ddb6';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_24' WHERE msg.client_id='9c86fbb1-5684-5331-bf36-3be7119a2978';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_26' WHERE msg.client_id='7c5867fe-8eff-551d-87dd-d3a3ae98aeed';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_37' JOIN users b ON b.username='demo_member_03' WHERE c.seed_seq=12;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_37' JOIN users b ON b.username='demo_member_04' WHERE c.seed_seq=12 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_23' WHERE msg.client_id='85e9878f-3f62-577b-82bc-bb9e5757f5d1';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_25' WHERE msg.client_id='c649f643-915b-5ff8-954d-c0135f79d67c';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_27' WHERE msg.client_id='a47c6792-362a-5c70-aaa0-6950cf25c12c';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_40' JOIN users b ON b.username='demo_member_06' WHERE c.seed_seq=13;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_40' JOIN users b ON b.username='demo_member_07' WHERE c.seed_seq=13 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_24' WHERE msg.client_id='9e292715-be66-5931-b10a-fa27dc2cddf9';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_26' WHERE msg.client_id='25e11b04-9352-5196-b19a-70d95307a26f';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_28' WHERE msg.client_id='f2813d10-3839-5fda-b184-df4ccfba54f7';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_03' JOIN users b ON b.username='demo_member_09' WHERE c.seed_seq=14;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_03' JOIN users b ON b.username='demo_member_10' WHERE c.seed_seq=14 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_25' WHERE msg.client_id='bea7c9b5-0f27-5ca9-90b2-8c29ed65e130';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_27' WHERE msg.client_id='4df8e42f-aae4-518c-8d61-db4673db43e1';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_29' WHERE msg.client_id='34cfdf46-c1f9-518f-876e-91371a66852c';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_06' JOIN users b ON b.username='demo_member_12' WHERE c.seed_seq=15;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_06' JOIN users b ON b.username='demo_member_13' WHERE c.seed_seq=15 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_26' WHERE msg.client_id='f1f7bf83-bb88-5f05-ae7c-7b5aac70e312';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_28' WHERE msg.client_id='454ed256-cc5a-5120-94e6-3d75baa0b862';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_30' WHERE msg.client_id='acb66558-396d-513b-a61f-66bca8899ae6';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_09' JOIN users b ON b.username='demo_member_15' WHERE c.seed_seq=16;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_09' JOIN users b ON b.username='demo_member_16' WHERE c.seed_seq=16 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_27' WHERE msg.client_id='858bc456-0e9a-59a8-8e47-ec5c8cd421a7';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_29' WHERE msg.client_id='df7caa16-c2db-5169-898a-6109d00f2057';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_31' WHERE msg.client_id='c9a64ce9-d07c-5896-97b7-6946b6d58b79';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_12' JOIN users b ON b.username='demo_member_18' WHERE c.seed_seq=17;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_12' JOIN users b ON b.username='demo_member_19' WHERE c.seed_seq=17 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_28' WHERE msg.client_id='f65b1bf8-253a-5324-acfb-49323aaabcbe';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_30' WHERE msg.client_id='33e59258-1246-5395-ae33-55046c79b058';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_32' WHERE msg.client_id='c85b5738-3626-5064-b01c-13e3250e2f27';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_15' JOIN users b ON b.username='demo_member_21' WHERE c.seed_seq=18;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_15' JOIN users b ON b.username='demo_member_22' WHERE c.seed_seq=18 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_29' WHERE msg.client_id='d6b9fe4d-fbf7-5bba-bf36-6d18e4b14ae3';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_31' WHERE msg.client_id='7d7c745a-e178-50eb-b2b8-4b144b84f077';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_33' WHERE msg.client_id='49749dd8-1d15-5172-9836-88edccdec672';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_18' JOIN users b ON b.username='demo_member_24' WHERE c.seed_seq=19;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_18' JOIN users b ON b.username='demo_member_25' WHERE c.seed_seq=19 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_30' WHERE msg.client_id='0fbf5953-0dcb-5c84-98fc-0cd381eb51a9';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_32' WHERE msg.client_id='87af8629-8776-5043-8d80-72587f220032';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_34' WHERE msg.client_id='06b8ac38-ea15-5f91-8b87-ede1e622e3b0';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_21' JOIN users b ON b.username='demo_member_27' WHERE c.seed_seq=20;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_21' JOIN users b ON b.username='demo_member_28' WHERE c.seed_seq=20 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_31' WHERE msg.client_id='c2cdf737-6b00-513d-82bc-0d464e8d59b1';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_33' WHERE msg.client_id='18f8139c-49fb-52b3-89e0-cb67b952fb44';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_35' WHERE msg.client_id='d4828fd1-7be1-5297-bd2a-0d89f0692db7';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_24' JOIN users b ON b.username='demo_member_30' WHERE c.seed_seq=21;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_24' JOIN users b ON b.username='demo_member_31' WHERE c.seed_seq=21 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_32' WHERE msg.client_id='df7187ff-3546-5c69-af8a-c1f174640c32';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_34' WHERE msg.client_id='d2250d7c-9c1d-5cdf-a3ee-1c5221a2b07f';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_36' WHERE msg.client_id='44743037-a19c-5e02-a176-31ffffe9504d';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_27' JOIN users b ON b.username='demo_member_33' WHERE c.seed_seq=22;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_27' JOIN users b ON b.username='demo_member_34' WHERE c.seed_seq=22 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_33' WHERE msg.client_id='a6a46a11-62e5-5bb5-9a4b-e14d7496eddb';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_35' WHERE msg.client_id='c56176df-a907-5d6c-83be-4c0b06c977b2';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_37' WHERE msg.client_id='edbb580c-01ee-51aa-b4ca-78c76f0e7382';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_30' JOIN users b ON b.username='demo_member_36' WHERE c.seed_seq=23;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_30' JOIN users b ON b.username='demo_member_37' WHERE c.seed_seq=23 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_34' WHERE msg.client_id='38c856c1-0345-561a-8358-567a1adec8bb';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_36' WHERE msg.client_id='5e034d4f-e64a-540a-8930-efeef58650c5';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_38' WHERE msg.client_id='f4fdc679-3159-520e-a312-8406af712ba3';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_33' JOIN users b ON b.username='demo_member_39' WHERE c.seed_seq=24;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_33' JOIN users b ON b.username='demo_member_40' WHERE c.seed_seq=24 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_35' WHERE msg.client_id='a28b13af-b67f-592f-a486-6b81e0a375f8';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_37' WHERE msg.client_id='71749bb0-0c1d-51b1-9df5-0b49e65d0c66';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_39' WHERE msg.client_id='ed2eba58-a807-522f-893f-d4eb383e342d';
-INSERT IGNORE INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_36' JOIN users b ON b.username='demo_member_02' WHERE c.seed_seq=25;
+INSERT INTO chat_requests (conversation_id, sender_id, recipient_id, status) SELECT c.conversation_id, a.id, b.id, 'ACCEPTED' FROM tmp_seed_conversations c JOIN users a ON a.username='demo_member_36' JOIN users b ON b.username='demo_member_03' WHERE c.seed_seq=25 ON DUPLICATE KEY UPDATE sender_id=VALUES(sender_id), recipient_id=VALUES(recipient_id), status='ACCEPTED';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_36' WHERE msg.client_id='deea061c-9fed-55bb-b996-2ca11754a820';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_38' WHERE msg.client_id='53e11d03-373a-5b98-96dd-044ebe9c199c';
 INSERT IGNORE INTO chat_reactions (message_id, user_id, emoji) SELECT msg.id, u.id, '👍' FROM chat_messages msg JOIN users u ON u.username='demo_member_40' WHERE msg.client_id='c10d5c21-5599-59a3-a6a6-734c4bc32fb6';
+
+
+-- Additional entity coverage: follows and chat blocks, with synthetic accounts only.
+INSERT IGNORE INTO user_follows (follower_id, followed_id, created_at)
+SELECT a.id, b.id, NOW() FROM users a JOIN users b ON b.username='demo_member_02'
+WHERE a.username='demo_member_01' AND a.id<>b.id;
+INSERT IGNORE INTO user_follows (follower_id, followed_id, created_at)
+SELECT a.id, b.id, NOW() FROM users a JOIN users b ON b.username='demo_member_04'
+WHERE a.username='demo_member_03' AND a.id<>b.id;
+INSERT IGNORE INTO chat_blocks (blocker_id, blocked_id)
+SELECT a.id, b.id FROM users a JOIN users b ON b.username='demo_member_06'
+WHERE a.username='demo_member_05' AND a.id<>b.id;
+
+-- Example pending moderation records, linked to existing synthetic content.
+INSERT INTO post_reports (post_id, user_id, reason, description, status, created_at)
+SELECT p.post_id, reporter.id, 'OTHER', 'Synthetic moderation example for the demo environment.', 'PENDING', NOW()
+FROM tmp_seed_posts p JOIN users reporter ON reporter.username='demo_member_40'
+WHERE p.seed_seq=5 AND NOT EXISTS (
+  SELECT 1 FROM post_reports r WHERE r.post_id=p.post_id AND r.user_id=reporter.id AND r.status='PENDING'
+);
+INSERT INTO comment_reports (comment_id, reporter_id, reason, description, status, created_at)
+SELECT c.comment_id, reporter.id, 'OTHER', 'Synthetic comment report for the demo environment.', 'PENDING', NOW()
+FROM tmp_seed_comments c JOIN users reporter ON reporter.username='demo_member_39'
+WHERE c.seed_seq=10 AND NOT EXISTS (
+  SELECT 1 FROM comment_reports r WHERE r.comment_id=c.comment_id AND r.reporter_id=reporter.id AND r.status='PENDING'
+);
+INSERT INTO community_reports (community_id, user_id, reason, description, status, created_at)
+SELECT c.id, reporter.id, 'OTHER', 'Synthetic community report for the admin demo.', 'PENDING', NOW()
+FROM communities c JOIN users reporter ON reporter.username='demo_member_38'
+WHERE c.name='demo-cong-dong' AND NOT EXISTS (
+  SELECT 1 FROM community_reports r WHERE r.community_id=c.id AND r.user_id=reporter.id AND r.status='PENDING'
+);
+
+-- A separate private community provides a valid pending join-request scenario.
+INSERT INTO communities (owner_id, name, status, visibility, created_at, updated_at)
+SELECT owner.id, 'demo-private-lab', 'ACTIVE', 'PRIVATE', NOW(), NOW()
+FROM users owner
+WHERE owner.username='demo_owner'
+  AND NOT EXISTS (SELECT 1 FROM communities WHERE name='demo-private-lab');
+INSERT INTO community_info (community_id, category_id, description, rules, updated_at)
+SELECT c.id, cat.id, 'Nhóm riêng tư để minh họa yêu cầu tham gia và quy trình duyệt thành viên.',
+       'Tôn trọng quyền riêng tư; chỉ chia sẻ nội dung trong phạm vi cộng đồng.', NOW()
+FROM communities c JOIN categories cat ON cat.slug='programming'
+WHERE c.name='demo-private-lab'
+  AND NOT EXISTS (SELECT 1 FROM community_info ci WHERE ci.community_id=c.id);
+INSERT INTO community_members (community_id, user_id, role, status, joined_at, left_at)
+SELECT c.id, owner.id, 'OWNER', 'ACTIVE', NOW(), NULL
+FROM communities c JOIN users owner ON owner.username='demo_owner'
+WHERE c.name='demo-private-lab'
+  AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=owner.id);
+INSERT INTO community_members (community_id, user_id, role, status, joined_at, left_at)
+SELECT c.id, moderator.id, 'MODERATOR', 'ACTIVE', NOW(), NULL
+FROM communities c JOIN users moderator ON moderator.username='demo_member_09'
+WHERE c.name='demo-private-lab'
+  AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=moderator.id);
+INSERT INTO community_join_requests (community_id, applicant_id, reviewer_id, status, requested_at)
+SELECT c.id, applicant.id, NULL, 'PENDING', NOW()
+FROM communities c JOIN users applicant ON applicant.username='demo_member_40'
+WHERE c.name='demo-private-lab'
+  AND NOT EXISTS (
+    SELECT 1 FROM community_join_requests r
+    WHERE r.community_id=c.id AND r.applicant_id=applicant.id AND r.status='PENDING'
+  );
+
+-- Keep an ended ban in history while the member remains active now.
+INSERT INTO ban_history (community_id, user_id, moderator_id, reason, started_at, ended_at, created_at)
+SELECT c.id, banned.id, moderator.id, 'Synthetic historical moderation example; ban has ended.',
+       DATE_SUB(NOW(), INTERVAL 14 DAY), DATE_SUB(NOW(), INTERVAL 7 DAY), NOW()
+FROM communities c
+JOIN users banned ON banned.username='demo_member_15'
+JOIN users moderator ON moderator.username='demo_member_08'
+WHERE c.name='demo-cong-dong'
+  AND NOT EXISTS (
+    SELECT 1 FROM ban_history h
+    WHERE h.community_id=c.id AND h.user_id=banned.id AND h.moderator_id=moderator.id
+      AND h.reason='Synthetic historical moderation example; ban has ended.'
+  );
+
+-- Exercise message-level privacy and reporting using an existing synthetic direct message.
+INSERT IGNORE INTO chat_hidden_messages (message_id, user_id)
+SELECT msg.id, member.user_id
+FROM chat_messages msg
+JOIN chat_conversations conv ON conv.id=msg.conversation_id
+JOIN chat_members member ON member.conversation_id=conv.id AND member.user_id<>msg.sender_id
+WHERE conv.direct_key='demo-direct-001'
+ORDER BY msg.id, member.user_id
+LIMIT 1;
+INSERT INTO chat_message_reports
+    (message_id, sender_username, reported_text, attachment_count, reporter_id, reason, description, status, created_at)
+SELECT msg.id, sender.username, msg.body, 0, reporter.id,
+       'Synthetic demo report for message moderation.',
+       'Pending chat moderation example linked to a seeded direct message.',
+       'PENDING', NOW()
+FROM chat_messages msg
+JOIN chat_conversations conv ON conv.id=msg.conversation_id
+JOIN users sender ON sender.id=msg.sender_id
+JOIN users reporter ON reporter.username='demo_member_40'
+WHERE conv.direct_key='demo-direct-001'
+  AND sender.username<>'demo_member_40'
+  AND NOT EXISTS (
+    SELECT 1 FROM chat_message_reports r WHERE r.message_id=msg.id AND r.reporter_id=reporter.id
+  )
+ORDER BY msg.id
+LIMIT 1;
 
 -- Commit the imported synthetic dataset.
 COMMIT;

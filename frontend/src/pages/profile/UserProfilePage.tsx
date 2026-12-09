@@ -102,7 +102,7 @@ export const UserProfilePage: React.FC = () => {
     // the page fresh after profile edits in another tab/session.
     const request = isMe
       ? userService.getMe().then((response): User => ({
-          id: String(response.id ?? currentUser?.id ?? response.username),
+          id: String(response.id),
           username: response.username,
           displayName: response.profile?.displayName || response.username,
           email: response.email,

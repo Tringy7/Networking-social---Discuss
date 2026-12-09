@@ -8,7 +8,7 @@ interface AuthResponse {
 
 interface UserResponse {
   reputation?: User['reputation'];
-  id?: string | number;
+  id: string | number;
   username: string;
   email: string;
   provider?: User['provider'];
@@ -220,8 +220,8 @@ export const followService = {
   unfollow: (userId: string) => apiClient.delete<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow`),
   listFollowers: (userId: string, page = 0) => apiClient.get<FollowUserPage>(
     `/users/${encodeURIComponent(userId)}/followers?page=${page}&size=20`),
-  listFollowing: (userId: string, page = 0) => apiClient.get<FollowUserPage>(
-    `/users/${encodeURIComponent(userId)}/following?page=${page}&size=20`),
+  listFollowing: (userId: string, page = 0, size = 20) => apiClient.get<FollowUserPage>(
+    `/users/${encodeURIComponent(userId)}/following?page=${page}&size=${size}`),
 };
 
 interface CommunityApiResponse {

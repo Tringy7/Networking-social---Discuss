@@ -50,6 +50,7 @@ public class UserMapper {
         }
 
         return new UserInfoResponseDTO(
+                user.getId(),
                 user.getUsername(),
                 user.getEmail(),
                 user.getProvider(),
