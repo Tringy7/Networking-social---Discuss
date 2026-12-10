@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Settings, ShieldCheck, LogOut, Lock } from 'lucide-react';
+import { Users, Settings, ShieldCheck, LogOut, Lock, Check } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import type { Community } from '../../types';
@@ -8,6 +8,7 @@ import Avatar from '../ui/Avatar';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import CommunityMembershipButton from './CommunityMembershipButton';
+import { communityCategoryPresentation } from '../../utils/communityCategoryPresentation';
 
 interface Props {
   community: Community;
@@ -26,7 +27,9 @@ export default function CommunityCard({ community, variant = 'explore', onLeave,
   const manager = role === 'OWNER' || role === 'MODERATOR';
   const isPrivate = community.visibility === 'PRIVATE';
   const href = `/c/${community.name}`;
-  return <motion.article className="community-directory-row"
+  const categoryPresentation = communityCategoryPresentation(community.category);
+  const CategoryIcon = categoryPresentation.icon;
+  return <motion.article className={`community-directory-row${joined ? ' is-joined' : ''}`}
     initial={quiet ? false : { opacity: 0.85, y: 3 }} animate={{ opacity: 1, y: 0 }}
     transition={{ duration: quiet ? 0 : 0.18, ease: 'easeOut' }}>
     <div className="directory-card-header">
@@ -37,8 +40,9 @@ export default function CommunityCard({ community, variant = 'explore', onLeave,
       </div>
     </div>
     <div className="directory-description">
-      <div className="directory-description-meta">
-        <span className="directory-category" title={community.category}>{community.category || 'Chưa phân loại'}</span>
+    <div className="directory-description-meta">
+        <span className={`directory-category directory-category--${categoryPresentation.tone}`} title={community.category}><CategoryIcon size={13} aria-hidden="true" />{community.category || 'Chưa phân loại'}</span>
+      {joined && <span className="directory-joined-badge"><Check size={12} aria-hidden="true" /> Đã tham gia</span>}
         {isPrivate && <Badge className="gap-1"><Lock size={12} aria-hidden="true" /> Riêng tư</Badge>}
         {manager && <Badge role={role} />}
       </div>

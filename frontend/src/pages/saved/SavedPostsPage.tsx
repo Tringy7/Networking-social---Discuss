@@ -77,7 +77,7 @@ export function SavedPostsPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <section className={`profile-library${embedded ? ' is-embedded' : ''}`} aria-label="Bài viết đã lưu" aria-busy={loading}>
-      {!embedded && <PageHeader title="Bài viết đã lưu" />}
+      {!embedded && <PageHeader icon={<Bookmark size={18} />} title="Bài viết đã lưu" />}
       <div className="workspace-columns"><div className="workspace-primary">
       <form className="library-toolbar saved-search" role="search" onSubmit={(event: FormEvent) => {
         event.preventDefault(); changeSearch(draft);

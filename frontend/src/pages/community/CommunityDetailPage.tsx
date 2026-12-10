@@ -224,13 +224,6 @@ export const CommunityDetailPage: React.FC = () => {
             {isOwner && <Link className="icon-button" aria-label="Cài đặt cộng đồng" title="Cài đặt cộng đồng" to={`/c/${community.name}/settings`}><Settings size={18} /></Link>}
           </div>
         </div>
-        <div className="community-facts">
-          <span><Users size={15} /> {community.memberCount.toLocaleString('vi-VN')} thành viên</span>
-          {community.visibility === 'PRIVATE' && <span><Lock size={15} /> Riêng tư</span>}
-          {community.category && <span>{community.category}</span>}
-          <span><Calendar size={15} /> {new Date(community.createdAt).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</span>
-          {isJoined && !isCommunityLoading && !communityLoadFailed && viewerRole !== 'NONE' && <Badge role={viewerRole} />}
-        </div>
       </header>
       <div className="community-columns">
         <section className="min-w-0" aria-label="Bài viết cộng đồng">
@@ -255,6 +248,16 @@ export const CommunityDetailPage: React.FC = () => {
           </>}
         </section>
         <aside className="community-context" aria-label="Thông tin cộng đồng">
+          <section className="context-section community-about-card">
+            <div className="context-title"><h2>Thông tin cộng đồng</h2></div>
+            <dl className="community-about-facts">
+              <div><dt><Users size={15} aria-hidden="true" /> Thành viên</dt><dd>{community.memberCount.toLocaleString('vi-VN')}</dd></div>
+              {community.category && <div><dt>Danh mục</dt><dd>{community.category}</dd></div>}
+              <div><dt><Calendar size={15} aria-hidden="true" /> Ngày tạo</dt><dd>{new Date(community.createdAt).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</dd></div>
+              <div><dt><span className={`community-visibility-dot${community.visibility === 'PRIVATE' ? ' is-private' : ''}`} aria-hidden="true" /> Quyền riêng tư</dt><dd>{community.visibility === 'PRIVATE' ? 'Riêng tư' : 'Công khai'}</dd></div>
+              {isJoined && !isCommunityLoading && !communityLoadFailed && viewerRole !== 'NONE' && <div><dt>Vai trò của bạn</dt><dd><Badge role={viewerRole} /></dd></div>}
+            </dl>
+          </section>
           <section className="context-section">
             <div className="context-title"><h2>Giới thiệu</h2></div>
             <p className="entity-about-description">{community.description || 'Cộng đồng chưa có mô tả.'}</p>
