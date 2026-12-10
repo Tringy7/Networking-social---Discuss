@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import LoginSessions from '../../components/settings/LoginSessions';
 import ChangePasswordDialog from '../../components/auth/ChangePasswordDialog';
 import Button from '../../components/ui/Button';
-import { KeyRound, LogOut, CheckCircle2 } from 'lucide-react';
+import GoogleSignInButton from '../../components/auth/GoogleSignInButton';
+import { authService } from '../../services';
+import { KeyRound, LogOut, CheckCircle2, Link2, X, Unlink } from 'lucide-react';
 
 export const AccountSettingsPage: React.FC = () => {
   const { user, logout } = useAuthStore();
@@ -12,6 +14,35 @@ export const AccountSettingsPage: React.FC = () => {
 
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
+  const [showGoogleLink, setShowGoogleLink] = useState(false);
+  const handleGoogleLink = useCallback(async (credential: string) => {
+    setIsLinkingGoogle(true);
+    try {
+      const result = await authService.linkGoogle(credential);
+      if (user) useAuthStore.setState({ user: { ...user, googleEmail: result.data?.googleEmail } });
+      setShowGoogleLink(false);
+      addToast('Đã liên kết tài khoản Google.', 'success');
+    } catch (error: unknown) {
+      addToast(error instanceof Error ? error.message : 'Không thể liên kết tài khoản Google.', 'error');
+    } finally {
+      setIsLinkingGoogle(false);
+    }
+  }, [addToast, user]);
+
+  const handleUnlinkGoogle = async () => {
+    if (!window.confirm('Gỡ liên kết Google khỏi tài khoản DISCUSS này?')) return;
+    setIsLinkingGoogle(true);
+    try {
+      await authService.unlinkGoogle();
+      if (user) useAuthStore.setState({ user: { ...user, googleEmail: null } });
+      addToast('Đã gỡ liên kết Google.', 'success');
+    } catch (error: unknown) {
+      addToast(error instanceof Error ? error.message : 'Không thể gỡ liên kết Google.', 'error');
+    } finally {
+      setIsLinkingGoogle(false);
+    }
+  };
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
@@ -91,13 +122,58 @@ export const AccountSettingsPage: React.FC = () => {
               </svg>
               <div>
                 <div className="text-xs font-semibold text-[var(--text-primary)]">Google Account</div>
-                <div className="text-xs text-[var(--text-muted)]">{user?.provider === 'GOOGLE' ? 'Đăng nhập bằng Google' : 'Tài khoản Google'}</div>
+                <div className="text-xs text-[var(--text-muted)]">{user?.googleEmail || (user?.provider === 'GOOGLE' ? user.email : 'Tài khoản Google')}</div>
               </div>
             </div>
-            <span className="text-xs font-semibold text-[var(--color-success)] bg-[var(--color-success)]/15 px-2.5 py-0.5 rounded-full">
-              {user?.provider === 'GOOGLE' ? 'Đã liên kết' : user?.provider === 'LOCAL' ? 'Chưa liên kết' : 'Chưa rõ'}
-            </span>
+            {user?.googleEmail || user?.provider === 'GOOGLE' ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-[var(--color-success)] bg-[var(--color-success)]/15 px-2.5 py-1 rounded-full">
+                  Đã liên kết
+                </span>
+                {user?.provider === 'LOCAL' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    isLoading={isLinkingGoogle}
+                    onClick={handleUnlinkGoogle}
+                    leftIcon={<Unlink className="w-4 h-4" />}
+                  >
+                    Gỡ liên kết
+                  </Button>
+                )}
+              </div>
+            ) : user?.provider === 'LOCAL' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setShowGoogleLink((visible) => !visible);
+                }}
+                leftIcon={showGoogleLink ? <X className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+              >
+                {showGoogleLink ? 'Hủy' : 'Liên kết'}
+              </Button>
+            ) : (
+              <span className="text-xs text-[var(--text-muted)]">Chưa rõ</span>
+            )}
           </div>
+          {user?.provider === 'GOOGLE' && !user.googleEmail && (
+            <p className="text-xs text-[var(--text-muted)]">Google là phương thức đăng nhập duy nhất của tài khoản này.</p>
+          )}
+          {showGoogleLink && !user?.googleEmail && user?.provider !== 'GOOGLE' && (
+            <div className="pt-2 space-y-2">
+              <p className="text-xs text-[var(--text-secondary)]">
+                Chọn tài khoản Google cần liên kết; email đăng nhập DISCUSS hiện tại vẫn được giữ nguyên.
+              </p>
+              <GoogleSignInButton
+                buttonText="continue_with"
+                disabled={isLinkingGoogle}
+                onCredential={handleGoogleLink}
+              />
+            </div>
+          )}
         </div>
 
         <LoginSessions />

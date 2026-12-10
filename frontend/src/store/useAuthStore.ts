@@ -80,6 +80,7 @@ function mapUser(
     username: response.username,
     displayName: profile?.displayName || currentUser?.displayName || response.username,
     email: response.email,
+    googleEmail: response.googleEmail ?? currentUser?.googleEmail,
     provider: response.provider ?? currentUser?.provider,
     avatarUrl: profile?.avatar || currentUser?.avatarUrl || '',
     bannerUrl: profile?.banner || currentUser?.bannerUrl || '',

@@ -11,6 +11,7 @@ interface UserResponse {
   id: string | number;
   username: string;
   email: string;
+  googleEmail?: string | null;
   provider?: User['provider'];
   role: User['role'];
   status: User['status'];
@@ -94,6 +95,12 @@ export const authService = {
 
   loginSocial: (provider: string, token: string) =>
     apiClient.post<AuthResponse>(`/auth/social/${provider}`, { token }),
+
+  linkGoogle: (token: string) =>
+    apiClient.post<AuthResponse>('/auth/providers/google/link', { token }),
+
+  unlinkGoogle: () =>
+    apiClient.delete<AuthResponse>('/auth/providers/google/link'),
 
   register: (data: {
     username: string;

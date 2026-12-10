@@ -12,7 +12,7 @@ Quản lý đăng ký, xác minh email, đăng nhập thường/Google, OTP đ�
 
 ## 3. Triển khai backend
 
-Controller nhận DTO và đặt cookie; LocalAuthService phối hợp xác thực mật khẩu, email và token. TokenService quản lý phiên; JWT decoder kiểm tra token và phiên qua SessionTokenValidator. OTP và token đặt lại mật khẩu có trách nhiệm riêng, không dùng như access token. DTO thực hiện validation đầu vào ở các điểm có @Valid; kiểm tra actor/quyền/trạng thái vẫn thuộc service. Repository chịu trách nhiệm truy vấn và persistence, không phải nơi giao diện quyết định quyền. Quy tắc dữ liệu và transaction riêng của module được trình bày ở mục 7.
+`AuthController` xử lý đăng ký, xác minh email và đăng nhập; `PasswordController` xử lý khôi phục/đổi mật khẩu; `AuthSessionController` liệt kê và thu hồi phiên. Cả ba nhận DTO và ánh xạ HTTP, còn quy tắc nghiệp vụ thuộc service. `LocalAuthService` phối hợp xác thực mật khẩu/email; `TokenService` quản lý phiên; JWT decoder kiểm tra phiên qua `SessionTokenValidator`. OTP và token đặt lại mật khẩu không dùng như access token. DTO validation chạy ở các điểm có `@Valid`; service kiểm tra actor/quyền/trạng thái. Repository chịu trách nhiệm truy vấn và persistence. Quy tắc dữ liệu và transaction riêng của module được trình bày ở mục 7.
 
 ## 4. Triển khai frontend
 
@@ -53,7 +53,9 @@ User, AuthSession, RefreshToken là dữ liệu bền vững; OTP nằm trong Re
 | `POST` | `/auth/verify-email` | Xác minh email bằng OTP |
 | `POST` | `/auth/resend-otp` | Gửi lại OTP |
 | `POST` | `/auth/login` | Đăng nhập bằng username và mật khẩu |
-| `POST` | `/auth/social/{provider}` | Đăng nhập qua nhà cung cấp social |
+| `POST` | `/auth/social/{provider}` | Đăng nhập/đăng ký qua nhà cung cấp social; gửi email sau lần đăng ký Google đầu tiên |
+| `POST` | `/auth/providers/google/link` | Xác minh Google credential và gắn email Google vào tài khoản đang đăng nhập |
+| `DELETE` | `/auth/providers/google/link` | Gỡ email Google khỏi tài khoản; không cho gỡ nếu Google là cách đăng nhập duy nhất |
 | `POST` | `/auth/refresh` | Làm mới phiên/token |
 | `POST` | `/auth/logout` | Đăng xuất |
 | `POST` | `/auth/forgot-password` | Yêu cầu OTP khôi phục mật khẩu |
@@ -67,13 +69,15 @@ User, AuthSession, RefreshToken là dữ liệu bền vững; OTP nằm trong Re
 
 Bảng dùng đường dẫn chính; các alias tương thích được ghi riêng khi cần. Request, response và quy tắc quyền xem phần mô tả module và [API contract](../../integration/API_CONTRACT.md).
 
+Liên kết Google không thay email chính hoặc mật khẩu DISCUSS. Email Google được lưu riêng, phải chưa thuộc tài khoản khác và chỉ được gắn sau khi nhập OTP gửi tới chính email đó. Đăng nhập Google cho tài khoản LOCAL yêu cầu liên kết trước; hệ thống không tự ghép tài khoản chỉ dựa trên email trùng nhau.
+
 ## 9. Quyết định kỹ thuật
 
 Dùng JWT cùng bản ghi phiên cho phép thu hồi phiên, đổi lại mỗi lần xác minh cần kiểm tra trạng thái phiên. Cookie giảm việc JavaScript đọc token; CSRF đang bị tắt trong cấu hình nên không được mô tả là đã có CSRF token. Đây là phân tích lợi ích/đánh đổi của triển khai đang thấy; chưa có bằng chứng ADR xác nhận toàn bộ lý do lựa chọn ban đầu.
 
 ## 10. Kiểm thử và trạng thái triển khai
 
-Đã triển khai. Cần kiểm tra hết hạn OTP, refresh đồng thời, logout trong lúc refresh, thu hồi phiên và chuyển tài khoản.
+Tài khoản đăng ký chưa xác minh được giữ ở `PENDING`; scheduled cleanup xóa tài khoản và profile liên kết sau 24 giờ tính từ lần cập nhật đăng ký gần nhất. Job khởi chạy sau 1 phút, sau đó kiểm tra mỗi 5 phút. Đăng ký lại tài khoản `PENDING` làm mới thời điểm chờ; tài khoản `LOCKED`/`DELETED` không được đưa về `PENDING`. Cần kiểm tra hết hạn OTP, cleanup đúng hạn, giữ tài khoản đã xác minh và refresh đồng thời.
 
 Bằng chứng test trong repository: `AuthenticationWorkflowE2ETest.java`, `LocalAuthServiceTest.java`, `SocialAuthServiceTest.java`, `CommunityAuthorizationServiceTest.java`. Chưa chạy lại các suite trong đợt chỉnh tài liệu này; không xác nhận pass hoặc coverage. Xem [hướng dẫn kiểm thử](../TESTING_GUIDELINES.md) để phân biệt unit, integration và E2E.
 

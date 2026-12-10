@@ -23,6 +23,7 @@ export interface User {
   username: string;
   displayName: string;
   email: string;
+  googleEmail?: string | null;
   provider?: 'LOCAL' | 'GOOGLE';
   avatarUrl: string;
   bannerUrl: string;

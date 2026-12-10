@@ -1,4 +1,4 @@
-
+/*
 package com.discuss.discuss.config.init;
 
 import com.discuss.discuss.entity.Category;
@@ -216,3 +216,4 @@ public class CommunityDataInitializer implements CommandLineRunner {
         communityMemberRepository.save(membership);
     }
 }
+*/
