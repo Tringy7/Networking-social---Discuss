@@ -163,7 +163,7 @@ public class CommunityMemberService {
         validateJoinMembership(member);
 
         Optional<CommunityJoinRequest> pending = joinRequestRepository.findByCommunityAndApplicantAndStatus(community, user, Status.PENDING);
-        if (community.getVisibility() == CommunityVisibility.PRIVATE) {
+        if (requiresApproval(community)) {
             if (pending.isEmpty()) {
                 joinRequestRepository.save(new CommunityJoinRequest(community, user));
                 notificationEvents.enqueueCommunityMembershipNotification(
@@ -185,7 +185,7 @@ public class CommunityMemberService {
     ) {
         Community community = communitySupport.getCommunityByNameAndStatusActive(name);
         authorization.requireModeratorOrOwner(community, userService.getCurrentUser());
-        requirePrivateJoinRequests(community);
+        requireJoinApprovalEnabled(community);
         Page<CommunityJoinRequest> requests = history
                 ? joinRequestRepository.findByCommunityAndStatusNot(community, Status.PENDING, pageable)
                 : joinRequestRepository.findByCommunityAndStatus(community, Status.PENDING, pageable);
@@ -197,7 +197,7 @@ public class CommunityMemberService {
         Community community = communitySupport.getActiveCommunityForMembership(name);
         User reviewer = userService.getCurrentUser();
         authorization.requireModeratorOrOwner(community, reviewer);
-        requirePrivateJoinRequests(community);
+        requireJoinApprovalEnabled(community);
 
         CommunityJoinRequest request = joinRequestRepository.findByIdAndCommunity(id, community)
                 .orElseThrow(() -> new CommunityException(CommunityErrorCode.JOIN_REQUEST_NOT_FOUND));
@@ -222,10 +222,24 @@ public class CommunityMemberService {
         return CommunityJoinRequestDTO.from(request);
     }
 
-    private void requirePrivateJoinRequests(Community community) {
-        if (community.getVisibility() != CommunityVisibility.PRIVATE) {
+    @Transactional
+    public void withdrawJoinRequest(String name) {
+        Community community = communitySupport.getActiveCommunityForMembership(name);
+        User applicant = userService.getCurrentUser();
+        CommunityJoinRequest request = joinRequestRepository
+                .findByCommunityAndApplicantAndStatus(community, applicant, Status.PENDING)
+                .orElseThrow(() -> new CommunityException(CommunityErrorCode.JOIN_REQUEST_NOT_FOUND));
+        request.close();
+    }
+
+    private void requireJoinApprovalEnabled(Community community) {
+        if (!requiresApproval(community)) {
             throw new CommunityException(CommunityErrorCode.JOIN_REQUESTS_PRIVATE_ONLY);
         }
+    }
+
+    private boolean requiresApproval(Community community) {
+        return community.getVisibility() == CommunityVisibility.PRIVATE || community.isRequiresJoinApproval();
     }
 
     public CommunityRole getActiveRole(Community community, User user) {
@@ -351,6 +365,10 @@ public class CommunityMemberService {
 
         // If no other members remain, the community temporarily has no Owner.
         community.setOwner(successor == null ? null : successor.getUser());
+        if (successor == null) {
+            // An ownerless public community has nobody to review join requests.
+            community.setRequiresJoinApproval(false);
+        }
         communityRepository.save(community);
         if (successor == null) {
             return;

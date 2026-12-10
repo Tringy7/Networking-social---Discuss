@@ -55,6 +55,11 @@ public class NotificationEvents {
                 .communityId(communityId).warningRecipientId(ownerId).build());
     }
 
+    public void enqueueCommunityUnlockedNotification(Long adminId, Long communityId, Long ownerId) {
+        saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.COMMUNITY_UNLOCKED, adminId)
+                .communityId(communityId).warningRecipientId(ownerId).build());
+    }
+
     private OutboxEvent.OutboxEventBuilder newOutboxEvent(NotificationEventType type, Long actorId) {
         LocalDateTime now = LocalDateTime.now();
         return OutboxEvent.builder().eventType(type).actorId(actorId).status(OutboxStatus.PENDING)

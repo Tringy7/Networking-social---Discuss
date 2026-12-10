@@ -154,7 +154,7 @@ export const CommunityDetailPage: React.FC = () => {
 
   const isManager = isAuthenticated && (isOwner || community.currentUserRole === 'MODERATOR');
   const canPinPosts = isManager && canLoadPosts && POSTS_AVAILABLE;
-  const canReviewJoinRequests = canLoadPosts && isAuthenticated && community.visibility === 'PRIVATE'
+  const canReviewJoinRequests = isAuthenticated && (community.visibility === 'PRIVATE' || community.requiresJoinApproval)
     && (community.currentUserRole === 'OWNER' || community.currentUserRole === 'MODERATOR');
   const canEditMedia = !isCommunityLoading && canEditCommunityMedia(community, user, isAuthenticated);
   const viewerRole = isOwner ? 'OWNER' : community.currentUserRole;
@@ -209,19 +209,24 @@ export const CommunityDetailPage: React.FC = () => {
           </div>
           <div className="community-heading"><h1 className="editorial-title">{community.displayName || community.name}</h1><p className="community-handle">c/{community.name}</p></div>
           <div className="community-actions">
-            {canReviewJoinRequests && <Link
-              to={`/c/${encodeURIComponent(community.name)}/moderation`}
-              className="icon-button" aria-label="Hàng đợi kiểm duyệt" title="Hàng đợi kiểm duyệt">
-              <ShieldAlert size={18} aria-hidden="true" />
-            </Link>}
-            {isManager && <Link className="icon-button" aria-label="Xử lý báo cáo" title="Xử lý báo cáo"
-              to={`/c/${encodeURIComponent(community.name)}/moderation?tab=reports`}><ClipboardCheck size={18} /></Link>}
-            {!privateContentLocked && <CommunityMembershipButton community={community} />}
-            {isJoined && !privateContentLocked && community.status === 'ACTIVE' && <Button variant="outline" size="sm" onClick={() => navigate(createPostPath)} leftIcon={<Plus size={15} />}>Đăng bài</Button>}
-            {isJoined && !isCommunityLoading && <CommunityNotificationToggle key={`${user?.id}:${community.name}`} name={community.name} iconOnly />}
-            <button type="button" className="icon-button" aria-label="Chia sẻ cộng đồng" title="Chia sẻ cộng đồng" onClick={shareCommunity}><Share2 size={18} /></button>
-            <button type="button" className="icon-button" aria-label="Báo cáo cộng đồng" title="Báo cáo cộng đồng" onClick={() => setIsReportOpen(true)}><Flag size={18} /></button>
-            {isOwner && <Link className="icon-button" aria-label="Cài đặt cộng đồng" title="Cài đặt cộng đồng" to={`/c/${community.name}/settings`}><Settings size={18} /></Link>}
+            {(canReviewJoinRequests || isManager) && <div className="community-actions-group community-actions-group--management" aria-label="Công cụ quản lý">
+              {canReviewJoinRequests && <Link to={`/c/${encodeURIComponent(community.name)}/moderation`} className="community-action-review"
+                aria-label="Duyệt yêu cầu tham gia" title="Duyệt yêu cầu tham gia">
+                <ShieldAlert size={16} aria-hidden="true" /><span>Duyệt yêu cầu</span>
+              </Link>}
+              {isManager && <Link className="icon-button" aria-label="Xử lý báo cáo" title="Xử lý báo cáo"
+                to={`/c/${encodeURIComponent(community.name)}/moderation?tab=reports`}><ClipboardCheck size={18} /></Link>}
+            </div>}
+            {(!privateContentLocked || (isJoined && community.status === 'ACTIVE')) && <div className="community-actions-group community-actions-group--primary" aria-label="Thao tác cộng đồng">
+              {!privateContentLocked && <CommunityMembershipButton community={community} />}
+              {isJoined && !privateContentLocked && community.status === 'ACTIVE' && <Button variant="outline" size="sm" onClick={() => navigate(createPostPath)} leftIcon={<Plus size={15} />}>Đăng bài</Button>}
+            </div>}
+            <div className="community-actions-group community-actions-group--utility" aria-label="Thao tác khác">
+              {isJoined && !isCommunityLoading && <CommunityNotificationToggle key={`${user?.id}:${community.name}`} name={community.name} iconOnly />}
+              <button type="button" className="icon-button" aria-label="Chia sẻ cộng đồng" title="Chia sẻ cộng đồng" onClick={shareCommunity}><Share2 size={18} /></button>
+              <button type="button" className="icon-button" aria-label="Báo cáo cộng đồng" title="Báo cáo cộng đồng" onClick={() => setIsReportOpen(true)}><Flag size={18} /></button>
+              {isOwner && <Link className="icon-button" aria-label="Cài đặt cộng đồng" title="Cài đặt cộng đồng" to={`/c/${community.name}/settings`}><Settings size={18} /></Link>}
+            </div>
           </div>
         </div>
       </header>
@@ -232,7 +237,7 @@ export const CommunityDetailPage: React.FC = () => {
             <p>{isAuthenticated && community.joinRequestPending ? 'Yêu cầu của bạn đang chờ duyệt.' : 'Bạn cần được duyệt tham gia để xem bài viết.'}</p>
             {!isCommunityLoading && !communityLoadFailed && <div className="mt-4"><CommunityMembershipButton community={community} /></div>}
           </div> : <>
-            <EditorialTabs label="Sắp xếp bài viết cộng đồng" options={[{ id: 'latest', label: 'Mới nhất', icon: <Clock /> }, { id: 'popular', label: 'Sôi nổi', icon: <Flame /> }]} value={tab} onChange={setTab} trailing={`${sortedPosts.length} bài viết`} />
+            <EditorialTabs label="Sắp xếp bài viết cộng đồng" options={[{ id: 'latest', label: 'Mới nhất', icon: <Clock /> }, { id: 'popular', label: 'Sôi nổi', icon: <Flame /> }]} value={tab} onChange={setTab} />
             {!POSTS_AVAILABLE && <p className="feed-notice">Bài viết mẫu · Tương tác được lưu trong phiên hiện tại.</p>}
             {postsLoading && <p role="status" className="feed-notice">Đang tải bài viết…</p>}
             <div className="discussion-list discussion-cards">{sortedPosts.map((post) => <PostCard key={post.id} post={post} showCommunity={false}

@@ -79,7 +79,7 @@ User -> UI: Open Explore communities
 activate UI
 
 alt Browse all active communities
-    UI -> App: GET /explore?page={page}&size={size}
+    UI -> App: GET /communities?page={page}&size={size}
     activate App
 
     App -> DB: Find active communities and member counts
@@ -122,7 +122,7 @@ deactivate UI
 @enduml
 ```
 
-1. The interface requests a page from `GET /explore`, `GET /categories/{slug}/communities`, or `GET /communities?filter=...` depending on the selected view.
+1. The interface requests a page from `GET /communities`, `GET /categories/{slug}/communities`, or `GET /communities?filter=...` depending on the selected view.
 2. The backend restricts results to active communities and returns paginated previews with member counts.
 
 ## 2. Create a Community

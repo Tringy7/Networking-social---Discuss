@@ -63,7 +63,7 @@ public class PasswordController {
         localAuthService.requestChangePasswordOtp();
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookieUtil.clearCookie(
                         CookieUtil.CHANGE_PASSWORD_TOKEN_COOKIE, "/auth/change-password").toString())
-                .body(new ApiResponse("Mã OTP đã được gửi đến email tài khoản của bạn."));
+                .body(new ApiResponse("An OTP has been sent to your account email address."));
     }
 
     @PostMapping("/change-password/verify")
@@ -71,7 +71,7 @@ public class PasswordController {
         String token = localAuthService.verifyChangePasswordOtp(request.code());
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE,
                         cookieUtil.buildChangePasswordTokenCookie(token).toString())
-                .body(new ApiResponse("Xác thực OTP thành công."));
+                .body(new ApiResponse("OTP verified successfully."));
     }
 
     @PatchMapping("/change-password")
@@ -82,6 +82,6 @@ public class PasswordController {
         return ResponseEntity.ok().headers(cookieUtil.buildClearedAuthHeaders())
                 .header(HttpHeaders.SET_COOKIE, cookieUtil.clearCookie(
                         CookieUtil.CHANGE_PASSWORD_TOKEN_COOKIE, "/auth/change-password").toString())
-                .body(new ApiResponse("Đổi mật khẩu thành công."));
+                .body(new ApiResponse("Password changed successfully."));
     }
 }

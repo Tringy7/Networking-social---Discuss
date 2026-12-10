@@ -242,6 +242,7 @@ interface CommunityApiResponse {
   category?: string | { id?: number; name?: string; slug?: string } | null;
   categoryName?: string | null;
   visibility: Community['visibility'];
+  requiresJoinApproval?: boolean;
   status?: string;
   communityStatus?: string;
   categoryId?: number | null;
@@ -299,6 +300,7 @@ function mapCommunity(value: CommunityApiResponse): Community {
     bannerUrl: value.bannerUrl || '',
     category: (value.categoryName || categoryName || 'Công nghệ') as Community['category'],
     visibility: value.visibility,
+    requiresJoinApproval: value.requiresJoinApproval ?? false,
     status: mapCommunityStatus(value.status || value.communityStatus),
     memberCount: value.memberCount,
     currentUserRole: value.currentUserRole || value.myRole || (value.joined ? 'MEMBER' : 'NONE'),
@@ -389,6 +391,8 @@ export const communityService = {
     ),
   reviewJoinRequest: (name: string, id: number, approved: boolean) =>
     apiClient.patch<CommunityJoinRequest>(`/communities/${encodeURIComponent(name)}/join-requests/${id}`, { approved }),
+  withdrawJoinRequest: (name: string) =>
+    apiClient.delete(`/communities/${encodeURIComponent(name)}/join-requests/me`),
   listByCategory: async (slug: string): Promise<Community[]> =>
     (await getAllCommunityPages(`/categories/${encodeURIComponent(slug)}/communities`)).map(mapCommunity),
   search: async (query: string): Promise<Community[]> => {
@@ -417,6 +421,7 @@ export const communityService = {
     description: string;
     categoryId: number;
     visibility: Community['visibility'];
+    requiresJoinApproval?: boolean;
   }) => {
     const response = await apiClient.post<CommunityApiResponse>('/communities', {
       rules: data.rules,
@@ -424,6 +429,7 @@ export const communityService = {
       description: data.description,
       categoryId: data.categoryId,
       visibility: data.visibility,
+      requiresJoinApproval: data.requiresJoinApproval ?? false,
     });
     return { ...mapCommunity(response), currentUserRole: 'OWNER' as const };
   },
@@ -442,6 +448,7 @@ export const communityService = {
         description: data.description,
         categoryId,
         visibility: data.visibility,
+        requiresJoinApproval: data.requiresJoinApproval,
       }
     );
     return mapCommunity(response);
@@ -685,6 +692,7 @@ function mapNotification(item: NotificationResponse): NotificationItem {
   const communityLabel = item.communityName ? `c/${item.communityName}` : 'cộng đồng';
   const messages = {
     COMMUNITY_LOCKED: `Cộng đồng ${communityLabel} của bạn đã bị khóa bởi quản trị viên.`,
+    COMMUNITY_UNLOCKED: `Cộng đồng ${communityLabel} của bạn đã được quản trị viên mở khóa.`,
     COMMUNITY_JOIN_CONFIRMED: `Bạn đã tham gia ${communityLabel}.`,
     COMMUNITY_MEMBER_JOINED: `đã tham gia ${communityLabel}.`,
     COMMUNITY_JOIN_REQUEST_SENT: `Bạn đã gửi yêu cầu tham gia ${communityLabel}. Yêu cầu đang chờ duyệt.`,
@@ -721,13 +729,13 @@ function mapNotification(item: NotificationResponse): NotificationItem {
     targetUrl = query.size ? `/reports/mine?${query}` : '/reports/mine';
   }
   const isMembershipNotification = item.type.startsWith('COMMUNITY_JOIN_') || item.type === 'COMMUNITY_MEMBER_JOINED';
-  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED') && item.communityName) {
+  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED' || item.type === 'COMMUNITY_UNLOCKED') && item.communityName) {
     const communityPath = `/c/${encodeURIComponent(item.communityName)}`;
     targetUrl = item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED'
       ? `${communityPath}/moderation?tab=join-requests`
       : communityPath;
   }
-  const showActor = item.type !== 'COMMUNITY_LOCKED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
+  const showActor = item.type !== 'COMMUNITY_LOCKED' && item.type !== 'COMMUNITY_UNLOCKED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
     || item.type === 'COMMUNITY_MEMBER_JOINED' || item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED');
   return {
     id: String(item.id), type: item.type,

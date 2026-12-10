@@ -1,12 +1,12 @@
 import PageHeader from '../../components/ui/PageHeader';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useCommunityStore } from '../../store/useCommunityStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import CommunityCard from '../../components/community/CommunityCard.tsx';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
-import { Search, SlidersHorizontal, RotateCcw, Loader2, Sparkles, UsersRound, Compass } from 'lucide-react';
+import { Search, SlidersHorizontal, RotateCcw, Loader2, Sparkles, Compass } from 'lucide-react';
 import { categoryService } from '../../services';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -21,7 +21,7 @@ import { communityCategoryPresentation } from '../../utils/communityCategoryPres
 export const ExplorePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { communities, hydrate, hydrateByCategory, hydrateSearch } = useCommunityStore();
+  const { communities, hydrate, hydrateByCategory, hydrateSearch, hydrateMine } = useCommunityStore();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { addToast } = useToastStore();
   const [isLoadingCommunities, setIsLoadingCommunities] = useState(true);
@@ -33,6 +33,8 @@ export const ExplorePage: React.FC = () => {
   const [categories, setCategories] = useState<Array<{ id: number; name: string; slug: string }>>([]);
   const [sortBy, setSortBy] = useState<'all' | 'members' | 'newest' | 'alphabetical'>('all');
   const [visibleCounts, setVisibleCounts] = useState<Record<string, number>>({});
+  const [initiallyJoinedIds, setInitiallyJoinedIds] = useState<Set<string> | null>(null);
+  const membershipSnapshotAuth = useRef<boolean | null>(null);
 
   useEffect(() => {
     categoryService.list().then(setCategories).catch(() => setCategories([]));
@@ -47,12 +49,27 @@ export const ExplorePage: React.FC = () => {
     let active = true;
     setIsLoadingCommunities(true);
     setLoadFailed(false);
-    const loadCommunities = debouncedSearch && !slug
-      ? hydrateSearch(debouncedSearch)
-      : slug
-        ? hydrateByCategory(slug)
-        : hydrate();
-    loadCommunities
+    const load = async () => {
+      if (membershipSnapshotAuth.current !== isAuthenticated) {
+        membershipSnapshotAuth.current = isAuthenticated;
+        setInitiallyJoinedIds(null);
+        if (isAuthenticated) {
+          try { await hydrateMine(); } catch { /* Keep discovery usable if the personal list is unavailable. */ }
+        }
+        const joinedIds = isAuthenticated
+          ? useCommunityStore.getState().myCommunities.map((community) => community.id)
+          : [];
+        if (active) setInitiallyJoinedIds(new Set(joinedIds));
+      }
+
+      const loadCommunities = debouncedSearch && !slug
+        ? hydrateSearch(debouncedSearch)
+        : slug
+          ? hydrateByCategory(slug)
+          : hydrate();
+      await loadCommunities;
+    };
+    load()
       .catch((error: unknown) => {
         if (active) {
           setLoadFailed(true);
@@ -63,7 +80,7 @@ export const ExplorePage: React.FC = () => {
         if (active) setIsLoadingCommunities(false);
       });
     return () => { active = false; };
-  }, [addToast, debouncedSearch, hydrate, hydrateByCategory, hydrateSearch, retryCount, slug]);
+  }, [addToast, debouncedSearch, hydrate, hydrateByCategory, hydrateMine, hydrateSearch, isAuthenticated, retryCount, slug]);
 
   const selectedCategory = slug || '';
 
@@ -91,31 +108,27 @@ export const ExplorePage: React.FC = () => {
     });
   }, [communities, categories, searchQuery, selectedCategory, sortBy]);
 
-  const joinedCommunities = useMemo(
-    () => filteredCommunities.filter((community) => ['OWNER', 'MODERATOR', 'MEMBER'].includes(community.currentUserRole)),
-    [filteredCommunities]
-  );
-  const otherCommunities = useMemo(
-    () => filteredCommunities.filter((community) => !['OWNER', 'MODERATOR', 'MEMBER'].includes(community.currentUserRole)),
-    [filteredCommunities]
+  const discoveryCommunities = useMemo(
+    () => filteredCommunities.filter((community) => !initiallyJoinedIds?.has(community.id)),
+    [filteredCommunities, initiallyJoinedIds]
   );
   const isAllView = !selectedCategory && !searchQuery.trim();
   const recommendedCommunities = useMemo(
-    () => [...otherCommunities].sort((a, b) => b.memberCount - a.memberCount).slice(0, 6),
-    [otherCommunities]
+    () => [...discoveryCommunities].sort((a, b) => b.memberCount - a.memberCount),
+    [discoveryCommunities]
   );
   const categoryGroups = useMemo(() => categories
     .map((category) => ({
       ...category,
-      communities: otherCommunities.filter((community) => community.category === category.name),
+      communities: discoveryCommunities.filter((community) => community.category === category.name),
     }))
-    .filter((category) => category.communities.length > 0), [categories, otherCommunities]);
+    .filter((category) => category.communities.length > 0), [categories, discoveryCommunities]);
 
   useEffect(() => {
     setVisibleCounts({});
   }, [selectedCategory, debouncedSearch, sortBy]);
 
-  const renderCommunityGroup = (key: string, items: typeof otherCommunities) => {
+  const renderCommunityGroup = (key: string, items: typeof discoveryCommunities) => {
     const visibleCount = visibleCounts[key] ?? 6;
     const visibleItems = items.slice(0, visibleCount);
     const remainingCount = Math.max(0, items.length - visibleItems.length);
@@ -207,7 +220,7 @@ export const ExplorePage: React.FC = () => {
       <section className="directory-results" aria-label="Danh sách cộng đồng" aria-busy={isLoadingCommunities}>
         <div className="directory-results-heading">
           <div aria-live="polite" className="text-sm font-medium text-[var(--text-secondary)]">
-            {isLoadingCommunities ? 'Đang tải danh sách cộng đồng…' : <><span className="text-[var(--text-primary)]">{filteredCommunities.length}</span> cộng đồng</>}
+            {isLoadingCommunities ? 'Đang tải danh sách cộng đồng…' : <><span className="text-[var(--text-primary)]">{discoveryCommunities.length}</span> cộng đồng</>}
           </div>
           {(selectedCategory !== '' || searchQuery || sortBy !== 'all') && (
             <button
@@ -231,28 +244,9 @@ export const ExplorePage: React.FC = () => {
             <p className="text-sm text-[var(--text-secondary)]">Kiểm tra kết nối rồi thử lại.</p>
             <Button variant="secondary" size="sm" onClick={() => setRetryCount((count) => count + 1)}>Thử lại</Button>
           </div>
-        ) : otherCommunities.length > 0 || joinedCommunities.length > 0 ? (
+        ) : discoveryCommunities.length > 0 ? (
           <div className="directory-groups">
-            {joinedCommunities.length > 0 && (
-              <section className="directory-group directory-group--joined" aria-labelledby="joined-communities-title">
-                      <div className="directory-group-heading">
-                  <div className="directory-group-title">
-                    <span className="directory-group-icon directory-group-icon--joined"><UsersRound size={17} aria-hidden="true" /></span>
-                    <div>
-                      <h2 id="joined-communities-title">Cộng đồng đã tham gia</h2>
-                      <p>Các cộng đồng của bạn, luôn được ưu tiên hiển thị ở đây.</p>
-                    </div>
-                  </div>
-                  <span className="directory-group-count">{joinedCommunities.length}</span>
-                </div>
-                <div className="community-directory">
-                  {joinedCommunities.map((community) => (
-                    <CommunityCard key={community.id} community={community} />
-                  ))}
-                </div>
-              </section>
-            )}
-            {isAllView && otherCommunities.length > 0 ? (
+            {isAllView ? (
               <>
                 <section className="directory-group" aria-labelledby="recommended-communities-title">
                       <div className="directory-group-heading">
@@ -264,7 +258,7 @@ export const ExplorePage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                {renderCommunityGroup('recommended', otherCommunities)}
+                {renderCommunityGroup('recommended', recommendedCommunities)}
                 </section>
                 {categoryGroups.map((category) => {
                   const presentation = communityCategoryPresentation(category.name);
@@ -278,7 +272,7 @@ export const ExplorePage: React.FC = () => {
                   </section>;
                 })}
               </>
-            ) : otherCommunities.length > 0 && (
+            ) : (
               <section className="directory-group" aria-labelledby="other-communities-title">
                 <div className="directory-group-heading">
                   <div className="directory-group-title">
@@ -288,13 +282,10 @@ export const ExplorePage: React.FC = () => {
                       <p>Tìm thêm nơi phù hợp và tham gia cuộc trò chuyện.</p>
                     </div>
                   </div>
-                  <span className="directory-group-count">{otherCommunities.length}</span>
+                  <span className="directory-group-count">{discoveryCommunities.length}</span>
                 </div>
-                {renderCommunityGroup('filtered', otherCommunities)}
+                {renderCommunityGroup('filtered', discoveryCommunities)}
               </section>
-            )}
-            {isAuthenticated && joinedCommunities.length === 0 && (
-              <p className="directory-join-hint">Bạn chưa tham gia cộng đồng nào. Những cộng đồng bạn tham gia sẽ xuất hiện ở đầu danh sách.</p>
             )}
           </div>
         ) : (

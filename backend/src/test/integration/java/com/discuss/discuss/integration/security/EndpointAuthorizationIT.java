@@ -32,7 +32,7 @@ class EndpointAuthorizationIT extends AbstractApiIntegrationTest {
             return endpoint.method().equals(RequestMethod.GET.name());
         }
         if (!endpoint.method().equals(RequestMethod.GET.name())) return false;
-        return path.equals("/explore") || path.startsWith("/explore/") || path.equals("/categories")
+        return path.equals("/categories")
                 || path.equals("/communities") || path.equals("/communities/default-rules")
                 || path.matches("/communities/[^/]+(?:/(?:members|posts))?")
                 || path.matches("/categories/[^/]+/communities") || path.equals("/posts")

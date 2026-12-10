@@ -71,6 +71,7 @@ export interface Community {
   bannerUrl: string;
   category: CommunityCategory;
   visibility: CommunityVisibility;
+  requiresJoinApproval: boolean;
   status: 'ACTIVE' | 'RESTRICTED' | 'BANNED';
   memberCount: number;
   currentUserRole: CommunityMemberRole;
@@ -222,7 +223,7 @@ export type NotificationType = 'COMMUNITY_POST_CREATED' | 'POST_COMMENTED' | 'CO
   | 'REPORT_SUBMITTED' | 'REPORT_REVIEWED' | 'REPORT_WARNING'
   | 'COMMUNITY_JOIN_CONFIRMED' | 'COMMUNITY_MEMBER_JOINED'
   | 'COMMUNITY_JOIN_REQUEST_SENT' | 'COMMUNITY_JOIN_REQUEST_RECEIVED'
-  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED' | 'NEW_FOLLOWER';
+  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED' | 'COMMUNITY_UNLOCKED' | 'NEW_FOLLOWER';
 
 export interface FollowSummary {
   following: boolean;

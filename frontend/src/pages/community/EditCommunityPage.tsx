@@ -23,7 +23,7 @@ const tabs = [
   { id: 'rules', label: 'Nội quy', icon: BookOpen, description: 'Đặt những nguyên tắc chung cho các cuộc thảo luận.' },
   { id: 'members', label: 'Thành viên', icon: Users, description: 'Quản lý thành viên, kiểm duyệt viên và quyền sở hữu cộng đồng.' },
   { id: 'reports', label: 'Báo cáo', icon: ShieldAlert, description: 'Xem và xử lý báo cáo bài viết, bình luận trong cộng đồng.' },
-  { id: 'privacy', label: 'Quyền riêng tư', icon: Lock, description: 'Chọn cách mọi người tìm thấy và tham gia cộng đồng.' },
+  { id: 'privacy', label: 'Quyền riêng tư', icon: Lock, description: 'Chọn khả năng hiển thị và cách thành viên mới tham gia.' },
 ] as const;
 type SettingsTab = typeof tabs[number]['id'];
 type Category = { id: number; name: string; slug: string };
@@ -50,6 +50,8 @@ function CommunitySettings({ community }: { community: Community }) {
   const [category, setCategory] = useState(community.category as string);
   const [rules, setRules] = useState(community.rules);
   const [visibility, setVisibility] = useState(community.visibility);
+  const [requiresJoinApproval, setRequiresJoinApproval] = useState(community.requiresJoinApproval);
+  const approvalRequired = visibility === 'PRIVATE' || requiresJoinApproval;
   const [avatarFile, setAvatarFile] = useState<File>();
   const [bannerFile, setBannerFile] = useState<File>();
   const [cropKind, setCropKind] = useState<ProfileImageKind | null>(null);
@@ -69,7 +71,7 @@ function CommunitySettings({ community }: { community: Community }) {
     members: false,
     reports: false,
     rules: rules !== community.rules,
-    privacy: visibility !== community.visibility,
+    privacy: visibility !== community.visibility || approvalRequired !== (community.visibility === 'PRIVATE' || community.requiresJoinApproval),
   };
 
   useEffect(() => {
@@ -78,9 +80,13 @@ function CommunitySettings({ community }: { community: Community }) {
     const revealSelection = () => {
       const selected = nav.querySelector<HTMLElement>('[aria-current="page"]');
       if (!selected || nav.scrollWidth <= nav.clientWidth) return;
-      const left = nav.scrollLeft + selected.getBoundingClientRect().left - nav.getBoundingClientRect().left
-        - (nav.clientWidth - selected.clientWidth) / 2;
-      nav.scrollTo({ left: Math.max(0, left), behavior: 'instant' });
+      const navBounds = nav.getBoundingClientRect();
+      const selectedBounds = selected.getBoundingClientRect();
+      if (selectedBounds.left < navBounds.left) {
+        nav.scrollTo({ left: Math.max(0, nav.scrollLeft + selectedBounds.left - navBounds.left), behavior: 'instant' });
+      } else if (selectedBounds.right > navBounds.right) {
+        nav.scrollTo({ left: nav.scrollLeft + selectedBounds.right - navBounds.right, behavior: 'instant' });
+      }
     };
     revealSelection();
     const observer = new ResizeObserver(revealSelection);
@@ -101,7 +107,7 @@ function CommunitySettings({ community }: { community: Community }) {
   const discard = () => {
     if (activeTab.id === 'general') { setDescription(community.description); setCategory(community.category); }
     if (activeTab.id === 'rules') setRules(community.rules);
-    if (activeTab.id === 'privacy') setVisibility(community.visibility);
+    if (activeTab.id === 'privacy') { setVisibility(community.visibility); setRequiresJoinApproval(community.requiresJoinApproval); }
     if (activeTab.id === 'appearance') { setAvatarFile(undefined); setBannerFile(undefined); }
   };
 
@@ -123,7 +129,7 @@ function CommunitySettings({ community }: { community: Community }) {
         const saved = useCommunityStore.getState().communities.find((item) => item.name === community.name);
         setRules(saved?.rules ?? rules);
       } else if (activeTab.id === 'privacy') {
-        await store.updateCommunity(community.name, { visibility });
+        await store.updateCommunity(community.name, { visibility, requiresJoinApproval: approvalRequired });
       } else {
         if (avatarFile) { await store.uploadAvatar(community.name, avatarFile); setAvatarFile(undefined); }
         if (bannerFile) { await store.uploadBanner(community.name, bannerFile); setBannerFile(undefined); }
@@ -198,11 +204,15 @@ function CommunitySettings({ community }: { community: Community }) {
             <p className="community-settings-image-note">Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB. Bạn có thể cắt và căn chỉnh ảnh trước khi lưu.</p>
           </div>}
           {activeTab.id === 'rules' && <CommunityRulesEditor value={rules} onChange={setRules} disabled={saving} />}
-          {activeTab.id === 'privacy' && <div className="community-settings-privacy" role="radiogroup" aria-label="Quyền riêng tư cộng đồng">
+          {activeTab.id === 'privacy' && <div className="community-settings-privacy" role="group" aria-label="Quyền riêng tư và tham gia cộng đồng">
             {(['PUBLIC', 'PRIVATE'] as const).map((value) => <label key={value} className={`community-settings-privacy-option ${visibility === value ? 'is-selected' : ''}`}>
               <input type="radio" name="community-visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
-              {value === 'PUBLIC' ? <Globe size={20} /> : <Lock size={20} />}<span><strong>{value === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</strong><span>{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy và tham gia cộng đồng.' : 'Yêu cầu tham gia cần được chủ cộng đồng hoặc người điều hành duyệt.'}</span></span><Check size={17} className="community-settings-selected-check" />
+              {value === 'PUBLIC' ? <Globe size={20} /> : <Lock size={20} />}<span><strong>{value === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</strong><span>{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy và xem nội dung cộng đồng.' : 'Chỉ thành viên mới xem được nội dung.'}</span></span><Check size={17} className="community-settings-selected-check" />
             </label>)}
+            <label className={`community-settings-privacy-option ${approvalRequired ? 'is-selected' : ''}`}>
+              <input type="checkbox" checked={approvalRequired} disabled={visibility === 'PRIVATE'} onChange={(event) => setRequiresJoinApproval(event.target.checked)} />
+              <Lock size={20} /><span><strong>Duyệt thành viên mới</strong><span>{visibility === 'PRIVATE' ? 'Cộng đồng riêng tư luôn cần duyệt yêu cầu tham gia.' : 'Bật để chủ sở hữu hoặc kiểm duyệt viên duyệt yêu cầu; tắt để tham gia ngay.'}</span></span><Check size={17} className="community-settings-selected-check" />
+            </label>
           </div>}
         </fieldset>
         <footer className="community-settings-footer"><p aria-live="polite">{dirty[activeTab.id] ? 'Có thay đổi chưa lưu trong mục này.' : 'Các thay đổi trong mục này đã được lưu.'}</p><div><Button type="button" variant="ghost" size="sm" disabled={saving || !dirty[activeTab.id]} onClick={discard}>Hoàn tác</Button><Button type="submit" size="sm" disabled={!dirty[activeTab.id]} isLoading={saving} leftIcon={<Check size={15} />}>Lưu thay đổi</Button></div></footer>

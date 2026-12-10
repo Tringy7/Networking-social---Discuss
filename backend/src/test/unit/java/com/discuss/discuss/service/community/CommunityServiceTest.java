@@ -141,9 +141,9 @@ class CommunityServiceTest {
 
     @Test
     void getCommunitiesByCategorySlugPreservesCategoryAndActiveFilter() {
-        when(repository.findAllByCategorySlug("tech", CommunityStatus.ACTIVE, pageable)).thenReturn(Page.empty(pageable));
+        when(repository.findAllByInfo_Category_SlugAndStatus("tech", CommunityStatus.ACTIVE, pageable)).thenReturn(Page.empty(pageable));
         assertThat(service.getCommunitiesByCategorySlug("tech", pageable).getContent()).isEmpty();
-        verify(repository).findAllByCategorySlug("tech", CommunityStatus.ACTIVE, pageable);
+        verify(repository).findAllByInfo_Category_SlugAndStatus("tech", CommunityStatus.ACTIVE, pageable);
     }
 
     @Test
