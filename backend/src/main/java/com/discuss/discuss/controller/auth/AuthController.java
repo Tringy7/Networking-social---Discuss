@@ -8,7 +8,6 @@ import com.discuss.discuss.mapper.auth.AuthMapper;
 import com.discuss.discuss.service.auth.LocalAuthService;
 import com.discuss.discuss.service.auth.TokenService;
 import com.discuss.discuss.service.auth.social.SocialAuthService;
-import com.discuss.discuss.service.auth.email.EmailService;
 import com.discuss.discuss.utils.CookieUtil;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -35,7 +34,6 @@ public class AuthController {
     private final SocialAuthService socialAuthService;
     private final TokenService tokenService;
     private final CookieUtil cookieUtil;
-    private final EmailService emailService;
 
     public record SocialLoginRequestDTO(@NotBlank String token) {}
     public record ResendOtpRequestDTO(@NotBlank @Email String email) {}

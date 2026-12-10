@@ -12,7 +12,7 @@ Quản lý đăng ký, xác minh email, đăng nhập thường/Google, OTP đ�
 
 ## 3. Triển khai backend
 
-`AuthController` xử lý đăng ký, xác minh email và đăng nhập; `PasswordController` xử lý khôi phục/đổi mật khẩu; `AuthSessionController` liệt kê và thu hồi phiên. Cả ba nhận DTO và ánh xạ HTTP, còn quy tắc nghiệp vụ thuộc service. `LocalAuthService` phối hợp xác thực mật khẩu/email; `TokenService` quản lý phiên; JWT decoder kiểm tra phiên qua `SessionTokenValidator`. OTP và token đặt lại mật khẩu không dùng như access token. DTO validation chạy ở các điểm có `@Valid`; service kiểm tra actor/quyền/trạng thái. Repository chịu trách nhiệm truy vấn và persistence. Quy tắc dữ liệu và transaction riêng của module được trình bày ở mục 7.
+`AuthController` xử lý đăng ký, xác minh email và đăng nhập; `PasswordController` xử lý khôi phục/đổi mật khẩu; `AuthProviderController` liên kết/gỡ Google; `AuthSessionController` liệt kê và thu hồi phiên. Controller nhận DTO và ánh xạ HTTP, còn quy tắc nghiệp vụ thuộc service. `LocalAuthService` phối hợp xác thực mật khẩu/email; `SocialAuthService` xác minh credential, tìm/tạo tài khoản social và cấp phiên; `GoogleAccountLinkService` gắn hoặc gỡ email Google; `TokenService` quản lý phiên; JWT decoder kiểm tra phiên qua `SessionTokenValidator`. Factory hiện chỉ đăng ký `GoogleAuthProvider`, nên Google là provider social đang được hỗ trợ. OTP và token đặt lại mật khẩu không dùng như access token. DTO validation chạy ở các điểm có `@Valid`; service kiểm tra actor/quyền/trạng thái. Repository chịu trách nhiệm truy vấn và persistence. Quy tắc dữ liệu và transaction riêng của module được trình bày ở mục 7.
 
 ## 4. Triển khai frontend
 
@@ -28,22 +28,24 @@ Người dùng gửi username/password → xác thực và phát cookie → fron
 
 Tiền điều kiện là phiên hợp lệ cho thao tác được bảo vệ và tài nguyên còn ở trạng thái cho phép. Nếu không đáp ứng, backend trả lỗi thay vì thực hiện chuyển trạng thái; UI cần giữ dữ liệu nhập và phản ánh lỗi. Không tự động coi lỗi mạng là thao tác chắc chắn chưa commit.
 
+Google OAuth có hai trường hợp. Khi user local đang đăng nhập liên kết Google trong Settings, backend xác minh ID token, lấy email Google đã xác minh, kiểm tra email chưa gắn với user khác rồi lưu vào `users.google_email`; bước này không gửi OTP email. Khi đăng nhập Google, backend tra `google_email` trước và cấp phiên cho đúng user DISCUSS đã liên kết. Đăng ký lần đầu bằng Google tạo user ACTIVE với `email` và `google_email` cùng bằng email đã xác minh. Nếu email Google chỉ trùng `users.email` của một tài khoản LOCAL chưa liên kết, backend từ chối đăng nhập social; user cần đăng nhập local rồi chủ động liên kết Google. Không tự gộp tài khoản chỉ bằng email trùng.
+
 ```mermaid
 sequenceDiagram
     participant UI as Auth store
-    participant S as LocalAuthService
-    participant DB as Persistence
-    UI->>S: username và password
-    S->>S: Xác thực và tạo phiên
-    S->>DB: AuthSession và RefreshToken
-    DB-->>S: Kết quả trong transaction tương ứng
-    S-->>UI: Cookie và thông tin xác thực
+    participant S as Authentication services
+    participant DB as MySQL
+    participant R as Redis
+    UI->>S: Credentials or verified Google credential
+    S->>DB: Resolve account / save account and session
+    S->>R: Read/write OTP or reset token when applicable
+    S-->>UI: Auth response and HttpOnly cookies
 ```
 
 
 ## 7. Cơ sở dữ liệu và dòng dữ liệu
 
-User, AuthSession, RefreshToken là dữ liệu bền vững; OTP nằm trong Redis. JWT được gửi bằng cookie HttpOnly; frontend chỉ lưu cờ khôi phục phiên. Thay đổi phiên phải vô hiệu hóa phản hồi đang chờ từ phiên cũ.
+User (bao gồm `email`, `google_email`, `provider`, password hash), AuthSession, RefreshToken là dữ liệu bền vững; OTP và token khôi phục mật khẩu nằm trong Redis. Với tài khoản Google, `email` và `google_email` đều được lưu; với tài khoản local liên kết Google, `email` chính không đổi và `google_email` lưu địa chỉ Google. `google_email` là unique. JWT được gửi bằng cookie HttpOnly; frontend chỉ lưu cờ khôi phục phiên. Thay đổi phiên phải vô hiệu hóa phản hồi đang chờ từ phiên cũ.
 
 ## 8. Tích hợp API
 
@@ -53,9 +55,9 @@ User, AuthSession, RefreshToken là dữ liệu bền vững; OTP nằm trong Re
 | `POST` | `/auth/verify-email` | Xác minh email bằng OTP |
 | `POST` | `/auth/resend-otp` | Gửi lại OTP |
 | `POST` | `/auth/login` | Đăng nhập bằng username và mật khẩu |
-| `POST` | `/auth/social/{provider}` | Đăng nhập/đăng ký qua nhà cung cấp social; gửi email sau lần đăng ký Google đầu tiên |
-| `POST` | `/auth/providers/google/link` | Xác minh Google credential và gắn email Google vào tài khoản đang đăng nhập |
-| `DELETE` | `/auth/providers/google/link` | Gỡ email Google khỏi tài khoản; không cho gỡ nếu Google là cách đăng nhập duy nhất |
+| `POST` | `/auth/social/{provider}` | Xác minh credential; đăng nhập tài khoản đã liên kết hoặc tạo tài khoản Google mới và phát phiên |
+| `POST` | `/auth/providers/google/link` | User đã đăng nhập gửi Google ID token; xác minh và gắn ngay email Google đã xác minh, không gửi OTP |
+| `DELETE` | `/auth/providers/google/link` | Gỡ Google khỏi tài khoản local; không cho gỡ nếu tài khoản Google không có mật khẩu thay thế |
 | `POST` | `/auth/refresh` | Làm mới phiên/token |
 | `POST` | `/auth/logout` | Đăng xuất |
 | `POST` | `/auth/forgot-password` | Yêu cầu OTP khôi phục mật khẩu |
@@ -69,7 +71,7 @@ User, AuthSession, RefreshToken là dữ liệu bền vững; OTP nằm trong Re
 
 Bảng dùng đường dẫn chính; các alias tương thích được ghi riêng khi cần. Request, response và quy tắc quyền xem phần mô tả module và [API contract](../../integration/API_CONTRACT.md).
 
-Liên kết Google không thay email chính hoặc mật khẩu DISCUSS. Email Google được lưu riêng, phải chưa thuộc tài khoản khác và chỉ được gắn sau khi nhập OTP gửi tới chính email đó. Đăng nhập Google cho tài khoản LOCAL yêu cầu liên kết trước; hệ thống không tự ghép tài khoản chỉ dựa trên email trùng nhau.
+Liên kết Google không thay email chính hoặc mật khẩu DISCUSS của tài khoản LOCAL. Email Google lấy từ ID token đã được backend xác minh, phải được Google xác nhận và chưa thuộc tài khoản khác; liên kết hoàn tất ngay, không dùng email OTP. Đăng nhập Google của tài khoản LOCAL tra theo `google_email`, vì vậy chỉ dùng được sau khi user chủ động liên kết. Tài khoản tạo bằng Google lưu email đã xác minh vào cả `email` và `google_email`. Nếu email Google trùng email chính của một user LOCAL chưa liên kết, login social bị từ chối để tránh chiếm/gộp tài khoản; user cần đăng nhập local rồi liên kết từ Settings. Tài khoản Google legacy có `provider=GOOGLE`, `google_email=NULL` được migrate khi đăng nhập Google thành công và email khớp.
 
 ## 9. Quyết định kỹ thuật
 
@@ -84,3 +86,6 @@ Bằng chứng test trong repository: `AuthenticationWorkflowE2ETest.java`, `Loc
 ### Tham chiếu triển khai
 
 - [LocalAuthService.java](../../../backend/src/main/java/com/discuss/discuss/service/auth/LocalAuthService.java)
+- [SocialAuthService.java](../../../backend/src/main/java/com/discuss/discuss/service/auth/social/SocialAuthService.java)
+- [GoogleAccountLinkService.java](../../../backend/src/main/java/com/discuss/discuss/service/auth/social/GoogleAccountLinkService.java)
+- [Sequence diagrams — Authentication and Sessions](../../sequence%20diagram/01-authentication-and-sessions.md)
