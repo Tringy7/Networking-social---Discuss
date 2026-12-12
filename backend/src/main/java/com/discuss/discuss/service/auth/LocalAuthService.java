@@ -1,12 +1,12 @@
 package com.discuss.discuss.service.auth;
 
-import com.discuss.discuss.controller.auth.AuthController;
 import com.discuss.discuss.dto.auth.AuthResult;
 import com.discuss.discuss.dto.auth.AuthResponseDTO;
 import com.discuss.discuss.dto.auth.LoginRequestDTO;
 import com.discuss.discuss.dto.auth.RegisterRequestDTO;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.enums.OtpPurpose;
+import com.discuss.discuss.enums.Provider;
 import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.UserStatus;
 import com.discuss.discuss.exception.auth.AuthErrorCode;
@@ -14,8 +14,10 @@ import com.discuss.discuss.exception.auth.AuthException;
 import com.discuss.discuss.mapper.auth.AuthMapper;
 import com.discuss.discuss.repository.UserRepository;
 import com.discuss.discuss.service.auth.email.EmailVerificationService;
+import com.discuss.discuss.service.auth.email.OtpService;
 import com.discuss.discuss.service.auth.email.PasswordResetTokenService;
 import com.discuss.discuss.service.user.UserProfileService;
+import com.discuss.discuss.service.user.UserPrivacyService;
 import com.discuss.discuss.service.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -40,8 +42,10 @@ public class LocalAuthService {
 
     private final UserService userService;
     private final UserProfileService userProfileService;
+    private final UserPrivacyService userPrivacyService;
     private final TokenService tokenService;
     private final PasswordResetTokenService passwordResetTokenService;
+    private final OtpService otpService;
 
     /*
         Register new user local
@@ -54,6 +58,11 @@ public class LocalAuthService {
         User user = userRepository.findByEmail(normalizedEmail)
                 .map(existingUser -> handleExistingUser(existingUser, request))
                 .orElseGet(() -> createPendingUser(request, normalizedEmail));
+
+        userProfileService.upsertDisplayName(user, normalizeDisplayName(
+                request.getDisplayName(),
+                user.getUsername()
+        ));
 
         String message = emailVerificationService.generateAndSendOtp(
                 OtpPurpose.VERIFY_EMAIL,
@@ -69,7 +78,7 @@ public class LocalAuthService {
     }
 
     @Transactional
-    public AuthResponseDTO verifyEmailAndIssueTokens(
+    public void verifyEmailAndIssueTokens(
             String email,
             String code
     ) {
@@ -88,11 +97,8 @@ public class LocalAuthService {
 
         user.setStatus(UserStatus.ACTIVE);
 
-        userProfileService.createUserProfile(user, user.getUsername());
-        userProfileService.createUserPrivacy(user);
-
-        return authMapper.toResponse(user, "Email verified successfully");
-
+        userProfileService.createProfileIfAbsent(user, user.getUsername());
+        userPrivacyService.createDefaultPrivacy(user);
     }
 
     @Transactional
@@ -117,7 +123,7 @@ public class LocalAuthService {
                             new AuthException(AuthErrorCode.INVALID_CREDENTIALS)
                     );
 
-            validateAccountStatus(user);
+            this.validateAccountStatus(user);
 
             return tokenService.issueTokens(user);
 
@@ -127,12 +133,16 @@ public class LocalAuthService {
     }
 
     @Transactional
-    public void forgotPassword(String email) {
+    public String forgotPassword(String email) {
         String normalizedEmail = normalize(email);
 
         User user = this.checkEmailValid(normalizedEmail);
 
-        String message = emailVerificationService.generateAndSendOtp(
+        if (user.getProvider() != Provider.LOCAL) {
+            throw new AuthException(AuthErrorCode.PASSWORD_RESET_NOT_SUPPORTED);
+        }
+
+        return emailVerificationService.generateAndSendOtp(
                 OtpPurpose.FORGOT_PASSWORD,
                 user.getEmail(),
                 user.getUsername()
@@ -170,33 +180,58 @@ public class LocalAuthService {
         user.setPassword(passwordEncoder.encode(newPassword));
 
         userRepository.save(user);
+        tokenService.revokeAllUserTokens(user);
 
         passwordResetTokenService.consumeToken(resetToken);
     }
 
-    @Transactional
-    public void changePassword(String oldPassword, String newPassword) {
+    public String requestChangePasswordOtp() {
+        User user = getPasswordChangeUser();
+        return emailVerificationService.generateAndSendOtp(
+                OtpPurpose.CHANGE_PASSWORD, user.getEmail(), user.getUsername());
+    }
 
-        User user = this.userService.getCurrentUser();
-
-        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new AuthException(AuthErrorCode.INVALID_CREDENTIALS);
+    public String verifyChangePasswordOtp(String code) {
+        User user = getPasswordChangeUser();
+        if (!otpService.verifyOtp(OtpPurpose.CHANGE_PASSWORD, normalize(user.getEmail()), code)) {
+            throw new AuthException(AuthErrorCode.INVALID_VERIFICATION_CODE);
         }
+        // A distinct subject prevents recovery tokens being used to change a logged-in account.
+        return passwordResetTokenService.generateToken(changePasswordSubject(user));
+    }
 
+    @Transactional
+    public void changePassword(String verificationToken, String newPassword) {
+        User user = getPasswordChangeUser();
+        if (!changePasswordSubject(user).equals(passwordResetTokenService.getEmailByToken(verificationToken))) {
+            throw new AuthException(AuthErrorCode.INVALID_RESET_TOKEN);
+        }
         if (passwordEncoder.matches(newPassword, user.getPassword())) {
             throw new AuthException(AuthErrorCode.PASSWORD_UNCHANGED);
         }
-
+        passwordResetTokenService.consumeToken(verificationToken);
         user.setPassword(passwordEncoder.encode(newPassword));
-
         userRepository.save(user);
+        tokenService.revokeAllUserTokens(user);
+    }
+
+    private String changePasswordSubject(User user) {
+        return "change-password:" + user.getId() + ":" + normalize(user.getEmail());
+    }
+
+    private User getPasswordChangeUser() {
+        User user = userService.getCurrentUser();
+        validateAccountStatus(user);
+        if (user.getProvider() != Provider.LOCAL) {
+            throw new AuthException(AuthErrorCode.PASSWORD_RESET_NOT_SUPPORTED);
+        }
+        return user;
     }
 
 
     private User checkEmailValid(String email) {
         return  userRepository.findByEmail(email)
                 .filter(userCheck -> userCheck.getStatus() == UserStatus.ACTIVE)
-                .filter(userCheck -> userCheck.getPassword() != null)
                 .orElseThrow(() ->
                         new AuthException(AuthErrorCode.USER_NOT_FOUND));
     }
@@ -266,15 +301,21 @@ public class LocalAuthService {
                 : email.trim().toLowerCase();
     }
 
+    private String normalizeDisplayName(String displayName, String username) {
+        return displayName == null || displayName.isBlank()
+                ? username
+                : displayName.trim().replaceAll("\\s+", "_");
+    }
+
     private User handleExistingUser(
             User existingUser,
             RegisterRequestDTO request
     ) {
-
-        if (existingUser.getStatus() == UserStatus.ACTIVE) {
-            throw new AuthException(
-                    AuthErrorCode.EMAIL_ALREADY_EXISTS
-            );
+        switch (existingUser.getStatus()) {
+            case ACTIVE -> throw new AuthException(AuthErrorCode.EMAIL_ALREADY_EXISTS);
+            case LOCKED -> throw new AuthException(AuthErrorCode.ACCOUNT_LOCKED);
+            case DELETED -> throw new AuthException(AuthErrorCode.INVALID_CREDENTIALS);
+            case PENDING -> { /* Allow the owner to restart email verification. */ }
         }
 
         String username = resolveUsername(

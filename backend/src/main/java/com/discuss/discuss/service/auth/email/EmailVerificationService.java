@@ -51,7 +51,7 @@ public class EmailVerificationService {
                         new AuthException(AuthErrorCode.USER_NOT_FOUND));
 
         if (user.getStatus() == UserStatus.ACTIVE) {
-            throw new AuthException(AuthErrorCode.ACCOUNT_ALREADY_EXISTS);
+            throw new AuthException(AuthErrorCode.ACCOUNT_ALREADY_ACTIVATED);
         }
 
         boolean isValid = otpService.verifyOtp(
@@ -103,7 +103,7 @@ public class EmailVerificationService {
                         new AuthException(AuthErrorCode.USER_NOT_FOUND));
 
         if (user.getStatus() == UserStatus.ACTIVE) {
-            throw new AuthException(AuthErrorCode.ACCOUNT_ALREADY_EXISTS);
+            throw new AuthException(AuthErrorCode.ACCOUNT_ALREADY_ACTIVATED);
         }
 
         generateAndSendOtp(

@@ -2,15 +2,20 @@ package com.discuss.discuss.mapper.user;
 
 import com.discuss.discuss.dto.user.PublicUserProfileResponseDTO;
 import com.discuss.discuss.dto.user.UserInfoResponseDTO;
+import com.discuss.discuss.dto.user.UserReputationDTO;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.entity.UserPrivacySettings;
 import com.discuss.discuss.entity.UserProfile;
+import com.discuss.discuss.service.media.MinioService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
 
 @Component
+@RequiredArgsConstructor
 public class UserMapper {
+
+    private final MinioService minioService;
 
     /**
      * Convert information of user to dto
@@ -18,7 +23,8 @@ public class UserMapper {
     public UserInfoResponseDTO toUserInfoResponse(
             User user,
             UserProfile profile,
-            UserPrivacySettings privacySettings
+            UserPrivacySettings privacySettings,
+            UserReputationDTO reputation
     ) {
         UserInfoResponseDTO.Profile profileDTO = null;
 
@@ -26,8 +32,8 @@ public class UserMapper {
             profileDTO = new UserInfoResponseDTO.Profile(
                     profile.getDisplayName(),
                     profile.getBio(),
-                    profile.getAvatarObjectKey(),
-                    profile.getBannerObjectKey(),
+                    this.minioService.buildFileUrl(profile.getAvatar()),
+                    this.minioService.buildFileUrl(profile.getBanner()),
                     profile.getDateOfBirth(),
                     profile.getGender(),
                     profile.getLocation()
@@ -44,14 +50,18 @@ public class UserMapper {
         }
 
         return new UserInfoResponseDTO(
+                user.getId(),
                 user.getUsername(),
                 user.getEmail(),
+                user.getGoogleEmail(),
+                user.getProvider(),
                 user.getRole(),
                 user.getStatus(),
                 user.getCreatedAt(),
                 user.getUpdatedAt(),
                 profileDTO,
-                privacySettingsDTO
+                privacySettingsDTO,
+                reputation
         );
     }
 
@@ -63,7 +73,7 @@ public class UserMapper {
             UserProfile profile,
             String dateOfBirth,
             String location,
-            PublicUserProfileResponseDTO.Statistics statistics
+            UserReputationDTO reputation
     ) {
         PublicUserProfileResponseDTO.Profile profileDTO = null;
 
@@ -71,8 +81,8 @@ public class UserMapper {
             profileDTO = new PublicUserProfileResponseDTO.Profile(
                     profile.getDisplayName(),
                     profile.getBio(),
-                    profile.getAvatarObjectKey(),
-                    profile.getBannerObjectKey(),
+                    profile.getAvatar(),
+                    profile.getBanner(),
                     dateOfBirth,
                     profile.getGender(),
                     location
@@ -84,7 +94,7 @@ public class UserMapper {
                 user.getUsername(),
                 user.getCreatedAt(),
                 profileDTO,
-                statistics
+                reputation
         );
     }
 }

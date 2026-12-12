@@ -1,6 +1,7 @@
 package com.discuss.discuss.dto.user;
 
 import com.discuss.discuss.enums.Gender;
+import com.discuss.discuss.enums.Provider;
 import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.UserStatus;
 import lombok.AllArgsConstructor;
@@ -15,8 +16,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UserInfoResponseDTO {
 
+    private Long id;
     private String username;
     private String email;
+    private String googleEmail;
+    private Provider provider;
     private UserRole role;
     private UserStatus status;
     private LocalDateTime createdAt;
@@ -25,6 +29,7 @@ public class UserInfoResponseDTO {
     private Profile profile;
 
     private PrivacySettings privacySettings;
+    private UserReputationDTO reputation;
 
     @Data
     @NoArgsConstructor
@@ -32,8 +37,8 @@ public class UserInfoResponseDTO {
     public static class Profile {
         private String displayName;
         private String bio;
-        private String avatarObjectKey;
-        private String bannerObjectKey;
+        private String avatar;
+        private String banner;
         private LocalDate dateOfBirth;
         private Gender gender;
         private String location;

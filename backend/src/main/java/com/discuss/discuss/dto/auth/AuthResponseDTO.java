@@ -26,6 +26,7 @@ public class AuthResponseDTO {
         private String id;
         private String username;
         private String email;
+        private String googleEmail;
         private UserRole role;
         private UserStatus status;
         private LocalDateTime createdAt;

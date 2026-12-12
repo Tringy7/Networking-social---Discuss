@@ -37,6 +37,15 @@ public class EmailService {
         sendHtmlEmail(toEmail, purpose.getSubject(), htmlContent);
     }
 
+    @Async
+    public void sendGoogleRegistrationEmail(String toEmail, String username) {
+        Context context = new Context();
+        context.setVariable("username", username);
+        context.setVariable("year", java.time.Year.now().getValue());
+        String htmlContent = templateEngine.process("google-registration-notice", context);
+        sendHtmlEmail(toEmail, "Đăng ký DISCUSS bằng Google thành công", htmlContent);
+    }
+
     private void sendHtmlEmail(String to, String subject, String htmlContent) {
         try {
             MimeMessage message = mailSender.createMimeMessage();

@@ -64,4 +64,31 @@ coverage/
 # Local Storage & Tools
 # ==========================================
 storage/
-tools/
+!/tools/
+/tools/*
+!/tools/minio-test-image/
+!/tools/minio-test-image/**
+/tools/minio-test-image/minio
+
+# Generated automated test artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/*-run.log
+backend/*-run.log
+backend/testing-run.log
+backend/browser-backend.log
+
+# Local design inspections and browser fixtures
+.taste-skill/
+
+# Local Taste Skill installation
+/.agents/skills/design-taste-frontend/
+
+# # Local documentation and test directories
+# test/
+# Local Impeccable installation
+/.agents/skills/impeccable/
+/.codex/hooks.json
+
+# docs
+/docs/report

@@ -10,13 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.IIOImage;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageWriter;
-import javax.imageio.stream.ImageInputStream;
-import javax.imageio.stream.ImageOutputStream;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -24,7 +17,18 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Semaphore;
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.ImageOutputStream;
 
 /**
  * Validates, resizes/crops and re-encodes uploaded images while preserving
@@ -38,6 +42,10 @@ import java.util.concurrent.Semaphore;
  */
 @Service
 public class ImageProcessingService {
+    private static final long COMMENT_MAX_SIZE = 10 * 1024 * 1024;
+    private static final Set<String> COMMENT_IMAGE_CONTENT_TYPES =
+            Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
+
 
     /** Supported formats. The content type always describes the actual output bytes. */
     private enum Format {
@@ -96,6 +104,66 @@ public class ImageProcessingService {
         }
     }
 
+    // ==================== COMMENT ====================
+    public void validateCommentImages(List<MultipartFile> files) {
+        for (MultipartFile file : files) {
+            if (!COMMENT_IMAGE_CONTENT_TYPES.contains(Optional.ofNullable(file.getContentType()).orElse("").toLowerCase(Locale.ROOT))) {
+                throw new MediaException(MediaErrorCode.UNSUPPORTED_IMAGE_FORMAT, "Only JPEG, PNG, WebP or GIF images are allowed in comments");
+            }
+            if (file.isEmpty()) throw new MediaException(MediaErrorCode.EMPTY_FILE);
+            if (file.getSize() > COMMENT_MAX_SIZE) throw new MediaException(MediaErrorCode.FILE_TOO_LARGE);
+        }
+    }
+
+    /** Comment images are always decoded and re-encoded as PNG, including the first GIF frame. */
+    public Processed processComment(MultipartFile file) {
+        validateCommentImages(List.of(file));
+        concurrency.acquireUninterruptibly();
+        try {
+            return processCommentImage(file);
+        } finally {
+            concurrency.release();
+        }
+    }
+
+    private Processed processCommentImage(MultipartFile file) {
+        try {
+            return encodeImageAsPng(file.getBytes());
+        } catch (IOException ex) {
+            throw new MediaException(MediaErrorCode.INVALID_IMAGE, "Cannot read image", ex);
+        }
+    }
+
+    private Processed encodeImageAsPng(byte[] bytes) {
+        try {
+            // Decode every upload and store only re-encoded PNG image bytes.
+            java.awt.image.BufferedImage image;
+            try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+                if (input == null) throw new MediaException(MediaErrorCode.INVALID_IMAGE);
+                Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+                if (!readers.hasNext()) throw new MediaException(MediaErrorCode.INVALID_IMAGE);
+                ImageReader reader = readers.next();
+                try {
+                    String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                    if (!Set.of("jpeg", "jpg", "png", "webp", "gif").contains(format)) {
+                        throw new MediaException(MediaErrorCode.UNSUPPORTED_IMAGE_FORMAT, "Only JPEG, PNG, WebP or GIF images are allowed in comments");
+                    }
+                    reader.setInput(input);
+                    if ((long) reader.getWidth(0) * reader.getHeight(0) > 25000000L) {
+                        throw new MediaException(MediaErrorCode.INVALID_IMAGE, "Image exceeds 25 megapixels");
+                    }
+                    image = reader.read(0);
+                } finally { reader.dispose(); }
+            }
+            if (image == null) throw new MediaException(MediaErrorCode.INVALID_IMAGE);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            if (!ImageIO.write(image, "png", output)) throw new MediaException(MediaErrorCode.INVALID_IMAGE);
+            bytes = output.toByteArray();
+            if (bytes.length > COMMENT_MAX_SIZE) throw new MediaException(MediaErrorCode.INVALID_IMAGE, "Processed image exceeds 10 MB");
+            return new Processed(bytes, image.getWidth(), image.getHeight(), "image/png");
+        } catch (IOException ex) { throw new MediaException(MediaErrorCode.INVALID_IMAGE, "Cannot read image", ex); }
+    }
+
     // ------------------------------------------------------------------ main flow
 
     public Processed process(MultipartFile file, ImageKind kind) {
@@ -106,7 +174,28 @@ public class ImageProcessingService {
             throw new MediaException(MediaErrorCode.FILE_TOO_LARGE);
         }
 
-        byte[] bytes = readBytes(file);
+        return processImageBytes(readBytes(file), kind);
+    }
+
+    Processed processChatImage(byte[] bytes, String detectedType) {
+        if (bytes.length == 0) {
+            throw new MediaException(MediaErrorCode.EMPTY_FILE);
+        }
+        if (bytes.length > maxBytes) {
+            throw new MediaException(MediaErrorCode.FILE_TOO_LARGE);
+        }
+        if ("image/gif".equals(detectedType)) {
+            concurrency.acquireUninterruptibly();
+            try {
+                return encodeImageAsPng(bytes);
+            } finally {
+                concurrency.release();
+            }
+        }
+        return processImageBytes(bytes, ImageKind.CHAT_ATTACHMENT);
+    }
+
+    private Processed processImageBytes(byte[] bytes, ImageKind kind) {
         Header header = inspect(bytes); // format + dimensions checked WITHOUT decoding pixels
 
         int orientation = header.format() == Format.JPEG ? jpegExifOrientation(bytes) : 1;

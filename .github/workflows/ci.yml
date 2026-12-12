@@ -1,0 +1,211 @@
+name: Discuss CI
+
+on:
+  push:
+    branches: [master, main, develop]
+  pull_request:
+    branches: [master, main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------
+  # 1. Fast static checks
+  # ---------------------------------------------------------------
+  static-checks:
+    name: Static checks (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [frontend, backend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: matrix.project == 'frontend'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        if: matrix.project == 'frontend'
+        working-directory: frontend
+        run: npm ci
+
+      - name: Frontend lint
+        if: matrix.project == 'frontend'
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Set up Java
+        if: matrix.project == 'backend'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Backend compile check
+        if: matrix.project == 'backend'
+        working-directory: backend
+        run: mvn -B -DskipTests test-compile
+
+  # ---------------------------------------------------------------
+  # 2. Backend unit, integration and E2E tests
+  # ---------------------------------------------------------------
+  test-backend:
+    name: Backend tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build MinIO test image
+        run: |
+          mkdir -p tools/minio-test-image
+          curl --fail --location --retry 3 \
+            https://dl.min.io/server/minio/release/linux-amd64/minio \
+            --output tools/minio-test-image/minio
+          chmod +x tools/minio-test-image/minio
+          docker build -t discuss-minio:local tools/minio-test-image
+
+      - name: Unit, integration and E2E tests
+        working-directory: backend
+        run: mvn -B clean verify -Pall-tests
+
+      - name: Upload backend test reports and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          if-no-files-found: warn
+          path: |
+            backend/target/surefire-reports/
+            backend/target/integration-reports/
+            backend/target/e2e-reports/
+            backend/target/site/jacoco/
+
+  # ---------------------------------------------------------------
+  # 3. Frontend unit, integration, coverage and build
+  # ---------------------------------------------------------------
+  test-frontend:
+    name: Frontend tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Unit and integration tests with coverage
+        working-directory: frontend
+        run: npm run test:coverage
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Upload frontend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          if-no-files-found: warn
+          path: frontend/coverage/
+
+  test-frontend-e2e:
+    name: Frontend browser workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build MinIO test image
+        run: |
+          mkdir -p tools/minio-test-image
+          curl --fail --location --retry 3 \
+            https://dl.min.io/server/minio/release/linux-amd64/minio \
+            --output tools/minio-test-image/minio
+          chmod +x tools/minio-test-image/minio
+          docker build -t discuss-minio:local tools/minio-test-image
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser workflows
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Upload browser test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-browser-reports
+          if-no-files-found: warn
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+
+  # ---------------------------------------------------------------
+  # 4. Secret and dependency vulnerability scans
+  # ---------------------------------------------------------------
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
