@@ -81,7 +81,9 @@ jobs:
           cache: maven
 
       - name: Build MinIO test image
-        run: docker build -t discuss-minio:local tools/minio
+        run: |
+          docker pull quay.io/minio/minio:latest
+          docker tag quay.io/minio/minio:latest discuss-minio:local
 
       - name: Unit, integration and E2E tests
         working-directory: backend
