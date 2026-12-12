@@ -7,6 +7,7 @@ import { usePostStore } from '../../store/usePostStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { POSTS_AVAILABLE } from '../../services';
+import { subscribeToCommunityRealtime } from '../../utils/connectNotificationEvents';
 import EditorialTabs from '../../components/ui/EditorialTabs';
 import PostCard from '../../components/post/PostCardView';
 import Avatar from '../../components/ui/Avatar';
@@ -51,6 +52,7 @@ export const CommunityDetailPage: React.FC = () => {
   const [hasMorePosts, setHasMorePosts] = useState(false);
   const [postsLoading, setPostsLoading] = useState(false);
   const [postListRevision, setPostListRevision] = useState(0);
+  const [hasRealtimeUpdates, setHasRealtimeUpdates] = useState(false);
   const [pinPending, setPinPending] = useState(false);
   const [tab, setTab] = useState<'latest' | 'popular'>('latest');
   const [isCommunityLoading, setIsCommunityLoading] = useState(true);
@@ -58,6 +60,16 @@ export const CommunityDetailPage: React.FC = () => {
   const [communityLoadFailed, setCommunityLoadFailed] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [mediaKind, setMediaKind] = useState<ProfileImageKind | null>(null);
+
+  React.useEffect(() => {
+    const onContentChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; communityName?: string }>).detail;
+      if (detail?.type === 'post.created' && detail.communityName?.toLowerCase() !== communityName?.toLowerCase()) return;
+      setHasRealtimeUpdates(true);
+    };
+    window.addEventListener('discuss:realtime-content-change', onContentChange);
+    return () => window.removeEventListener('discuss:realtime-content-change', onContentChange);
+  }, [communityName]);
 
   React.useEffect(() => {
     if (!communityName) return;
@@ -86,6 +98,11 @@ export const CommunityDetailPage: React.FC = () => {
   const isJoined = Boolean(community && isAuthenticated && (isOwner || community.currentUserRole !== 'NONE'));
   const privateContentLocked = community?.visibility === 'PRIVATE' && (!isJoined || isCommunityLoading || communityLoadFailed);
   const canLoadPosts = Boolean(lockedCommunity !== communityName && community && !isCommunityLoading && !privateContentLocked && !communityLoadFailed);
+
+  React.useEffect(() => {
+    if (!communityName || !canLoadPosts) return;
+    return subscribeToCommunityRealtime(communityName);
+  }, [communityName, canLoadPosts]);
 
   React.useEffect(() => {
     if (!communityName || !canLoadPosts) return;
@@ -237,7 +254,13 @@ export const CommunityDetailPage: React.FC = () => {
             <p>{isAuthenticated && community.joinRequestPending ? 'Yêu cầu của bạn đang chờ duyệt.' : 'Bạn cần được duyệt tham gia để xem bài viết.'}</p>
             {!isCommunityLoading && !communityLoadFailed && <div className="mt-4"><CommunityMembershipButton community={community} /></div>}
           </div> : <>
-            <EditorialTabs label="Sắp xếp bài viết cộng đồng" options={[{ id: 'latest', label: 'Mới nhất', icon: <Clock /> }, { id: 'popular', label: 'Sôi nổi', icon: <Flame /> }]} value={tab} onChange={setTab} />
+            <div className="community-feed-tabs-frame">
+              <EditorialTabs label="Sắp xếp bài viết cộng đồng" options={[{ id: 'latest', label: 'Mới nhất', icon: <Clock /> }, { id: 'popular', label: 'Sôi nổi', icon: <Flame /> }]} value={tab} onChange={setTab} />
+            </div>
+            {hasRealtimeUpdates && <button type="button" className="realtime-update-notice" onClick={() => {
+              setHasRealtimeUpdates(false);
+              setPostListRevision((revision) => revision + 1);
+            }}>Có cập nhật mới · Làm mới bài viết</button>}
             {!POSTS_AVAILABLE && <p className="feed-notice">Bài viết mẫu · Tương tác được lưu trong phiên hiện tại.</p>}
             {postsLoading && <p role="status" className="feed-notice">Đang tải bài viết…</p>}
             <div className="discussion-list discussion-cards">{sortedPosts.map((post) => <PostCard key={post.id} post={post} showCommunity={false}

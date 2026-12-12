@@ -59,6 +59,10 @@ h1,h2,h3,h4,h5,h6 { overflow-wrap:anywhere; }
 .guest-strip p { font-size:14px; color:var(--text-secondary); max-width:48ch; line-height:1.6; }
 .guest-strip strong { display:block; color:var(--text-primary); font-weight:600; margin-bottom:2px; }
 .feed-tabs,.editorial-tabs { display:flex; align-items:center; gap:8px; min-height:48px; margin-bottom:12px; }
+.community-feed-tabs-frame { padding:8px 10px 0; margin-bottom:12px; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-card); }
+.community-feed-tabs-frame .feed-tabs { margin-bottom:0; }
+.realtime-update-notice { display:block; width:100%; margin:0 0 12px; padding:10px 14px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-surface); color:var(--social-accent-ink,var(--text-primary)); text-align:center; font-size:13px; font-weight:600; transition:background 140ms,border-color 140ms; }
+.realtime-update-notice:hover { background:var(--bg-hover); border-color:var(--border-hover); }
 .feed-tab { position:relative; isolation:isolate; display:flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:8px 13px; color:var(--text-secondary); font-size:14px; font-weight:500; white-space:nowrap; border-radius:10px; transition:color 140ms,background 140ms; }
 .feed-tab:hover { background:var(--bg-hover); }
 .feed-tab.is-selected { color:var(--text-primary); font-weight:600; }

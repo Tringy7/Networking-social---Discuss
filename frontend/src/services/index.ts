@@ -493,6 +493,7 @@ export const communityService = {
 export interface PostPage {
   content: Post[]; page: number; size: number; totalElements: number;
   totalPages: number; first: boolean; last: boolean; empty: boolean;
+  personalizedFeedState?: { since: number; until: number; joinedOffset: number; outsideOffset: number; joinedDone: boolean; outsideDone: boolean };
 }
 export interface TrashedPost { post: Post; deletedAt: string | null; canRestore: boolean; }
 export interface TrashPage extends Omit<PostPage, 'content'> { content: TrashedPost[]; }
@@ -522,7 +523,19 @@ export const postService = {
   setPinned: (id: string, pinned: boolean) => pinned
     ? apiClient.put<void>(`/posts/${id}/pin`)
     : apiClient.delete<void>(`/posts/${id}/pin`),
-  list: (tab = 'for-you', page = 0) => apiClient.get<PostPage>(`/posts?tab=${encodeURIComponent(tab)}&page=${page}&size=20`),
+  list: (tab = 'for-you', page = 0, seed?: number, feedState?: PostPage['personalizedFeedState']) => {
+    const params = new URLSearchParams({ tab, page: String(page), size: String(tab === 'for-you' ? 10 : 20) });
+    if (seed != null) params.set('seed', String(seed));
+    if (feedState) {
+      params.set('feedSince', String(feedState.since));
+      params.set('feedUntil', String(feedState.until));
+      params.set('joinedOffset', String(feedState.joinedOffset));
+      params.set('outsideOffset', String(feedState.outsideOffset));
+      params.set('joinedDone', String(feedState.joinedDone));
+      params.set('outsideDone', String(feedState.outsideDone));
+    }
+    return apiClient.get<PostPage>(`/posts?${params}`);
+  },
   getById: (id: string) => apiClient.get<Post>(`/posts/${id}`),
   search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=20`),
   create: (input: import('../types').PostInput) => apiClient.post<Post>('/posts', postFormData(input)),

@@ -1,5 +1,13 @@
 package com.discuss.discuss.service.notification;
 
+import com.discuss.discuss.entity.Community;
+import com.discuss.discuss.enums.CommunityStatus;
+import com.discuss.discuss.enums.CommunityVisibility;
+import com.discuss.discuss.enums.MembershipStatus;
+import com.discuss.discuss.repository.CommunityMemberRepository;
+import com.discuss.discuss.repository.CommunityRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Async;
@@ -17,6 +25,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
@@ -26,13 +35,20 @@ public class NotificationPublisher extends TextWebSocketHandler {
 
     public record Identity(long userId, Jwt token) {}
     record Changed(long recipientId, Long notificationId) {}
-    private record Client(WebSocketSession session, Jwt token) {}
+    private record Client(WebSocketSession session, Jwt token, Set<String> communities) {}
 
     private final JwtDecoder decoder;
+    private final ObjectMapper json;
+    private final CommunityRepository communitiesRepository;
+    private final CommunityMemberRepository memberships;
     private final Map<Long, Map<String, Client>> sessions = new ConcurrentHashMap<>();
 
-    public NotificationPublisher(@Qualifier("jwtDecoder") JwtDecoder decoder) {
+    public NotificationPublisher(@Qualifier("jwtDecoder") JwtDecoder decoder, ObjectMapper json,
+                                 CommunityRepository communitiesRepository, CommunityMemberRepository memberships) {
         this.decoder = decoder;
+        this.json = json;
+        this.communitiesRepository = communitiesRepository;
+        this.memberships = memberships;
     }
 
     @Override
@@ -41,7 +57,8 @@ public class NotificationPublisher extends TextWebSocketHandler {
             session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
-        Client client = new Client(new ConcurrentWebSocketSessionDecorator(session, 5000, 65536), identity.token());
+        Client client = new Client(new ConcurrentWebSocketSessionDecorator(session, 5000, 65536), identity.token(),
+                ConcurrentHashMap.newKeySet());
         sessions.compute(identity.userId(), (id, existing) -> {
             Map<String, Client> clients = existing == null ? new ConcurrentHashMap<>() : existing;
             clients.put(session.getId(), client);
@@ -52,7 +69,43 @@ public class NotificationPublisher extends TextWebSocketHandler {
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws IOException {
-        session.close(CloseStatus.POLICY_VIOLATION);
+        if (!(session.getAttributes().get(IDENTITY) instanceof Identity identity)) {
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+        Client client = sessions.getOrDefault(identity.userId(), Map.of()).get(session.getId());
+        if (client == null) return;
+        try {
+            JsonNode command = json.readTree(message.getPayload());
+            String type = command.path("type").asText();
+            if ("feed.subscribe".equals(type)) {
+                client.communities().add("__home_feed__");
+                return;
+            }
+            if ("feed.unsubscribe".equals(type)) {
+                client.communities().remove("__home_feed__");
+                return;
+            }
+            String communityName = command.path("communityName").asText("").trim();
+            if (communityName.isBlank() || communityName.length() > 64) throw new IllegalArgumentException();
+            if ("community.subscribe".equals(type)) {
+                if (!canViewCommunity(communityName, identity.userId())) {
+                    client.communities().remove(communityName);
+                    client.session().sendMessage(new TextMessage(json.writeValueAsString(Map.of(
+                            "type", "community.subscription.denied", "communityName", communityName))));
+                    return;
+                }
+                client.communities().add(communityName);
+                client.session().sendMessage(new TextMessage(json.writeValueAsString(Map.of(
+                        "type", "community.subscribed", "communityName", communityName))));
+            } else if ("community.unsubscribe".equals(type)) {
+                client.communities().remove(communityName);
+            } else {
+                session.close(CloseStatus.POLICY_VIOLATION);
+            }
+        } catch (RuntimeException malformed) {
+            session.close(CloseStatus.POLICY_VIOLATION);
+        }
     }
 
     @Override
@@ -79,6 +132,39 @@ public class NotificationPublisher extends TextWebSocketHandler {
                 ? new TextMessage("{\"type\":\"notification.changed\"}")
                 : new TextMessage("{\"type\":\"notification.created\",\"notificationId\":\"" + event.notificationId() + "\"}");
         clients.values().forEach(client -> send(event.recipientId(), client, message));
+    }
+
+    @Async
+    @TransactionalEventListener
+    public void onCommunityPostCreated(NotificationEvents.CommunityPostCreated event) {
+        Community community = communitiesRepository.findByName(event.communityName()).orElse(null);
+        if (community == null || community.getStatus() != CommunityStatus.ACTIVE) return;
+        TextMessage message;
+        try {
+            message = new TextMessage(json.writeValueAsString(Map.of(
+                    "type", "post.created", "communityName", event.communityName(), "postId", event.postId())));
+        } catch (IOException failure) {
+            log.debug("Could not serialize community post event", failure);
+            return;
+        }
+        sessions.forEach((userId, clients) -> clients.values().forEach(client -> {
+            if ((client.communities().contains(event.communityName())
+                    || client.communities().contains("__home_feed__")) && canViewCommunity(community, userId)) {
+                send(userId, client, message);
+            }
+        }));
+    }
+
+    private boolean canViewCommunity(String name, long userId) {
+        return communitiesRepository.findByName(name).filter(community -> canViewCommunity(community, userId)).isPresent();
+    }
+
+    private boolean canViewCommunity(Community community, long userId) {
+        if (community.getStatus() != CommunityStatus.ACTIVE) return false;
+        if (community.getOwner() != null && community.getOwner().getId().equals(userId)) return true;
+        if (community.getVisibility() == CommunityVisibility.PUBLIC) return true;
+        return memberships.existsByCommunity_IdAndUser_IdAndStatus(
+                community.getId(), userId, MembershipStatus.ACTIVE);
     }
 
     private void send(long userId, Client client, TextMessage message) {

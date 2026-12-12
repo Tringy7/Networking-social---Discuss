@@ -271,13 +271,13 @@ export const UserProfilePage: React.FC = () => {
       <Tabs value={profileTab} className="profile-tabs" onValueChange={value => {
         const next = new URLSearchParams(params);
         if (value === 'posts') next.delete('tab'); else next.set('tab', String(value));
-        setParams(next);
+        setParams(next, { preventScrollReset: true });
       }}>
         <TabsList className="profile-tab-list" aria-label="Nội dung hồ sơ">
           <TabsTrigger value="posts"><FileText size={16} /> Bài viết</TabsTrigger>
           <TabsTrigger value="about"><UserRound size={16} /> Giới thiệu</TabsTrigger>
-          <TabsTrigger value="followers"><Users size={16} /> Người theo dõi{followSummary ? ` · ${followSummary.followersCount}` : ''}</TabsTrigger>
-          <TabsTrigger value="following"><UserPlus size={16} /> Đang theo dõi{followSummary ? ` · ${followSummary.followingCount}` : ''}</TabsTrigger>
+          <TabsTrigger value="followers"><Users size={16} /> Người theo dõi</TabsTrigger>
+          <TabsTrigger value="following"><UserPlus size={16} /> Đang theo dõi</TabsTrigger>
           {isMe && <TabsTrigger value="saved"><Bookmark size={16} /> Đã lưu</TabsTrigger>}
           {isMe && <TabsTrigger value="reports"><Flag size={16} /> Báo cáo của tôi</TabsTrigger>}
         </TabsList>
