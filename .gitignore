@@ -64,8 +64,11 @@ coverage/
 # Local Storage & Tools
 # ==========================================
 storage/
-/tools/
-/.github/
+!/tools/
+/tools/*
+!/tools/minio-test-image/
+!/tools/minio-test-image/**
+/tools/minio-test-image/minio
 
 # Generated automated test artifacts
 frontend/test-results/

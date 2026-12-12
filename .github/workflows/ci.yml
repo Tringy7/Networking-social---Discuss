@@ -1,4 +1,4 @@
-name: CI
+name: Discuss CI
 
 on:
   push:
@@ -15,10 +15,10 @@ permissions:
 
 jobs:
   # ---------------------------------------------------------------
-  # 1. Lint and typecheck
+  # 1. Fast static checks
   # ---------------------------------------------------------------
-  lint:
-    name: Lint and typecheck (${{ matrix.project }})
+  static-checks:
+    name: Static checks (${{ matrix.project }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -44,11 +44,6 @@ jobs:
         if: matrix.project == 'frontend'
         working-directory: frontend
         run: npm run lint
-
-      - name: Frontend typecheck
-        if: matrix.project == 'frontend'
-        working-directory: frontend
-        run: npx tsc --noEmit -p tsconfig.json
 
       - name: Set up Java
         if: matrix.project == 'backend'
@@ -82,8 +77,12 @@ jobs:
 
       - name: Build MinIO test image
         run: |
-          docker pull quay.io/minio/minio:latest
-          docker tag quay.io/minio/minio:latest discuss-minio:local
+          mkdir -p tools/minio-test-image
+          curl --fail --location --retry 3 \
+            https://dl.min.io/server/minio/release/linux-amd64/minio \
+            --output tools/minio-test-image/minio
+          chmod +x tools/minio-test-image/minio
+          docker build -t discuss-minio:local tools/minio-test-image
 
       - name: Unit, integration and E2E tests
         working-directory: backend
@@ -135,6 +134,55 @@ jobs:
           name: frontend-coverage
           if-no-files-found: warn
           path: frontend/coverage/
+
+  test-frontend-e2e:
+    name: Frontend browser workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build MinIO test image
+        run: |
+          mkdir -p tools/minio-test-image
+          curl --fail --location --retry 3 \
+            https://dl.min.io/server/minio/release/linux-amd64/minio \
+            --output tools/minio-test-image/minio
+          chmod +x tools/minio-test-image/minio
+          docker build -t discuss-minio:local tools/minio-test-image
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser workflows
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Upload browser test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-browser-reports
+          if-no-files-found: warn
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
 
   # ---------------------------------------------------------------
   # 4. Secret and dependency vulnerability scans

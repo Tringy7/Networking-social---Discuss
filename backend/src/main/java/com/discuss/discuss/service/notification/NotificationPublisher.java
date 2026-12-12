@@ -6,8 +6,9 @@ import com.discuss.discuss.enums.CommunityVisibility;
 import com.discuss.discuss.enums.MembershipStatus;
 import com.discuss.discuss.repository.CommunityMemberRepository;
 import com.discuss.discuss.repository.CommunityRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Async;
@@ -143,7 +144,7 @@ public class NotificationPublisher extends TextWebSocketHandler {
         try {
             message = new TextMessage(json.writeValueAsString(Map.of(
                     "type", "post.created", "communityName", event.communityName(), "postId", event.postId())));
-        } catch (IOException failure) {
+        } catch (JacksonException failure) {
             log.debug("Could not serialize community post event", failure);
             return;
         }

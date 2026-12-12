@@ -77,8 +77,12 @@ export function AdminSearchInput({
   const id = useId();
   const [draft, setDraft] = useState(value);
   const change = useRef(onChange);
-  change.current = onChange;
   useEffect(() => {
+    change.current = onChange;
+  }, [onChange]);
+  useEffect(() => {
+    // Keep the input in sync when filters are reset outside this component.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraft(value);
   }, [value]);
   useEffect(() => {

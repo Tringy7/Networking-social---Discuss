@@ -185,7 +185,7 @@ const statusMessages = {
 };
 
 function looksEnglish(message) {
-  return /^[\x00-\x7F]*$/.test(message) && /[a-z]/i.test(message);
+  return Array.from(message).every(character => character.charCodeAt(0) <= 0x7F) && /[a-z]/i.test(message);
 }
 
 export function translateValidationMessage(message) {
