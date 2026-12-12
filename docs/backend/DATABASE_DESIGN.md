@@ -35,11 +35,11 @@ Byte tệp ở MinIO, metadata trong MySQL. Callback bù trừ không biến hai
 
 # Bộ dữ liệu SQL mẫu
 
-File `data/social-demo-data.sql` nạp dữ liệu tổng hợp cho môi trường phát triển. File tạo **1.000 bài viết `TEXT`** gồm 120 bài luận dài, 400 bài hỏi đáp và 480 bài thảo luận. Ba nhóm này mô tả nội dung tiêu đề/bài viết, không phải giá trị của enum `PostType` (hiện chỉ có `TEXT` và `LINK`). Bộ seed còn có bình luận theo luồng, post/comment votes, lưu bài, thông báo, tin nhắn, tài khoản, hồ sơ, cộng đồng và membership.
+File `data/social-demo-data.sql` là nguồn seed duy nhất cho môi trường phát triển: 30 danh mục, 17 cộng đồng, tài khoản mẫu, hồ sơ và membership, cùng **1.000 bài viết `TEXT`** (120 bài luận dài, 400 hỏi đáp và 480 thảo luận). Ba nhóm bài viết là nhãn nội dung, không phải giá trị của enum `PostType` (hiện chỉ có `TEXT` và `LINK`). Bộ seed còn có bình luận theo luồng, post/comment votes, lưu bài, thông báo và tin nhắn.
 
 Seed cũng có một số hàng mẫu cho `user_notification_preferences`, role Moderator cộng đồng, follow/block và báo cáo bài viết/bình luận/cộng đồng. Các hội thoại là hội thoại trực tiếp theo entity `chat_conversations`, `chat_members`, `chat_messages` và `chat_requests`; request được liên kết với đúng hai thành viên của hội thoại. Dữ liệu báo cáo mẫu ở trạng thái chờ để phục vụ màn hình kiểm duyệt.
 
-Nội dung không lấy từ người dùng thật, tài khoản mẫu không có mật khẩu đăng nhập và không tạo tệp đính kèm giả. Các loại post media/attachment, báo cáo tin nhắn, yêu cầu tham gia cộng đồng và OutboxEvent không được giả lập trong bộ dữ liệu này.
+Nội dung không lấy từ người dùng thật và không tạo tệp đính kèm giả. Ba tài khoản đăng nhập dành riêng cho phát triển là `user`, `admin` và `discuss_mock_owner`; mật khẩu lần lượt là `Tt171005@`, `Tt171005@` và `DiscussMock123!`. Tất cả mật khẩu được lưu dưới dạng BCrypt. Các tài khoản `demo_member_*` và `demo_owner` chỉ dùng làm tác giả tổng hợp, không đăng nhập được. Không nạp bộ dữ liệu này vào production. Các loại post media/attachment, báo cáo tin nhắn, yêu cầu tham gia cộng đồng và OutboxEvent không được giả lập trong bộ dữ liệu này.
 
 #### Cách chạy
 
@@ -52,7 +52,7 @@ Có thể chạy bằng MySQL CLI từ thư mục gốc (thay tên user và data
 cmd /c "mysql -h localhost -P 3306 -u DB_USER -p DB_NAME < data\social-demo-data.sql"
 ```
 
-Script dùng UTF-8, không xóa dữ liệu cũ và có kiểm tra để bỏ qua các bản ghi mẫu đã tồn tại. Chỉ nên nạp vào database phát triển; nên sao lưu trước khi thêm một bộ dữ liệu lớn.
+Script dùng UTF-8, không xóa dữ liệu cũ và bỏ qua các bản ghi mẫu đã tồn tại. Các tài khoản seed được thêm nếu username/email chưa tồn tại; script không cập nhật mật khẩu hay role của tài khoản hiện có. Chỉ nạp vào database phát triển; nên sao lưu trước khi thêm bộ dữ liệu lớn.
 
 Các bảng chứa tệp media/đính kèm, phiên đăng nhập, token và hàng đợi gửi thông báo không được làm giả: chúng cần tệp thật, thông tin xác thực hoặc phải được xử lý bởi luồng ứng dụng.
 

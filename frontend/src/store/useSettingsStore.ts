@@ -14,14 +14,24 @@ interface AccentColorPreset {
 
 export const ACCENT_PRESETS: AccentColorPreset[] = [
   {
-    id: 'monochrome',
-    name: 'Trắng đen (Mặc định)',
-    primary: '#171717',
-    ink: '#171717',
-    hover: '#243041',
-    soft: '#EDF0F5',
-    border: '#CDD5E0',
-    description: 'Trắng đen với điểm nhấn xanh đen',
+    id: 'purple',
+    name: 'Tím DISCUSS (Mặc định)',
+    primary: '#6037BF',
+    ink: '#542BAE',
+    hover: '#4D2AA0',
+    soft: 'rgba(96, 55, 191, 0.12)',
+    border: 'rgba(96, 55, 191, 0.28)',
+    description: 'Tông tím chủ đạo của DISCUSS',
+  },
+  {
+    id: 'coral',
+    name: 'Cam san hô',
+    primary: '#C44829',
+    ink: '#A83B21',
+    hover: '#AD3D23',
+    soft: 'rgba(196, 72, 41, 0.12)',
+    border: 'rgba(196, 72, 41, 0.28)',
+    description: 'Cam san hô ấm, nổi bật và dễ nhận diện',
   },
   {
     id: 'tangerine',
@@ -54,14 +64,14 @@ export const ACCENT_PRESETS: AccentColorPreset[] = [
     description: 'Xanh ngọc lục bảo tươi mát, dễ chịu khi đọc nhiều văn bản',
   },
   {
-    id: 'purple',
-    name: 'Amethyst Violet',
-    primary: '#7C3AED', // taste-skill-ignore: preserve the existing user-selectable accent preset; DISCUSS defaults to orange.
-    ink: '#6D28D9', // taste-skill-ignore: preserve the existing user-selectable accent preset; DISCUSS defaults to orange.
-    hover: '#6D28D9', // taste-skill-ignore: preserve the existing user-selectable accent preset; DISCUSS defaults to orange.
-    soft: 'rgba(124, 58, 237, 0.12)',
-    border: 'rgba(124, 58, 237, 0.28)',
-    description: 'Tím thạch anh sáng tạo, phong cách thiết kế sản phẩm cao cấp',
+    id: 'teal',
+    name: 'Lagoon Teal',
+    primary: '#087E8B',
+    ink: '#08616B',
+    hover: '#066A75',
+    soft: 'rgba(8, 126, 139, 0.12)',
+    border: 'rgba(8, 126, 139, 0.28)',
+    description: 'Xanh ngọc biển sâu, tươi mới và cân bằng',
   },
   {
     id: 'rose',
@@ -101,8 +111,13 @@ const DEFAULT_SETTINGS: AppearanceSettings = {
   feedLayout: 'card',
 };
 
-const normalizeAccentColor = (color: string) =>
-  ['#F97316', '#F05A28', '#E04D1B', '#A6452D'].includes(color.toUpperCase()) ? DEFAULT_SETTINGS.accentColor : color;
+const normalizeAccentColor = (color: string) => {
+  const normalized = color.toUpperCase();
+  if (['#171717', '#F97316', '#F05A28', '#E04D1B', '#A6452D', '#7C3AED', '#C44829'].includes(normalized)) {
+    return DEFAULT_SETTINGS.accentColor;
+  }
+  return color;
+};
 
 const getInitialSettings = (): AppearanceSettings => {
   try {
@@ -140,34 +155,29 @@ const applyDOMClasses = (settings: AppearanceSettings) => {
     root.classList.remove('dark');
   }
 
-  // The default accent follows the active theme. Custom accents override it.
+  // The selected accent follows the active theme.
   const matchedPreset = ACCENT_PRESETS.find((p) => p.primary === settings.accentColor) || ACCENT_PRESETS[0];
-  if (matchedPreset.id === 'monochrome') {
-    const properties = ['--color-orange', '--color-orange-ink', '--color-orange-hover', '--color-orange-soft',
-      '--color-orange-border', '--action-ink', '--action-hover'];
-    properties.forEach((property) => root.style.removeProperty(property));
-  } else {
-    root.style.setProperty('--color-orange', matchedPreset.primary);
-    root.style.setProperty('--color-orange-ink', isDark
-      ? `color-mix(in srgb, ${matchedPreset.primary} 60%, white)`
-      : matchedPreset.ink);
-    root.style.setProperty('--color-orange-hover', matchedPreset.hover);
-    root.style.setProperty('--color-orange-soft', matchedPreset.soft);
-    root.style.setProperty('--color-orange-border', matchedPreset.border);
+  root.style.setProperty('--color-orange', matchedPreset.primary);
+  root.style.setProperty('--color-orange-ink', isDark
+    ? `color-mix(in srgb, ${matchedPreset.primary} 60%, white)`
+    : matchedPreset.ink);
+  root.style.setProperty('--color-orange-hover', matchedPreset.hover);
+  root.style.setProperty('--color-orange-soft', matchedPreset.soft);
+  root.style.setProperty('--color-orange-border', matchedPreset.border);
 
-    const channels = matchedPreset.primary.match(/[a-f0-9]{2}/gi)!.map((channel) => parseInt(channel, 16));
-    const rgb = channels.map((channel) => {
-      const value = channel / 255;
-      return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
-    });
-    const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-    const darkInk = (luminance + 0.05) / 0.061 >= 1.05 / (luminance + 0.05);
-    root.style.setProperty('--action-ink', darkInk ? '#171717' : '#FFFFFF');
-    const hover = channels.map((value) =>
-      Math.round(darkInk ? value + (255 - value) * 0.08 : value * 0.92).toString(16).padStart(2, '0')
-    ).join('');
-    root.style.setProperty('--action-hover', `#${hover}`);
-  }
+  const channels = matchedPreset.primary.match(/[a-f0-9]{2}/gi)!.map((channel) => parseInt(channel, 16));
+  const rgb = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const darkInk = (luminance + 0.05) / 0.061 >= 1.05 / (luminance + 0.05);
+  root.style.setProperty('--action-bg', matchedPreset.primary);
+  root.style.setProperty('--action-ink', darkInk ? '#171717' : '#FFFFFF');
+  const hover = channels.map((value) =>
+    Math.round(darkInk ? value + (255 - value) * 0.08 : value * 0.92).toString(16).padStart(2, '0')
+  ).join('');
+  root.style.setProperty('--action-hover', `#${hover}`);
   // Density
   root.classList.remove('density-comfortable', 'density-compact');
   root.classList.add(`density-${settings.density}`);

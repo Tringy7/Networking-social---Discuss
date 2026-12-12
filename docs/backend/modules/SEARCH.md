@@ -51,7 +51,7 @@ Không sở hữu entity tìm kiếm riêng. POST tìm LIKE trên title/Markdown
 | --- | --- | --- |
 | `GET` | `/users/search` | Tìm người dùng theo q, page, size |
 | `GET` | `/posts` | Tìm bài theo q kết hợp tab và phân trang |
-| `GET` | `/explore/search` | Tìm kiếm cộng đồng |
+| `GET` | `/communities?filter=...` | Tìm kiếm/lọc cộng đồng |
 
 Bảng dùng đường dẫn chính; các alias tương thích được ghi riêng khi cần. Request, response và quy tắc quyền xem phần mô tả module và [API contract](../../integration/API_CONTRACT.md). Đây là API của các controller miền liên quan; module không có controller độc lập cho toàn bộ năng lực này.
 

@@ -15,9 +15,9 @@ body:has(.admin-workspace) [role="dialog"]:has(.admin-confirm, .admin-edit-form,
   --text-muted: var(--muted-foreground);
   --border-color: var(--border);
   --border-hover: var(--ring);
-  --color-orange: var(--foreground);
-  --color-orange-ink: var(--foreground);
-  --color-orange-soft: var(--muted);
+  --color-orange: var(--primary);
+  --color-orange-ink: var(--primary);
+  --color-orange-soft: color-mix(in srgb, var(--primary) 12%, var(--background));
   --action-bg: var(--primary);
   --action-ink: var(--primary-foreground);
   --action-hover: color-mix(in srgb, var(--primary) 85%, var(--background));

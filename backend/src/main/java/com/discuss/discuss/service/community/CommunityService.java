@@ -49,14 +49,11 @@ public class CommunityService {
     @Transactional
     public CommunityDetailResponseDTO createCommunity(CreateCommunityRequestDTO req) {
         User user = userService.getCurrentUser();
-
         String name = communitySupport.normalize(req.getName());
 
         communitySupport.checkNameCommunityReserved(name);
         if (communitySupport.checkExistsCommunityByName(name)) {
-            throw new CommunityException(
-                    CommunityErrorCode.COMMUNITY_NAME_TAKEN
-            );
+            throw new CommunityException(CommunityErrorCode.COMMUNITY_NAME_TAKEN);
         };
 
         Community community;
@@ -70,6 +67,7 @@ public class CommunityService {
                                     req.getVisibility() == null
                                             ? CommunityVisibility.PUBLIC
                                             : req.getVisibility())
+                            .requiresJoinApproval(Boolean.TRUE.equals(req.getRequiresJoinApproval()))
                             .build()
             );
         } catch (DataIntegrityViolationException e) {
@@ -78,16 +76,9 @@ public class CommunityService {
             );
         }
 
-        CommunityInfo info =
-                communityInfoService.createCommunityInfo(community, req);
-
+        CommunityInfo info = communityInfoService.createCommunityInfo(community, req);
         communityMemberService.addOwner(community, user);
-
-        return communityMapper.toDetail(
-                community,
-                info,
-                1L
-        );
+        return communityMapper.toDetail(community, info, 1L);
     }
 
     /*
@@ -98,11 +89,15 @@ public class CommunityService {
             String communityName,
             UpdateCommunityRequestDTO request
     ) {
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
         User user = userService.getCurrentUser();
 
         // Check role user into community
         communityAuthorizationService.requireOwner(community, user);
+
+        if (request.getRequiresJoinApproval() != null) {
+            community.setRequiresJoinApproval(request.getRequiresJoinApproval());
+        }
 
         CommunityInfo info =
                 communityInfoService.updateInfo(community, request);
@@ -148,6 +143,7 @@ public class CommunityService {
     public CommunityDetailResponseDTO getCommunityDetail(String name) {
         Community community = communitySupport.getCommunityByName(name);
         User viewer = userService.getCurrentUserOrNull();
+
         if (community.getStatus() == CommunityStatus.BANED) {
             boolean canSeeStatus = community.getVisibility() == CommunityVisibility.PUBLIC
                     || (viewer != null && community.getOwner() != null
@@ -160,10 +156,11 @@ public class CommunityService {
         if (community.getVisibility() == CommunityVisibility.PRIVATE) {
             communityAuthorizationService.requireMembership(community, viewer);
         }
+
         CommunityDetailResponseDTO detail = toDetail(community);
         CommunityRole role = communityMemberService.getActiveRole(community, viewer);
         detail.setCurrentUserRole(role);
-        detail.setJoinRequestPending(viewer != null && role == null && community.getVisibility() == CommunityVisibility.PRIVATE
+        detail.setJoinRequestPending(viewer != null && role == null && requiresApproval(community)
                 && communityMemberService.hasPendingJoinRequest(community, viewer));
         return detail;
     }
@@ -219,7 +216,7 @@ public class CommunityService {
 
         Page<CommunityPreviewResponseDTO> communities =
                 communityRepository
-                        .findAllByCategorySlug(slug, CommunityStatus.ACTIVE, pageable)
+                        .findAllByInfo_Category_SlugAndStatus(slug, CommunityStatus.ACTIVE, pageable)
                         .map(community -> communityMapper.toPreview(
                                 community,
                                 community.getInfo(),
@@ -312,9 +309,14 @@ public class CommunityService {
             return false;
         }
 
+        CommunityStatus previousStatus = community.getStatus();
         community.setStatus(status);
         if (status == CommunityStatus.BANED && community.getOwner() != null) {
             notificationEvents.enqueueCommunityLockedNotification(
+                    userService.getCurrentUser().getId(), communityId, community.getOwner().getId());
+        } else if (previousStatus == CommunityStatus.BANED && status == CommunityStatus.ACTIVE
+                && community.getOwner() != null) {
+            notificationEvents.enqueueCommunityUnlockedNotification(
                     userService.getCurrentUser().getId(), communityId, community.getOwner().getId());
         }
         return true;
@@ -329,6 +331,10 @@ public class CommunityService {
     private CommunityDetailResponseDTO toDetail(Community community) {
         return communityMapper.toDetail(community, community.getInfo(),
                 communityMemberService.countActiveMembers(community));
+    }
+
+    private boolean requiresApproval(Community community) {
+        return community.getVisibility() == CommunityVisibility.PRIVATE || community.isRequiresJoinApproval();
     }
 
     @Transactional(readOnly = true)

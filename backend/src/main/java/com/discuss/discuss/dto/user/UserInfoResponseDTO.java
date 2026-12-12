@@ -19,6 +19,7 @@ public class UserInfoResponseDTO {
     private Long id;
     private String username;
     private String email;
+    private String googleEmail;
     private Provider provider;
     private UserRole role;
     private UserStatus status;

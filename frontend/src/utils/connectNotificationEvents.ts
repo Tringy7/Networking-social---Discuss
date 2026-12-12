@@ -1,5 +1,29 @@
 import { API_BASE_URL } from '../services/apiClient';
 
+const communitySubscriptions = new Set<string>();
+const activeSenders = new Set<(type: string, communityName: string) => void>();
+let homeFeedSubscribers = 0;
+
+export function subscribeToHomeFeedRealtime() {
+  homeFeedSubscribers++;
+  if (homeFeedSubscribers === 1) activeSenders.forEach(send => send('feed.subscribe', ''));
+  return () => {
+    homeFeedSubscribers = Math.max(0, homeFeedSubscribers - 1);
+    if (homeFeedSubscribers === 0) activeSenders.forEach(send => send('feed.unsubscribe', ''));
+  };
+}
+
+export function subscribeToCommunityRealtime(communityName: string) {
+  const name = communityName.trim();
+  if (!name) return () => {};
+  communitySubscriptions.add(name);
+  activeSenders.forEach(send => send('community.subscribe', name));
+  return () => {
+    communitySubscriptions.delete(name);
+    activeSenders.forEach(send => send('community.unsubscribe', name));
+  };
+}
+
 export function connectNotificationEvents(sync: () => Promise<void>) {
   if (typeof WebSocket === 'undefined') return { isReady: () => false, close: () => {} };
 
@@ -12,6 +36,12 @@ export function connectNotificationEvents(sync: () => Promise<void>) {
   let ready = false;
   let pending = false;
   let syncing = false;
+  const sendCommunityCommand = (type: string, communityName: string) => {
+    if (socket?.readyState === WebSocket.OPEN && ready) {
+      socket.send(JSON.stringify(communityName ? { type, communityName } : { type }));
+    }
+  };
+  activeSenders.add(sendCommunityCommand);
 
   const scheduleSync = () => {
     if (stopped || !ready || syncing || !pending || batch !== undefined) return;
@@ -60,20 +90,32 @@ export function connectNotificationEvents(sync: () => Promise<void>) {
     };
     connection.onmessage = ({ data }) => {
       if (stopped || socket !== connection || typeof data !== 'string') return;
-      let type: unknown;
+      let parsed: { type?: unknown; communityName?: unknown };
       try {
-        type = JSON.parse(data)?.type;
+        parsed = JSON.parse(data);
       } catch {
         return;
       }
+      const type = parsed?.type;
       if (type === 'ready') {
         window.clearTimeout(handshake);
         ready = true;
+        communitySubscriptions.forEach(name => sendCommunityCommand('community.subscribe', name));
+        if (homeFeedSubscribers > 0) sendCommunityCommand('feed.subscribe', '');
       } else if (!ready || (type !== 'notification.created' && type !== 'notification.changed')) {
-        return;
+        if (!ready || type !== 'post.created') return;
       }
-      pending = true;
-      scheduleSync();
+      if (type === 'notification.created') {
+        window.dispatchEvent(new CustomEvent('discuss:realtime-content-change', { detail: { type } }));
+      } else if (type === 'post.created') {
+        window.dispatchEvent(new CustomEvent('discuss:realtime-content-change', {
+          detail: { type, communityName: parsed?.communityName },
+        }));
+      }
+      if (type === 'notification.created' || type === 'notification.changed') {
+        pending = true;
+        scheduleSync();
+      }
     };
   };
 
@@ -83,6 +125,7 @@ export function connectNotificationEvents(sync: () => Promise<void>) {
     close: () => {
       stopped = true;
       ready = false;
+      activeSenders.delete(sendCommunityCommand);
       window.clearTimeout(retry);
       window.clearTimeout(handshake);
       window.clearTimeout(batch);

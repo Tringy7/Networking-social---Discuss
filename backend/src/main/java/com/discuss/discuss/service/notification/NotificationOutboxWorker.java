@@ -83,6 +83,12 @@ public class NotificationOutboxWorker {
                     saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.COMMUNITY_LOCKED, community.getName());
                 }
             }
+            case COMMUNITY_UNLOCKED -> {
+                Community community = entities.find(Community.class, event.getCommunityId());
+                if (community != null) {
+                    saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.COMMUNITY_UNLOCKED, community.getName());
+                }
+            }
             case COMMUNITY_JOINED -> notifyMembershipDecision(event,
                     NotificationType.COMMUNITY_JOIN_CONFIRMED, NotificationType.COMMUNITY_MEMBER_JOINED);
             case COMMUNITY_JOIN_REQUESTED -> notifyMembershipDecision(event,

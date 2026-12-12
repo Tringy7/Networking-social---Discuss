@@ -1,4 +1,3 @@
-
 package com.discuss.discuss.controller.community;
 
 import com.discuss.discuss.dto.common.PageResponseDTO;
@@ -12,7 +11,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
@@ -20,64 +21,24 @@ public class ExploreCommunityController {
 
     private final CommunityService communityService;
 
-    /** Retrieves communities for the explore page. */
-    @GetMapping("/explore")
-    public ResponseEntity<PageResponseDTO<CommunityPreviewResponseDTO>>
-    getAllCommunities(
-            @PageableDefault(
-                    size = 10,
-                    sort = "createdAt",
-                    direction = Sort.Direction.DESC
-            ) Pageable pageable
-    ) {
-        return ResponseEntity.ok(
-                communityService.getAllCommunities(pageable)
-        );
-    }
-
     /** Retrieves communities by category slug. */
-    @GetMapping({"/categories/{slug}/communities", "/explore/{slug}"})
-    public ResponseEntity<PageResponseDTO<CommunityPreviewResponseDTO>>
-    getCommunitiesByCategory(
+    @GetMapping("/categories/{slug}/communities")
+    public ResponseEntity<PageResponseDTO<CommunityPreviewResponseDTO>> getCommunitiesByCategory(
             @PathVariable String slug,
-            @PageableDefault(
-                    size = 10,
-                    sort = "createdAt",
-                    direction = Sort.Direction.DESC
-            ) Pageable pageable
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(
-                communityService.getCommunitiesByCategorySlug(
-                        slug, pageable
-                )
-        );
+        return ResponseEntity.ok(communityService.getCommunitiesByCategorySlug(slug, pageable));
     }
 
-    /** Searches and filters communities with pagination and sorting. */
-    @GetMapping("/explore/search")
-    public ResponseEntity<PageResponseDTO<CommunityPreviewResponseDTO>>
-    searchCommunities(
-            @Filter Specification<Community> filterSpec,
-            @PageableDefault(
-                    size = 10,
-                    sort = "createdAt",
-                    direction = Sort.Direction.DESC
-            ) Pageable pageable
-    ) {
-        return ResponseEntity.ok(
-                communityService.getAllCommunitiesWithSpec(
-                        filterSpec, pageable
-                )
-        );
-    }
-
+    /** Lists or searches communities through the optional filter specification. */
     @GetMapping("/communities")
     public ResponseEntity<PageResponseDTO<CommunityPreviewResponseDTO>> listCommunities(
             @Filter Specification<Community> filterSpec,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
         if (filterSpec == null) {
-            return getAllCommunities(pageable);
+            return ResponseEntity.ok(communityService.getAllCommunities(pageable));
         }
-        return searchCommunities(filterSpec, pageable);
+        return ResponseEntity.ok(communityService.getAllCommunitiesWithSpec(filterSpec, pageable));
     }
 }

@@ -120,7 +120,17 @@ public class PostController {
             @RequestParam(defaultValue = "for-you") @Pattern(regexp = "for-you|latest|popular|trending") String tab,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(required = false) @Size(max = 200) String q) {
-        return ResponseEntity.ok(postQueryService.listPosts(null, null, tab, page, size, q));
+            @RequestParam(required = false) @Size(max = 200) String q,
+            @RequestParam(required = false) Long seed,
+            @RequestParam(required = false) Long feedSince,
+            @RequestParam(required = false) Long feedUntil,
+            @RequestParam(required = false, defaultValue = "0") @Min(0) Integer joinedOffset,
+            @RequestParam(required = false, defaultValue = "0") @Min(0) Integer outsideOffset,
+            @RequestParam(required = false, defaultValue = "false") Boolean joinedDone,
+            @RequestParam(required = false, defaultValue = "false") Boolean outsideDone) {
+        PageResponseDTO.PersonalizedFeedState state = feedSince == null || feedUntil == null ? null
+                : new PageResponseDTO.PersonalizedFeedState(feedSince, feedUntil, joinedOffset, outsideOffset,
+                        joinedDone, outsideDone);
+        return ResponseEntity.ok(postQueryService.listPosts(null, null, tab, page, size, q, seed, state));
     }
 }

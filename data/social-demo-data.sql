@@ -1,25 +1,49 @@
 -- DISCUSS social demo dataset aligned with current JPA entities.
 -- Seeds 1,000 TEXT posts (120 essays, 400 Q&A, 480 discussions; these are editorial labels, not PostType enum values),
--- synthetic users/profiles/privacy/preferences, 9 communities and their memberships,
+-- 30 categories, synthetic author accounts, 3 local demo login accounts, 17 communities and their memberships,
 -- 2,000 comments, post/comment votes, saves, notifications, follows, a chat block,
 -- pending post/comment/community/chat reports, a private-community join request, a closed ban history,
 -- and direct chat conversations/messages/reactions including a hidden message.
--- MySQL 8+, run once against a development database after the application schema exists.
--- No real credentials or media files are created. This script adds synthetic records; it does not delete existing data.
+-- MySQL 8+, run against a development database after the application schema exists.
+-- Synthetic local logins: user/admin use Tt171005@; discuss_mock_owner uses DiscussMock123!.
+-- Passwords are BCrypt hashes. Do not run this demo seed in production; it does not delete existing data.
 SET NAMES utf8mb4;
 START TRANSACTION;
 
--- Categories used by the demo communities.
+-- Categories from CategoryDataInitializer, plus the category data used by the existing demo set.
 INSERT INTO categories (name, slug) VALUES
-('Programming', 'programming'),
 ('Technology', 'technology'),
-('Education & Learning', 'education-learning'),
-('Art & Design', 'art-design'),
+('Programming', 'programming'),
 ('Gaming', 'gaming'),
+('Anime & Manga', 'anime-manga'),
+('Movies & TV', 'movies-tv'),
+('Music', 'music'),
+('Sports', 'sports'),
+('Science', 'science'),
+('Education & Learning', 'education-learning'),
+('Business & Finance', 'business-finance'),
 ('Careers & Work', 'careers-work'),
-('Science', 'science') ON DUPLICATE KEY UPDATE name=VALUES(name);
+('Art & Design', 'art-design'),
+('Photography & Video', 'photography-video'),
+('Food & Drink', 'food-drink'),
+('Travel', 'travel'),
+('Health & Fitness', 'health-fitness'),
+('Fashion & Beauty', 'fashion-beauty'),
+('Humor & Memes', 'humor-memes'),
+('News & Politics', 'news-politics'),
+('Books & Writing', 'books-writing'),
+('Pets & Animals', 'pets-animals'),
+('Cars & Motorcycles', 'cars-motorcycles'),
+('Home & Garden', 'home-garden'),
+('DIY & Crafts', 'diy-crafts'),
+('Collectibles & Hobbies', 'collectibles-hobbies'),
+('Relationships & Family', 'relationships-family'),
+('Languages & Culture', 'languages-culture'),
+('Vietnam & Local', 'vietnam-local'),
+('Questions & Stories', 'questions-stories'),
+('Other', 'other') ON DUPLICATE KEY UPDATE name=VALUES(name);
 
--- Synthetic author and community-owner accounts; password is NULL so they cannot log in.
+-- Synthetic authors; password is NULL so these bulk content accounts cannot log in.
 INSERT INTO users (username, email, password, role, status, provider, created_at, updated_at) VALUES
 ('demo_owner', 'demo_owner@seed.invalid', NULL, 'USER', 'ACTIVE', 'LOCAL', NOW(), NOW()),
 ('demo_member_01', 'demo_member_01@seed.invalid', NULL, 'USER', 'ACTIVE', 'LOCAL', NOW(), NOW()),
@@ -149,6 +173,43 @@ INSERT INTO user_privacy_settings (user_id, show_date_of_birth, show_location, a
 INSERT INTO user_profiles (user_id, display_name, bio, location, gender, date_of_birth, created_at, updated_at) SELECT id, 'Hoàng Nam 40', 'Tài khoản dữ liệu tổng hợp cho môi trường demo DISCUSS.', 'Huế', 'PREFER_NOT_TO_SAY', '2000-01-01', NOW(), NOW() FROM users WHERE username='demo_member_40' AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id=users.id);
 INSERT INTO user_privacy_settings (user_id, show_date_of_birth, show_location, allow_chat_requests, created_at, updated_at) SELECT id, TRUE, TRUE, TRUE, NOW(), NOW() FROM users WHERE username='demo_member_40' AND NOT EXISTS (SELECT 1 FROM user_privacy_settings p WHERE p.user_id=users.id);
 
+-- Loginable development accounts from DefaultAccountDataInitializer and the mock community owner.
+-- Inserts are intentionally insert-only so rerunning this seed cannot reset existing passwords or roles.
+INSERT INTO users (username, email, password, role, status, provider, created_at, updated_at)
+SELECT 'user', 'user@seed.invalid', '$2a$10$hrt7hui35NzIt3H8CNBLkeQgxw0rMIqg/zgCoSR5raEFdOZFp5Zfy', 'USER', 'ACTIVE', 'LOCAL', NOW(), NOW()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='user' OR email='user@seed.invalid');
+INSERT INTO users (username, email, password, role, status, provider, created_at, updated_at)
+SELECT 'admin', 'admin@seed.invalid', '$2a$10$hrt7hui35NzIt3H8CNBLkeQgxw0rMIqg/zgCoSR5raEFdOZFp5Zfy', 'ADMIN', 'ACTIVE', 'LOCAL', NOW(), NOW()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='admin' OR email='admin@seed.invalid');
+INSERT INTO users (username, email, password, role, status, provider, created_at, updated_at)
+SELECT 'discuss_mock_owner', 'discuss_mock_owner@seed.invalid', '$2a$10$su1Mmq1qXM4Qnvb0.c3Nqu5f8nNHatm86ntG0UaRd2KmUoaPTWQeq', 'USER', 'ACTIVE', 'LOCAL', NOW(), NOW()
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='discuss_mock_owner' OR email='discuss_mock_owner@seed.invalid');
+
+INSERT INTO user_profiles (user_id, display_name, bio, created_at, updated_at)
+SELECT id, 'Tài khoản dùng thử', 'Tài khoản mẫu được tạo tự động cho môi trường phát triển DISCUSS.', NOW(), NOW()
+FROM users WHERE username='user' AND email='user@seed.invalid'
+  AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id=users.id);
+INSERT INTO user_privacy_settings (user_id, show_date_of_birth, show_location, allow_chat_requests, created_at, updated_at)
+SELECT id, FALSE, FALSE, NULL, NOW(), NOW()
+FROM users WHERE username='user' AND email='user@seed.invalid'
+  AND NOT EXISTS (SELECT 1 FROM user_privacy_settings p WHERE p.user_id=users.id);
+INSERT INTO user_profiles (user_id, display_name, bio, created_at, updated_at)
+SELECT id, 'Quản trị viên', 'Tài khoản mẫu được tạo tự động cho môi trường phát triển DISCUSS.', NOW(), NOW()
+FROM users WHERE username='admin' AND email='admin@seed.invalid'
+  AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id=users.id);
+INSERT INTO user_privacy_settings (user_id, show_date_of_birth, show_location, allow_chat_requests, created_at, updated_at)
+SELECT id, FALSE, FALSE, NULL, NOW(), NOW()
+FROM users WHERE username='admin' AND email='admin@seed.invalid'
+  AND NOT EXISTS (SELECT 1 FROM user_privacy_settings p WHERE p.user_id=users.id);
+INSERT INTO user_profiles (user_id, display_name, bio, created_at, updated_at)
+SELECT id, 'DISCUSS Community', 'Tài khoản dữ liệu mẫu quản lý các cộng đồng demo của DISCUSS.', NOW(), NOW()
+FROM users WHERE username='discuss_mock_owner' AND email='discuss_mock_owner@seed.invalid'
+  AND NOT EXISTS (SELECT 1 FROM user_profiles p WHERE p.user_id=users.id);
+INSERT INTO user_privacy_settings (user_id, show_date_of_birth, show_location, allow_chat_requests, created_at, updated_at)
+SELECT id, FALSE, FALSE, NULL, NOW(), NOW()
+FROM users WHERE username='discuss_mock_owner' AND email='discuss_mock_owner@seed.invalid'
+  AND NOT EXISTS (SELECT 1 FROM user_privacy_settings p WHERE p.user_id=users.id);
+
 -- Public demo communities.
 INSERT INTO communities (owner_id, name, status, visibility, created_at, updated_at) SELECT id, 'demo-lap-trinh', 'ACTIVE', 'PUBLIC', NOW(), NOW() FROM users WHERE username='demo_owner' AND NOT EXISTS (SELECT 1 FROM communities WHERE name='demo-lap-trinh');
 INSERT INTO community_info (community_id, category_id, description, rules, updated_at) SELECT c.id, cat.id, 'Lập trình và phát triển phần mềm: chia sẻ cách học, thiết kế và xử lý vấn đề.', 'Tôn trọng thành viên; không chia sẻ dữ liệu cá nhân; nêu rõ khi nội dung chỉ là kinh nghiệm cá nhân.', NOW() FROM communities c JOIN categories cat ON cat.slug='programming' WHERE c.name='demo-lap-trinh' AND NOT EXISTS (SELECT 1 FROM community_info ci WHERE ci.community_id=c.id);
@@ -166,6 +227,49 @@ INSERT INTO communities (owner_id, name, status, visibility, created_at, updated
 INSERT INTO community_info (community_id, category_id, description, rules, updated_at) SELECT c.id, cat.id, 'Game, phối hợp trong đội và thiết kế trò chơi.', 'Tôn trọng thành viên; không chia sẻ dữ liệu cá nhân; nêu rõ khi nội dung chỉ là kinh nghiệm cá nhân.', NOW() FROM communities c JOIN categories cat ON cat.slug='gaming' WHERE c.name='demo-game' AND NOT EXISTS (SELECT 1 FROM community_info ci WHERE ci.community_id=c.id);
 INSERT INTO communities (owner_id, name, status, visibility, created_at, updated_at) SELECT id, 'demo-cong-dong', 'ACTIVE', 'PUBLIC', NOW(), NOW() FROM users WHERE username='demo_owner' AND NOT EXISTS (SELECT 1 FROM communities WHERE name='demo-cong-dong');
 INSERT INTO community_info (community_id, category_id, description, rules, updated_at) SELECT c.id, cat.id, 'Kỹ năng số, an toàn trực tuyến và xây dựng cộng đồng tích cực.', 'Tôn trọng thành viên; không chia sẻ dữ liệu cá nhân; nêu rõ khi nội dung chỉ là kinh nghiệm cá nhân.', NOW() FROM communities c JOIN categories cat ON cat.slug='careers-work' WHERE c.name='demo-cong-dong' AND NOT EXISTS (SELECT 1 FROM community_info ci WHERE ci.community_id=c.id);
+
+-- Communities from CommunityDataInitializer, owned by the synthetic DISCUSS Community account.
+INSERT INTO communities (owner_id, name, status, visibility, created_at, updated_at)
+SELECT owner.id, community_seed.name, 'ACTIVE', community_seed.visibility, NOW(), NOW()
+FROM users owner
+JOIN (
+  SELECT 'lap-trinh-viet' AS name, 'PUBLIC' AS visibility UNION ALL
+  SELECT 'cong-nghe-ai', 'PUBLIC' UNION ALL
+  SELECT 'java-spring', 'PUBLIC' UNION ALL
+  SELECT 'frontend-viet', 'PUBLIC' UNION ALL
+  SELECT 'hoc-tap-moi-ngay', 'PUBLIC' UNION ALL
+  SELECT 'thiet-ke-sang-tao', 'PUBLIC' UNION ALL
+  SELECT 'game-thu-viet', 'PUBLIC' UNION ALL
+  SELECT 'goc-rieng-dev', 'PRIVATE'
+) community_seed ON TRUE
+WHERE owner.username='discuss_mock_owner' AND owner.email='discuss_mock_owner@seed.invalid'
+  AND NOT EXISTS (SELECT 1 FROM communities c WHERE c.name=community_seed.name);
+
+INSERT INTO community_info (community_id, category_id, description, rules, updated_at)
+SELECT c.id, cat.id, community_seed.description, '', NOW()
+FROM (
+  SELECT 'lap-trinh-viet' AS name, 'programming' AS category_slug, 'Cộng đồng chia sẻ kiến thức lập trình, hỏi đáp kỹ thuật và cùng nhau xây dựng sản phẩm.' AS description UNION ALL
+  SELECT 'cong-nghe-ai', 'technology', 'Thảo luận về công nghệ mới, trí tuệ nhân tạo, phần cứng và các xu hướng số.' UNION ALL
+  SELECT 'java-spring', 'programming', 'Trao đổi kinh nghiệm Java, Spring Boot, thiết kế hệ thống và phát triển backend.' UNION ALL
+  SELECT 'frontend-viet', 'programming', 'Nơi dành cho cộng đồng frontend: JavaScript, TypeScript, React, CSS và trải nghiệm người dùng.' UNION ALL
+  SELECT 'hoc-tap-moi-ngay', 'education-learning', 'Chia sẻ tài liệu, phương pháp học tập và động lực để tiến bộ mỗi ngày.' UNION ALL
+  SELECT 'thiet-ke-sang-tao', 'art-design', 'Chia sẻ ý tưởng, sản phẩm và góp ý về thiết kế đồ họa, UI/UX và sáng tạo thị giác.' UNION ALL
+  SELECT 'game-thu-viet', 'gaming', 'Cùng bàn luận về game mới, thiết bị chơi game, hướng dẫn và những trận đấu đáng nhớ.' UNION ALL
+  SELECT 'goc-rieng-dev', 'careers-work', 'Không gian riêng để thành viên chia sẻ kinh nghiệm công việc và nghề nghiệp trong ngành công nghệ.'
+) community_seed
+JOIN communities c ON c.name=community_seed.name
+JOIN users owner ON owner.username='discuss_mock_owner' AND owner.email='discuss_mock_owner@seed.invalid'
+JOIN categories cat ON cat.slug=community_seed.category_slug
+WHERE c.owner_id=owner.id
+  AND NOT EXISTS (SELECT 1 FROM community_info ci WHERE ci.community_id=c.id);
+
+INSERT INTO community_members (community_id, user_id, role, status, joined_at, left_at)
+SELECT c.id, owner.id, 'OWNER', 'ACTIVE', NOW(), NULL
+FROM communities c
+JOIN users owner ON owner.username='discuss_mock_owner' AND owner.email='discuss_mock_owner@seed.invalid'
+WHERE c.name IN ('lap-trinh-viet','cong-nghe-ai','java-spring','frontend-viet','hoc-tap-moi-ngay','thiet-ke-sang-tao','game-thu-viet','goc-rieng-dev')
+  AND c.owner_id=owner.id
+  AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id=c.id AND m.user_id=owner.id);
 
 -- Join demo authors to every demo community and enable community notifications.
 -- Keep the user's primary community role equal to the ownership relation.

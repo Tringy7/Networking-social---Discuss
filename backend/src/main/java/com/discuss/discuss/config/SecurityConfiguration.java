@@ -76,6 +76,7 @@ public class SecurityConfiguration {
                         authz -> authz
                                 .requestMatchers("/admin/**").hasRole("ADMIN")
                                 .requestMatchers("/auth/sessions", "/auth/sessions/**").authenticated()
+                                .requestMatchers("/auth/providers/**").authenticated()
                                 .requestMatchers("/auth/change-password", "/auth/change-password/**").authenticated()
                                 // User-specific post collections must be matched before public post reads.
                                 .requestMatchers(HttpMethod.GET, "/posts/saved", "/posts/trash").authenticated()

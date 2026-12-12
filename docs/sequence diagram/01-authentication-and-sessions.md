@@ -371,13 +371,13 @@ deactivate UI
 2. The backend authenticates the password and the account status. Invalid credentials share the single `INVALID_CREDENTIALS` error so that the existence of an account is not revealed.
 3. For an `ACTIVE` account, the backend creates a session, stores the refresh-token hash and issues HttpOnly cookies; the interface calls `GET /users/me` to load the profile.
 
-## 4. Log In with Google
+## 4. Log In or Sign Up with Google
 
-The user logs in with Google. The interface obtains an ID token from Google Identity Services, then sends it to the backend to be verified and exchanged for a DISCUSS session.
+The interface obtains an ID token from Google Identity Services. The backend verifies it and uses the verified email to find an existing Google link or create a Google account. A local account with only a matching primary email is never silently linked.
 
 ```plantuml
 @startuml
-title Log In with Google
+title Log In or Sign Up with Google
 
 hide footbox
 skinparam shadowing false
@@ -441,28 +441,43 @@ deactivate Google
 UI -> App: POST /auth/social/google\n(token)
 activate App
 
-App -> App: Verify Google ID token\nand verified email
+App -> App: Verify Google ID token, audience\nand verified email
 
-alt Google credential is invalid or email is not verified
-    App --> UI: throw SOCIAL_VERIFICATION_FAILED (401)
-    UI --> User: Display "Unable to verify your social login\ncredentials. Please try again."
+alt Google credential is invalid or email is unverified
+    App --> UI: Reject social login
+    UI --> User: Display sign-in error
+else Credential is valid
+    App -> App: Read verified Google email
+    App -> DB: Find account by google_email
+    DB --> App: Linked account or no result
 
-else Google credential and email are valid
-    App -> DB: Find or create Google account\nand save AuthSession
-    activate DB
-    DB --> App: Account and session saved
-    deactivate DB
+    alt Google account is linked
+        App -> DB: Create login session
+        DB --> App: Session saved
+        App --> UI: Login success + HttpOnly cookies
+    else No Google link
+        App -> DB: Find by primary email
+        DB --> App: Matching account or no result
 
-    App --> UI: 200 OK + HttpOnly authentication cookies
+        alt Legacy GOOGLE account with matching email
+            App -> DB: Backfill google_email from verified email
+            App -> DB: Create login session
+            App --> UI: Login success + HttpOnly cookies
+        else LOCAL account with matching primary email
+            App --> UI: Reject; Google is not linked
+            UI --> User: Sign in normally, then link Google in Settings
+        else No account exists
+            App -> DB: Create Google user with email = google_email
+            App -> DB: Save profile and login session
+            App --> UI: Sign-up success + HttpOnly cookies
+        end
+    end
 
-    UI -> App: GET /users/me
-    App -> DB: Load current user profile
-    activate DB
-    DB --> App: User profile
-    deactivate DB
-    App --> UI: 200 OK (user profile)
-
-    UI --> User: Display "Logged in with Google successfully!"
+    opt Login or sign-up succeeded
+        UI -> App: GET /users/me
+        App --> UI: Current user profile
+        UI --> User: Show authenticated account
+    end
 end
 
 deactivate App
@@ -470,11 +485,12 @@ deactivate UI
 @enduml
 ```
 
-*Figure 1.4: Sequence diagram "Log In with Google".*
+*Figure 1.4: Sequence diagram "Log In or Sign Up with Google".*
 
-1. Google Identity Services issues a credential to the interface; the interface sends it to `POST /auth/social/google`.
-2. The backend verifies the token and email, finds or creates the matching account, then creates a session.
-3. The interface loads the profile via `GET /users/me`. Verification errors are returned directly to the interface and shown to the user.
+1. Google Identity Services issues an ID token; the interface sends it to `POST /auth/social/google`.
+2. Backend verifies the credential and uses its normalized email to look up `google_email`. Linked users sign in; a new Google user is saved with both `email` and `google_email` set to the verified Google email.
+3. A matching LOCAL primary email without a Google link is rejected; the user must sign in locally and link Google from Settings. The backend does not merge accounts from email equality alone.
+4. Successful login returns HttpOnly access/refresh cookies, then the frontend loads `/users/me`.
 
 ## 5. Restore Session and Refresh Tokens
 
@@ -1355,6 +1371,204 @@ deactivate UI
 1. `GET /auth/sessions` returns the valid sessions and marks the one currently in use.
 2. For the current session, the interface calls `POST /auth/logout`; for other sessions, it calls `DELETE /auth/sessions/{id}`.
 3. The backend verifies ownership before revoking another session. A session that does not exist or does not belong to the current user returns `SESSION_NOT_FOUND`.
+
+## 13. Link Google Account
+
+A signed-in local user chooses a Google account in Account Settings. Google Identity Services returns an ID token; the backend verifies it and links its verified email immediately. No OTP email is sent. The user's primary DISCUSS email and password remain unchanged.
+
+```plantuml
+@startuml
+title Link Google Account
+
+hide footbox
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundCorner 0
+skinparam maxMessageSize 260
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow false
+skinparam ParticipantPadding 25
+skinparam BoxPadding 10
+
+skinparam sequence {
+    ArrowColor #000000
+    ArrowThickness 0.8
+    ArrowFontSize 10
+    ArrowFontColor #000000
+    LifeLineBorderColor #444444
+    LifeLineBackgroundColor #FFFFFF
+    ParticipantBorderColor #000000
+    ParticipantBackgroundColor #FFFFFF
+    ParticipantFontColor #000000
+    ParticipantFontSize 11
+    ParticipantBorderThickness 0.8
+    ActorBorderColor #000000
+    ActorBackgroundColor #FFFFFF
+    ActorFontColor #000000
+    GroupBorderColor #000000
+    GroupBackgroundColor #FFFFFF
+    GroupBodyBackgroundColor transparent
+    GroupBorderThickness 0.8
+    GroupFontColor #000000
+    GroupFontSize 10
+    DividerBorderColor #000000
+    DividerBorderThickness 0.8
+}
+
+skinparam titleBorderRoundCorner 12
+skinparam titleBorderThickness 1
+skinparam titleBorderColor #000000
+skinparam titleBackgroundColor #FFFFFF
+skinparam titleFontSize 11
+skinparam titleFontColor #000000
+skinparam titleFontStyle bold
+
+actor " " as User
+participant "DISCUSS Web App" as UI
+participant "Google Identity Services" as Google
+participant "DISCUSS Service" as App
+participant "Database" as DB
+
+User -> UI: Select "Link Google" in Settings
+activate UI
+
+UI -> Google: Choose Google account
+activate Google
+Google --> UI: Google ID token
+deactivate Google
+
+UI -> App: POST /auth/providers/google/link (token)
+activate App
+App -> App: Validate current DISCUSS session
+App -> DB: Load current account and check google_email
+activate DB
+DB --> App: Account link status
+deactivate DB
+
+alt Current account already has a Google link
+    App --> UI: ACCOUNT_ALREADY_EXISTS
+    UI --> User: Show existing linked account
+else No current Google link
+    App -> App: Verify Google token and verified email
+    alt Token invalid or email unverified
+        App --> UI: SOCIAL_VERIFICATION_FAILED
+        UI --> User: Show link error
+    else Google email conflicts with another account
+        App -> DB: Check email availability
+        activate DB
+        DB --> App: Email is already in use
+        deactivate DB
+        App --> UI: ACCOUNT_ALREADY_EXISTS
+        UI --> User: Sign in to the owning account first
+    else Google email is available
+        App -> DB: Save verified email in current user's google_email
+        activate DB
+        DB --> App: Updated user
+        deactivate DB
+        App --> UI: 200 OK (AuthResponseDTO)
+        UI --> User: Show Google as linked
+    end
+end
+deactivate App
+deactivate UI
+@enduml
+```
+
+*Figure 1.13: Sequence diagram "Link Google Account".*
+
+The frontend uses the Google credential button, then calls the protected link endpoint. Backend verification is the proof of control; there is no email OTP step. A successful link enables future Google login to resolve to this DISCUSS user by `google_email`.
+
+## 14. Unlink Google Account
+
+The current user can remove a Google link from Settings only when the account has another sign-in method. A Google-only account without a password is not allowed to unlink its only login method.
+
+```plantuml
+@startuml
+title Unlink Google Account
+
+hide footbox
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundCorner 0
+skinparam maxMessageSize 260
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow false
+skinparam ParticipantPadding 25
+skinparam BoxPadding 10
+
+skinparam sequence {
+    ArrowColor #000000
+    ArrowThickness 0.8
+    ArrowFontSize 10
+    ArrowFontColor #000000
+    LifeLineBorderColor #444444
+    LifeLineBackgroundColor #FFFFFF
+    ParticipantBorderColor #000000
+    ParticipantBackgroundColor #FFFFFF
+    ParticipantFontColor #000000
+    ParticipantFontSize 11
+    ParticipantBorderThickness 0.8
+    ActorBorderColor #000000
+    ActorBackgroundColor #FFFFFF
+    ActorFontColor #000000
+    GroupBorderColor #000000
+    GroupBackgroundColor #FFFFFF
+    GroupBodyBackgroundColor transparent
+    GroupBorderThickness 0.8
+    GroupFontColor #000000
+    GroupFontSize 10
+    DividerBorderColor #000000
+    DividerBorderThickness 0.8
+}
+
+skinparam titleBorderRoundCorner 12
+skinparam titleBorderThickness 1
+skinparam titleBorderColor #000000
+skinparam titleBackgroundColor #FFFFFF
+skinparam titleFontSize 11
+skinparam titleFontColor #000000
+skinparam titleFontStyle bold
+
+actor " " as User
+participant "DISCUSS Web App" as UI
+participant "DISCUSS Service" as App
+participant "Database" as DB
+
+User -> UI: Confirm "Unlink Google"
+activate UI
+UI -> App: DELETE /auth/providers/google/link
+activate App
+App -> DB: Load current active account
+activate DB
+DB --> App: Account (provider, password, google_email)
+deactivate DB
+
+alt No Google account is linked
+    App --> UI: GOOGLE_ACCOUNT_NOT_LINKED
+    UI --> User: Show unlink error
+else Google is the only login method
+    App --> UI: GOOGLE_LINK_REQUIRED_FOR_LOGIN
+    UI --> User: Keep Google linked
+else Local password login is available
+    App -> DB: Set google_email = NULL
+    activate DB
+    DB --> App: Updated user
+    deactivate DB
+    App --> UI: 200 OK (AuthResponseDTO)
+    UI --> User: Show Google as unlinked
+end
+deactivate App
+deactivate UI
+@enduml
+```
+
+*Figure 1.14: Sequence diagram "Unlink Google Account".*
+
+Unlinking changes only `google_email`; it does not delete the DISCUSS account or change its primary email/password. A Google-only account is protected from losing its only sign-in method.
 
 ## Implementation references
 

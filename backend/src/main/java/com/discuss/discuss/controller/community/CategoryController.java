@@ -16,7 +16,6 @@ public class CategoryController {
 
     private final CategoryService categoryService;
 
-
     @GetMapping
     public ResponseEntity<List<CategoryResponseDTO>> getAll() {
         return ResponseEntity.ok(this.categoryService.findAll());

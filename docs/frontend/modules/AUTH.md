@@ -33,7 +33,7 @@ Sơ đồ là luồng trách nhiệm; một số page gọi service trực tiế
 
 ## 6. Quy trình nghiệp vụ
 
-Khôi phục phiên trước routes; đăng nhập thành công tải user, logout xóa phiên. OTP là bước riêng trong đăng ký/khôi phục mật khẩu.
+Khôi phục phiên trước routes; đăng nhập local hoặc Google thành công tải `/users/me`, logout xóa phiên. Đăng ký local cần OTP email; Google login xác minh ID token ở backend và có thể tạo tài khoản Google ACTIVE ngay. Trong Account Settings, tài khoản local có thể chọn Google account để liên kết trực tiếp, không nhập OTP email; sau đó Google login đi vào tài khoản DISCUSS đã liên kết. Tài khoản tạo bằng Google hiển thị email Google đã lưu. Thao tác đổi/gỡ liên kết cập nhật `googleEmail` trong auth store; tài khoản Google không có mật khẩu thay thế không thể gỡ phương thức đăng nhập duy nhất. Refresh và quản lý phiên theo [sequence diagrams](../../sequence%20diagram/01-authentication-and-sessions.md).
 
 Tiền điều kiện, dữ liệu thay đổi và các trường hợp từ chối theo quy trình trong [module backend](../../backend/modules/AUTH.md). UI phải xử lý mất phiên và đổi route khi request đang chờ, không chỉ kịch bản thành công.
 

@@ -11,6 +11,7 @@ interface UserResponse {
   id: string | number;
   username: string;
   email: string;
+  googleEmail?: string | null;
   provider?: User['provider'];
   role: User['role'];
   status: User['status'];
@@ -94,6 +95,12 @@ export const authService = {
 
   loginSocial: (provider: string, token: string) =>
     apiClient.post<AuthResponse>(`/auth/social/${provider}`, { token }),
+
+  linkGoogle: (token: string) =>
+    apiClient.post<AuthResponse>('/auth/providers/google/link', { token }),
+
+  unlinkGoogle: () =>
+    apiClient.delete<AuthResponse>('/auth/providers/google/link'),
 
   register: (data: {
     username: string;
@@ -235,6 +242,7 @@ interface CommunityApiResponse {
   category?: string | { id?: number; name?: string; slug?: string } | null;
   categoryName?: string | null;
   visibility: Community['visibility'];
+  requiresJoinApproval?: boolean;
   status?: string;
   communityStatus?: string;
   categoryId?: number | null;
@@ -292,6 +300,7 @@ function mapCommunity(value: CommunityApiResponse): Community {
     bannerUrl: value.bannerUrl || '',
     category: (value.categoryName || categoryName || 'Công nghệ') as Community['category'],
     visibility: value.visibility,
+    requiresJoinApproval: value.requiresJoinApproval ?? false,
     status: mapCommunityStatus(value.status || value.communityStatus),
     memberCount: value.memberCount,
     currentUserRole: value.currentUserRole || value.myRole || (value.joined ? 'MEMBER' : 'NONE'),
@@ -382,6 +391,8 @@ export const communityService = {
     ),
   reviewJoinRequest: (name: string, id: number, approved: boolean) =>
     apiClient.patch<CommunityJoinRequest>(`/communities/${encodeURIComponent(name)}/join-requests/${id}`, { approved }),
+  withdrawJoinRequest: (name: string) =>
+    apiClient.delete(`/communities/${encodeURIComponent(name)}/join-requests/me`),
   listByCategory: async (slug: string): Promise<Community[]> =>
     (await getAllCommunityPages(`/categories/${encodeURIComponent(slug)}/communities`)).map(mapCommunity),
   search: async (query: string): Promise<Community[]> => {
@@ -410,6 +421,7 @@ export const communityService = {
     description: string;
     categoryId: number;
     visibility: Community['visibility'];
+    requiresJoinApproval?: boolean;
   }) => {
     const response = await apiClient.post<CommunityApiResponse>('/communities', {
       rules: data.rules,
@@ -417,6 +429,7 @@ export const communityService = {
       description: data.description,
       categoryId: data.categoryId,
       visibility: data.visibility,
+      requiresJoinApproval: data.requiresJoinApproval ?? false,
     });
     return { ...mapCommunity(response), currentUserRole: 'OWNER' as const };
   },
@@ -435,6 +448,7 @@ export const communityService = {
         description: data.description,
         categoryId,
         visibility: data.visibility,
+        requiresJoinApproval: data.requiresJoinApproval,
       }
     );
     return mapCommunity(response);
@@ -479,6 +493,7 @@ export const communityService = {
 export interface PostPage {
   content: Post[]; page: number; size: number; totalElements: number;
   totalPages: number; first: boolean; last: boolean; empty: boolean;
+  personalizedFeedState?: { since: number; until: number; joinedOffset: number; outsideOffset: number; joinedDone: boolean; outsideDone: boolean };
 }
 export interface TrashedPost { post: Post; deletedAt: string | null; canRestore: boolean; }
 export interface TrashPage extends Omit<PostPage, 'content'> { content: TrashedPost[]; }
@@ -508,7 +523,19 @@ export const postService = {
   setPinned: (id: string, pinned: boolean) => pinned
     ? apiClient.put<void>(`/posts/${id}/pin`)
     : apiClient.delete<void>(`/posts/${id}/pin`),
-  list: (tab = 'for-you', page = 0) => apiClient.get<PostPage>(`/posts?tab=${encodeURIComponent(tab)}&page=${page}&size=20`),
+  list: (tab = 'for-you', page = 0, seed?: number, feedState?: PostPage['personalizedFeedState']) => {
+    const params = new URLSearchParams({ tab, page: String(page), size: String(tab === 'for-you' ? 10 : 20) });
+    if (seed != null) params.set('seed', String(seed));
+    if (feedState) {
+      params.set('feedSince', String(feedState.since));
+      params.set('feedUntil', String(feedState.until));
+      params.set('joinedOffset', String(feedState.joinedOffset));
+      params.set('outsideOffset', String(feedState.outsideOffset));
+      params.set('joinedDone', String(feedState.joinedDone));
+      params.set('outsideDone', String(feedState.outsideDone));
+    }
+    return apiClient.get<PostPage>(`/posts?${params}`);
+  },
   getById: (id: string) => apiClient.get<Post>(`/posts/${id}`),
   search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=20`),
   create: (input: import('../types').PostInput) => apiClient.post<Post>('/posts', postFormData(input)),
@@ -678,6 +705,7 @@ function mapNotification(item: NotificationResponse): NotificationItem {
   const communityLabel = item.communityName ? `c/${item.communityName}` : 'cộng đồng';
   const messages = {
     COMMUNITY_LOCKED: `Cộng đồng ${communityLabel} của bạn đã bị khóa bởi quản trị viên.`,
+    COMMUNITY_UNLOCKED: `Cộng đồng ${communityLabel} của bạn đã được quản trị viên mở khóa.`,
     COMMUNITY_JOIN_CONFIRMED: `Bạn đã tham gia ${communityLabel}.`,
     COMMUNITY_MEMBER_JOINED: `đã tham gia ${communityLabel}.`,
     COMMUNITY_JOIN_REQUEST_SENT: `Bạn đã gửi yêu cầu tham gia ${communityLabel}. Yêu cầu đang chờ duyệt.`,
@@ -714,13 +742,13 @@ function mapNotification(item: NotificationResponse): NotificationItem {
     targetUrl = query.size ? `/reports/mine?${query}` : '/reports/mine';
   }
   const isMembershipNotification = item.type.startsWith('COMMUNITY_JOIN_') || item.type === 'COMMUNITY_MEMBER_JOINED';
-  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED') && item.communityName) {
+  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED' || item.type === 'COMMUNITY_UNLOCKED') && item.communityName) {
     const communityPath = `/c/${encodeURIComponent(item.communityName)}`;
     targetUrl = item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED'
       ? `${communityPath}/moderation?tab=join-requests`
       : communityPath;
   }
-  const showActor = item.type !== 'COMMUNITY_LOCKED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
+  const showActor = item.type !== 'COMMUNITY_LOCKED' && item.type !== 'COMMUNITY_UNLOCKED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
     || item.type === 'COMMUNITY_MEMBER_JOINED' || item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED');
   return {
     id: String(item.id), type: item.type,

@@ -8,7 +8,7 @@ import CommunityCard from '../../components/community/CommunityCard.tsx';
 import PageHeader from '../../components/ui/PageHeader';
 import EditorialTabs from '../../components/ui/EditorialTabs';
 import Button from '../../components/ui/Button';
-import { Users, Plus, Compass, Loader2 } from 'lucide-react';
+import { Users, Plus, Compass, Loader2, UsersRound } from 'lucide-react';
 
 export default function MyCommunitiesPage() {
   const { myCommunities, leaveCommunity, hydrateMine } = useCommunityStore();
@@ -47,7 +47,7 @@ export default function MyCommunitiesPage() {
   };
 
   return <div className="my-communities-page">
-    <PageHeader title="Cộng đồng của tôi" description="Quản lý và kết nối với các cộng đồng của bạn." actions={<Link to="/communities/create" className="directory-create-link"><Plus size={16} aria-hidden="true" />Tạo cộng đồng</Link>} />
+    <PageHeader icon={<UsersRound size={18} />} title="Cộng đồng của tôi" description="Quản lý và kết nối với các cộng đồng của bạn." actions={<Link to="/communities/create" className="directory-create-link"><Plus size={16} aria-hidden="true" />Tạo cộng đồng</Link>} />
     <EditorialTabs label="Lọc cộng đồng của tôi" value={tab} onChange={setTab} options={[{id:'all',label:`Tất cả (${all.length})`},{id:'owned',label:`Đang làm chủ (${owned.length})`},{id:'joined',label:`Đã tham gia (${joined.length})`}]} />
     <section className="my-community-content" aria-label="Danh sách cộng đồng của tôi" aria-busy={loading}>
       {loading ? <div role="status" className="community-empty"><Loader2 size={24} className="animate-spin motion-reduce:animate-none" /><p>Đang tải cộng đồng của bạn…</p></div> : failed ? <div role="alert" className="community-empty"><h2>Không tải được cộng đồng của bạn</h2><p>Kiểm tra kết nối rồi thử lại.</p><Button variant="secondary" size="sm" onClick={() => setRetry((count) => count + 1)}>Thử lại</Button></div> : displayed.length ? <div className="community-directory" key={tab}>{displayed.map((community) => {
