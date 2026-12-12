@@ -142,7 +142,6 @@ public class ImageService {
         StoredImageDTO stored = storage.store(kind, ownerId, file);
         String newKey = stored.getObjectKey();
 
-        // Đăng ký NGAY sau khi store: mọi lỗi phía sau (setter/save/commit) đều rollback và xóa ảnh mới.
         deleteOnRollback(newKey);
 
         setter.accept(entity, newKey);

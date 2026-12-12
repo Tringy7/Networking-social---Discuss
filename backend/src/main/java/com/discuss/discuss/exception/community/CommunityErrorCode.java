@@ -39,6 +39,11 @@ public enum CommunityErrorCode {
     // 403 - Forbidden
     // =========================
 
+    COMMUNITY_NOT_ACTIVE(
+            HttpStatus.FORBIDDEN,
+            "This community is not active"
+    ),
+
     FORBIDDEN(
             HttpStatus.FORBIDDEN,
             "You do not have permission to perform this action"

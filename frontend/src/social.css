@@ -845,3 +845,39 @@ code:not(pre code) { background:var(--bg-code); padding:2px 5px; border-radius:4
   .workspace-columns { grid-template-columns:minmax(0,1fr); }
   .workspace-context dl > div { padding-block:5px; }
 }
+
+/* User settings share the same roomy canvas, purple states and card surfaces as the rest of DISCUSS. */
+.settings-page.user-settings-page { width:100%; max-width:1320px; margin-inline:auto; padding-bottom:32px; }
+.user-settings-heading { display:flex; align-items:flex-start; gap:14px; margin-bottom:22px; }
+.user-settings-back-link { display:inline-flex; align-items:center; justify-content:center; gap:7px; flex:none; min-height:38px; margin-left:auto; padding:0 12px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-surface); color:var(--text-secondary); font-size:13px; font-weight:600; transition:color 150ms,border-color 150ms,background 150ms; }
+.user-settings-back-link:hover { border-color:var(--color-orange-border); background:var(--color-orange-soft); color:var(--color-orange-ink); }
+.user-settings-heading-icon { display:grid; place-items:center; flex:none; width:44px; height:44px; border:1px solid var(--color-orange-border); border-radius:14px; background:var(--color-orange-soft); color:var(--color-orange-ink); }
+.user-settings-eyebrow { margin-bottom:3px; color:var(--color-orange-ink); font-size:11px; font-weight:750; letter-spacing:.09em; }
+.user-settings-heading h1 { font-size:26px; line-height:1.25; font-weight:750; letter-spacing:-.03em; }
+.user-settings-heading > div > p:last-child { margin-top:5px; color:var(--text-secondary); font-size:14px; line-height:1.55; }
+.user-settings-page .settings-workspace { display:grid; grid-template-columns:232px minmax(0,1fr); align-items:start; gap:20px; }
+.user-settings-page .settings-navigation { position:sticky; top:calc(var(--nav-height) + 20px); display:flex; flex-direction:column; align-items:stretch; gap:4px; overflow:visible; margin:0; padding:8px; border:1px solid var(--border-color); border-radius:var(--radius-card); background:var(--bg-surface); box-shadow:0 2px 8px rgb(36 24 70 / .035); }
+.user-settings-page .settings-tab { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:9px 11px; border:1px solid transparent; border-radius:10px; color:var(--text-secondary); font-size:13px; text-align:left; transition:color 150ms,background 150ms,border-color 150ms; }
+.user-settings-page .settings-tab:hover { color:var(--text-primary); background:var(--bg-hover); }
+.user-settings-page .settings-tab.is-selected { border-color:var(--color-orange-border); background:var(--color-orange-soft); color:var(--color-orange-ink); font-weight:700; }
+.user-settings-page .settings-tab > span:first-child { color:inherit; }
+.user-settings-page .settings-content { min-height:420px; padding:clamp(20px,2.4vw,30px); border:1px solid var(--border-color); border-radius:var(--radius-card); background:var(--bg-surface); box-shadow:0 2px 8px rgb(36 24 70 / .035); }
+.user-settings-page .settings-content h2 svg { display:block; }
+.user-settings-page .setting-group { border:1px solid var(--border-color); border-radius:12px; background:var(--bg-main); }
+.user-settings-page .settings-overview-row { display:flex; min-width:0; padding:14px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-surface); }
+.user-settings-page .settings-overview-row:hover { border-color:var(--color-orange-border); background:var(--color-orange-soft); }
+@media(max-width:1100px) {
+  .user-settings-page .settings-workspace { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .user-settings-page .settings-navigation { position:static; flex-direction:row; align-items:center; overflow-x:auto; padding:6px; scrollbar-width:thin; }
+  .user-settings-page .settings-tab { flex:none; width:auto; min-height:40px; }
+}
+@media(max-width:600px) {
+  .user-settings-heading { gap:11px; margin-bottom:16px; }
+  .user-settings-back-link { min-height:36px; margin-left:54px; }
+  .user-settings-heading-icon { width:40px; height:40px; border-radius:12px; }
+  .user-settings-heading h1 { font-size:23px; }
+  .user-settings-heading > div > p:last-child { font-size:13px; }
+  .user-settings-page .settings-content { min-height:360px; padding:16px; }
+  .user-settings-page .settings-tab { padding:8px 10px; font-size:12px; }
+  .user-settings-page .settings-overview-row { align-items:flex-start; padding:12px; }
+}

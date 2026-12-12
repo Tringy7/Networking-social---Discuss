@@ -64,7 +64,7 @@ public class CommunityMemberService {
     @Transactional
     public void appointModerator(String communityName, String username) {
         User currentUser = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
         CommunityMember currentMembership =
                 getExistingMembership(community, currentUser);
@@ -98,7 +98,7 @@ public class CommunityMemberService {
     @Transactional
     public void removeModerator(String communityName, String username) {
         User currentUser = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
         CommunityMember currentMembership =
                 getExistingMembership(community, currentUser);
@@ -157,7 +157,7 @@ public class CommunityMemberService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public JoinResult joinCommunity(String communityName) {
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
         User user = userService.getCurrentUser();
         CommunityMember member = getExistingMembership(community, user);
         validateJoinMembership(member);
@@ -194,7 +194,7 @@ public class CommunityMemberService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CommunityJoinRequestDTO reviewJoinRequest(String name, Long id, boolean approve) {
-        Community community = communitySupport.getActiveCommunityForMembership(name);
+        Community community = communitySupport.getActiveCommunity(name);
         User reviewer = userService.getCurrentUser();
         authorization.requireModeratorOrOwner(community, reviewer);
         requireJoinApprovalEnabled(community);
@@ -224,7 +224,7 @@ public class CommunityMemberService {
 
     @Transactional
     public void withdrawJoinRequest(String name) {
-        Community community = communitySupport.getActiveCommunityForMembership(name);
+        Community community = communitySupport.getActiveCommunity(name);
         User applicant = userService.getCurrentUser();
         CommunityJoinRequest request = joinRequestRepository
                 .findByCommunityAndApplicantAndStatus(community, applicant, Status.PENDING)
@@ -278,7 +278,7 @@ public class CommunityMemberService {
     @Transactional
     public void leaveCommunity(String communityName) {
         User user = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
         CommunityMember member = getExistingMembership(community, user);
         validateActiveMembership(member);
@@ -296,7 +296,7 @@ public class CommunityMemberService {
     // Kicks a member out of the community; the Owner cannot be kicked.
     @Transactional
     public void kickMember(String communityName, String username) {
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
         authorization.requireModeratorOrOwner(community, userService.getCurrentUser());
         User targetUser = userService.getActiveByUsername(username);
 
@@ -314,7 +314,7 @@ public class CommunityMemberService {
     @Transactional
     public void transferOwnership(String communityName, String newOwnerUsername) {
         User currentUser = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
         CommunityMember currentMembership =
                 getExistingMembership(community, currentUser);

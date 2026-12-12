@@ -49,14 +49,11 @@ public class CommunityService {
     @Transactional
     public CommunityDetailResponseDTO createCommunity(CreateCommunityRequestDTO req) {
         User user = userService.getCurrentUser();
-
         String name = communitySupport.normalize(req.getName());
 
         communitySupport.checkNameCommunityReserved(name);
         if (communitySupport.checkExistsCommunityByName(name)) {
-            throw new CommunityException(
-                    CommunityErrorCode.COMMUNITY_NAME_TAKEN
-            );
+            throw new CommunityException(CommunityErrorCode.COMMUNITY_NAME_TAKEN);
         };
 
         Community community;
@@ -80,14 +77,8 @@ public class CommunityService {
         }
 
         CommunityInfo info = communityInfoService.createCommunityInfo(community, req);
-
         communityMemberService.addOwner(community, user);
-
-        return communityMapper.toDetail(
-                community,
-                info,
-                1L
-        );
+        return communityMapper.toDetail(community, info, 1L);
     }
 
     /*
@@ -98,7 +89,7 @@ public class CommunityService {
             String communityName,
             UpdateCommunityRequestDTO request
     ) {
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
         User user = userService.getCurrentUser();
 
         // Check role user into community
@@ -152,6 +143,7 @@ public class CommunityService {
     public CommunityDetailResponseDTO getCommunityDetail(String name) {
         Community community = communitySupport.getCommunityByName(name);
         User viewer = userService.getCurrentUserOrNull();
+
         if (community.getStatus() == CommunityStatus.BANED) {
             boolean canSeeStatus = community.getVisibility() == CommunityVisibility.PUBLIC
                     || (viewer != null && community.getOwner() != null
@@ -164,6 +156,7 @@ public class CommunityService {
         if (community.getVisibility() == CommunityVisibility.PRIVATE) {
             communityAuthorizationService.requireMembership(community, viewer);
         }
+
         CommunityDetailResponseDTO detail = toDetail(community);
         CommunityRole role = communityMemberService.getActiveRole(community, viewer);
         detail.setCurrentUserRole(role);
