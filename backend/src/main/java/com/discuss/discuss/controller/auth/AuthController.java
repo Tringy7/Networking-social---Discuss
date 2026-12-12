@@ -15,10 +15,15 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+/** Registration, email verification and sign-in endpoints. */
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -32,18 +37,16 @@ public class AuthController {
 
     public record SocialLoginRequestDTO(@NotBlank String token) {}
     public record ResendOtpRequestDTO(@NotBlank @Email String email) {}
-    public record RequestEmailDTO(@NotBlank @Email String email) {}
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request) {
-        AuthResponseDTO result = localAuthService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+        return ResponseEntity.status(HttpStatus.CREATED).body(localAuthService.register(request));
     }
 
     @PostMapping("/verify-email")
-    public ResponseEntity<AuthResponseDTO> verifyEmail(@Valid @RequestBody VerifyEmailRequestDTO request) {
-        AuthResponseDTO result = localAuthService.verifyEmailAndIssueTokens(request.getEmail(), request.getCode());
-        return ResponseEntity.ok().body(result);
+    public ResponseEntity<ApiResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequestDTO request) {
+        localAuthService.verifyEmailAndIssueTokens(request.getEmail(), request.getCode());
+        return ResponseEntity.ok(new ApiResponse("Email verified successfully"));
     }
 
     @PostMapping("/resend-otp")
@@ -55,105 +58,36 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse> refresh(
             @CookieValue(name = CookieUtil.REFRESH_TOKEN_COOKIE, defaultValue = "") String refreshToken) {
-        if (refreshToken.isBlank()) {
-            throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);
-        }
+        if (refreshToken.isBlank()) throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);
         AuthResult result = tokenService.refreshToken(refreshToken);
-        return ResponseEntity.ok()
-                .headers(cookieUtil.buildAuthHeaders(result))
+        return ResponseEntity.ok().headers(cookieUtil.buildAuthHeaders(result))
                 .body(new ApiResponse("Token refreshed successfully"));
     }
 
     @PostMapping("/social/{provider}")
-    public ResponseEntity<AuthResponseDTO> loginWithSocial(
-            @PathVariable String provider,
+    public ResponseEntity<AuthResponseDTO> loginWithSocial(@PathVariable String provider,
             @Valid @RequestBody SocialLoginRequestDTO request) {
         AuthResult result = socialAuthService.loginWithProvider(provider, request.token());
-        return ResponseEntity.ok()
-                .headers(cookieUtil.buildAuthHeaders(result))
+        return ResponseEntity.ok().headers(cookieUtil.buildAuthHeaders(result))
                 .body(authMapper.toResponse(result.getUser(), "Login with " + provider + " successful"));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponseDTO> login(@Valid @RequestBody LoginRequestDTO loginRequestDTO) {
-        AuthResult result = localAuthService.login(loginRequestDTO);
-        return ResponseEntity.ok()
-                .headers(cookieUtil.buildAuthHeaders(result))
+    public ResponseEntity<AuthResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
+        AuthResult result = localAuthService.login(request);
+        return ResponseEntity.ok().headers(cookieUtil.buildAuthHeaders(result))
                 .body(authMapper.toResponse(result.getUser(), "Login successfully"));
     }
 
-    @PostMapping("/forgot-password")
-    public ResponseEntity<ApiResponse> forgotPassword(@Valid @RequestBody RequestEmailDTO request) {
-        this.localAuthService.forgotPassword(request.email);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse("Forgot password has been sent"));
-    }
-
-    @PostMapping("/forgot-password/verify")
-    public ResponseEntity<ApiResponse> verifyForgotPassword(
-            @Valid @RequestBody VerifyEmailRequestDTO request) {
-
-        String resetToken = localAuthService.verifyForgotPassword(
-                request.getEmail(),
-                request.getCode()
-        );
-
-        return ResponseEntity.ok()
-                .headers(cookieUtil.buildPasswordResetHeaders(resetToken))
-                .body(new ApiResponse(
-                        "Email verification successful. You can now reset your password."
-                ));
-    }
-
-    @PostMapping("/forgot-password/reset")
-    public ResponseEntity<ApiResponse> resetPassword(
-            @CookieValue(
-                    name = CookieUtil.RESET_PASSWORD_TOKEN_COOKIE,
-                    defaultValue = ""
-            ) String resetPasswordToken,
-            @Valid @RequestBody ForgotPasswordDTO request
-    ) {
-        localAuthService.resetPassword(
-                resetPasswordToken,
-                request.getPassword()
-        );
-
-        ResponseCookie resetPasswordCookie = cookieUtil.clearCookie(
-                CookieUtil.RESET_PASSWORD_TOKEN_COOKIE,
-                "/auth/forgot-password/reset"
-        );
-
-        return ResponseEntity.ok()
-                .header(
-                        HttpHeaders.SET_COOKIE,
-                        resetPasswordCookie.toString()
-                )
-                .body(new ApiResponse(
-                        "Password has been reset successfully"
-                ));
-    }
-
-    @PatchMapping("/change-password")
-    public ResponseEntity<ApiResponse> changePassword(
-            @Valid @RequestBody ChanegPasswordDTO request
-    ) {
-        localAuthService.changePassword(request.getOldPassword(), request.getPassword());
-
-        return ResponseEntity.ok(
-                new ApiResponse("Password changed successfully")
-        );
-    }
-
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse> logout() {
-        ResponseCookie accessCookie =
-                cookieUtil.clearCookie(CookieUtil.ACCESS_TOKEN_COOKIE, "/");
-
-        ResponseCookie refreshCookie =
-                cookieUtil.clearCookie(CookieUtil.REFRESH_TOKEN_COOKIE, "/auth");
-
+    public ResponseEntity<ApiResponse> logout(
+            @CookieValue(name = CookieUtil.REFRESH_TOKEN_COOKIE, defaultValue = "") String refreshToken) {
+        tokenService.revokeRefreshToken(refreshToken);
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        cookieUtil.clearCookie(CookieUtil.ACCESS_TOKEN_COOKIE, "/").toString())
+                .header(HttpHeaders.SET_COOKIE,
+                        cookieUtil.clearCookie(CookieUtil.REFRESH_TOKEN_COOKIE, "/auth").toString())
                 .body(new ApiResponse("Logout successfully"));
     }
 }

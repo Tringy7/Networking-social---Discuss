@@ -10,7 +10,9 @@ import com.discuss.discuss.exception.auth.AuthErrorCode;
 import com.discuss.discuss.exception.auth.AuthException;
 import com.discuss.discuss.repository.UserRepository;
 import com.discuss.discuss.service.auth.TokenService;
-import com.discuss.discuss.service.user.UserService;
+import com.discuss.discuss.service.user.UserProfileService;
+import java.util.Locale;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +23,7 @@ public class SocialAuthService {
 
     private final SocialAuthProviderFactory socialAuthProviderFactory;
     private final UserRepository userRepository;
-    private final UserService userService;
+    private final UserProfileService userProfileService;
     private final TokenService tokenService;
 
     @Transactional
@@ -33,17 +35,44 @@ public class SocialAuthService {
             throw new AuthException(AuthErrorCode.UNSUPPORTED_PROVIDER,"Email not verified by " + providerName);
         }
 
-        String normalizedEmail = socialUser.getEmail().trim().toLowerCase();
+        String normalizedEmail = socialUser.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseGet(() -> createSocialUser(normalizedEmail, socialUser.getName(), providerName));
-
-        // Handle with user has status "PENDING"
-        if (user.getStatus().equals(UserStatus.PENDING)) {
-            user = this.handleUserHasStatusPending(user, socialUser.getName());
+        User user = userRepository.findByGoogleEmail(normalizedEmail).orElse(null);
+        if (user == null) {
+            User existingByPrimaryEmail = userRepository.findByEmail(normalizedEmail).orElse(null);
+            if (existingByPrimaryEmail != null) {
+                // Migrate accounts created by the previous Google-only flow.
+                if (existingByPrimaryEmail.getProvider() == Provider.GOOGLE
+                        && existingByPrimaryEmail.getGoogleEmail() == null) {
+                    existingByPrimaryEmail.setGoogleEmail(normalizedEmail);
+                    user = existingByPrimaryEmail;
+                } else {
+                    throw new AuthException(AuthErrorCode.GOOGLE_ACCOUNT_NOT_LINKED);
+                }
+            } else {
+                user = createSocialUser(normalizedEmail, socialUser.getName(), providerName);
+            }
         }
 
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AuthException(AuthErrorCode.ACCOUNT_LOCKED);
+        }
+
+        if (user.getStatus() == UserStatus.ACTIVE && user.getProvider() == Provider.GOOGLE
+                && user.getUsername().equalsIgnoreCase(normalizedEmail)) {
+            user.setUsername(generateUsername(normalizedEmail));
+            userRepository.saveAndFlush(user);
+        }
         return tokenService.issueTokens(user);
+    }
+
+    @Transactional
+    public SocialUserInfo verifyGoogleCredential(String idToken) {
+        SocialUserInfo googleUser = socialAuthProviderFactory.getProvider("google").verifyToken(idToken);
+        if (!googleUser.isEmailVerified()) {
+            throw new AuthException(AuthErrorCode.SOCIAL_VERIFICATION_FAILED);
+        }
+        return googleUser;
     }
 
     @Transactional
@@ -53,14 +82,27 @@ public class SocialAuthService {
         user.setProvider(Provider.GOOGLE);
 
         userRepository.save(user);
-        userService.createUserProfileForProvider(user, displayName);
+        userProfileService.upsertDisplayName(user, displayName);
         return user;
+    }
+
+    private String generateUsername(String email) {
+        String base = email.substring(0, email.indexOf('@')).replaceAll("[^a-z0-9_]", "_");
+        if (base.length() < 3) base = "user_" + base;
+        if (base.length() > 30) base = base.substring(0, 30);
+        String candidate = base;
+        while (userRepository.existsByUsername(candidate)) {
+            candidate = base.substring(0, Math.min(base.length(), 21)) + "_"
+                    + UUID.randomUUID().toString().substring(0, 8);
+        }
+        return candidate;
     }
 
     private User createSocialUser(String email, String displayName, String providerName) {
         User newUser = User.builder()
                 .email(email)
-                .username(email)
+                .googleEmail(email)
+                .username(generateUsername(email))
                 .password(null)
                 .role(UserRole.USER)
                 .status(UserStatus.ACTIVE)
@@ -68,7 +110,7 @@ public class SocialAuthService {
                 .build();
 
         User savedUser = userRepository.save(newUser);
-        userService.createUserProfileForProvider(savedUser, displayName);
+        userProfileService.upsertDisplayName(savedUser, displayName);
         return savedUser;
     }
 }

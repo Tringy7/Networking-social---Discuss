@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 
 public enum AuthErrorCode {
 
+    SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Session not found"),
+
     // =========================
     // 409 - Conflict
     // =========================
@@ -23,6 +25,21 @@ public enum AuthErrorCode {
             "Account already exists"
     ),
 
+    ACCOUNT_ALREADY_ACTIVATED(
+            HttpStatus.CONFLICT,
+            "This account has already been activated. You can sign in."
+    ),
+
+    GOOGLE_ACCOUNT_NOT_LINKED(
+            HttpStatus.CONFLICT,
+            "This Google account is not linked to the current DISCUSS account."
+    ),
+
+    GOOGLE_LINK_REQUIRED_FOR_LOGIN(
+            HttpStatus.BAD_REQUEST,
+            "Set a password before unlinking Google because it is the only sign-in method for this account."
+    ),
+
     // =========================
     // 400 - Bad Request
     // =========================
@@ -31,6 +48,11 @@ public enum AuthErrorCode {
             HttpStatus.BAD_REQUEST,
             "The verification code is incorrect or has expired"
     ),
+
+    PASSWORD_RESET_NOT_SUPPORTED(
+    HttpStatus.BAD_REQUEST,
+            "This account uses Google Sign-In. Please sign in with Google."
+            ),
 
     UNSUPPORTED_PROVIDER(
             HttpStatus.BAD_REQUEST,
@@ -68,7 +90,7 @@ public enum AuthErrorCode {
 
     REFRESH_TOKEN_REUSED(
             HttpStatus.UNAUTHORIZED,
-            "Refresh token reuse detected. All sessions have been revoked for security"
+            "Refresh token reuse detected. This session has been revoked for security"
     ),
 
     REFRESH_TOKEN_MISSING(

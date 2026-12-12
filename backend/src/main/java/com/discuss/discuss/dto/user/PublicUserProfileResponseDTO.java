@@ -1,0 +1,34 @@
+package com.discuss.discuss.dto.user;
+
+import com.discuss.discuss.enums.Gender;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class PublicUserProfileResponseDTO {
+
+    private Long userId;
+    private String username;
+    private LocalDateTime joinedAt;
+
+    private Profile profile;
+    private UserReputationDTO reputation;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Profile {
+        private String displayName;
+        private String bio;
+        private String avatar;
+        private String banner;
+        private String dateOfBirth;
+        private Gender gender;
+        private String location;
+    }
+}

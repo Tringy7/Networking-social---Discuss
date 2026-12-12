@@ -1,89 +1,264 @@
-export type GlobalRole = 'GUEST' | 'USER' | 'ADMIN';
-export type CommunityRole = 'MEMBER' | 'MODERATOR' | 'OWNER';
+export type UserRole = 'GUEST' | 'USER' | 'MODERATOR' | 'OWNER' | 'ADMIN';
+
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'PENDING' | 'LOCKED' | 'DELETED';
+
+export interface PrivacySettings {
+  showDateOfBirth: boolean;
+  showLocation: boolean;
+}
+
+export interface AppearanceSettings {
+  theme: 'dark' | 'light' | 'system';
+  accentColor: string;
+  density: 'comfortable' | 'compact';
+  fontSize: 'small' | 'medium' | 'large';
+  animationIntensity: 'full' | 'reduced' | 'off';
+  sidebarCollapsed: boolean;
+  sidebarHidden: boolean;
+  feedLayout: 'card' | 'compact';
+}
 
 export interface User {
   id: string;
   username: string;
   displayName: string;
   email: string;
-  avatar: string;
+  googleEmail?: string | null;
+  provider?: 'LOCAL' | 'GOOGLE';
+  avatarUrl: string;
+  bannerUrl: string;
   bio: string;
-  globalRole: GlobalRole;
-  isLocked: boolean; // Khóa / Mở khóa tài khoản bởi Admin
+  location?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  privacy: PrivacySettings;
+  role: UserRole;
+  status: AccountStatus;
   createdAt: string;
+  karma: number;
+  reputation?: {
+    score: number;
+    rank: 'MEMBER' | 'CONTRIBUTOR' | 'TRUSTED' | 'HIGHLY_TRUSTED';
+    hasReputationBadge: boolean;
+  };
 }
 
-export interface CommunityMember {
-  communityId: string;
-  userId: string;
-  role: CommunityRole;
-  isBanned: boolean; // Ban / Unban bởi Mod/Owner/Admin
-  joinedAt: string;
+export type CommunityCategory = 
+  | 'Lập trình'
+  | 'Frontend'
+  | 'Backend'
+  | 'Công nghệ'
+  | 'Thiết kế'
+  | 'Giải trí'
+  | 'Games'
+  | 'Giáo dục';
+
+export type CommunityVisibility = 'PUBLIC' | 'PRIVATE';
+export type CommunityMemberRole = 'OWNER' | 'MODERATOR' | 'MEMBER' | 'NONE';
+
+export interface CommunityRule {
+  id: string;
+  title: string;
+  description: string;
 }
 
 export interface Community {
   id: string;
-  slug: string; // e.g. "java", "react", "gaming"
-  name: string; // e.g. "c/Java Developers"
+  name: string; // url slug e.g. "lap-trinh-viet-nam"
+  displayName: string;
   description: string;
-  banner: string;
-  icon: string;
-  rules: string[];
+  avatarUrl: string;
+  bannerUrl: string;
+  category: CommunityCategory;
+  visibility: CommunityVisibility;
+  requiresJoinApproval: boolean;
+  status: 'ACTIVE' | 'RESTRICTED' | 'BANNED';
+  memberCount: number;
+  currentUserRole: CommunityMemberRole;
+  joinRequestPending?: boolean;
   ownerId: string;
-  isLocked: boolean; // Khóa bởi Admin
-  isDeleted: boolean; // Xóa bởi Admin
+  ownerUsername: string;
   createdAt: string;
+  rules: string;
 }
 
+export type PostType = 'TEXT' | 'LINK';
+export type PostMediaType = 'IMAGE' | 'VIDEO';
+export interface PostMediaInput {
+  caption?: string | null;
+  type: PostMediaType;
+  objectKey: string;
+  fileIndex?: number;
+}
+export interface PostImage {
+  objectKey: string | null;
+  url: string;
+  position: number;
+  inlineImage: boolean;
+}
+export interface PostMedia extends PostImage {
+  caption?: string | null;
+  type: PostMediaType;
+}
+export interface PostInput {
+  communityName: string;
+  title: string;
+  type: 'TEXT';
+  content: string;
+  media: PostMediaInput[];
+  files?: File[];
+}
 export interface Post {
   id: string;
-  communityId: string;
-  authorId: string;
+  communityName: string;
+  communityDisplayName: string;
+  communityAvatar: string;
+  author: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl: string;
+    role?: UserRole;
+  };
   title: string;
   content: string;
-  tags?: string[];
-  image?: string;
-  isPinned: boolean; // Ghim / Bỏ ghim
-  isDeleted: boolean; // Xóa bởi tác giả hoặc Mod/Admin
-  createdAt: string;
+  type?: PostType;
+  media?: PostMedia[];
+  linkUrl?: string | null;
   updatedAt?: string;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'code' | 'link';
+  codeSnippet?: {
+    language: string;
+    code: string;
+  };
+  voteScore: number;
+  commentCount: number;
+  userVote: 'UP' | 'DOWN' | null;
+  isSaved: boolean;
+  createdAt: string;
+  pinned?: boolean;
+  savedAt?: string | null;
 }
 
-export interface PostVote {
-  postId: string;
-  userId: string;
-  value: 1 | -1; // Upvote = 1, Downvote = -1
+export interface CommentAttachment {
+  expiresAt?: string;
+  url: string;
+  id: string;
+  fileName: string;
+  contentType: string;
+  size: number;
 }
-
 export interface Comment {
+  attachments?: CommentAttachment[];
+  status?: 'VISIBLE' | 'HIDDEN' | 'DELETED';
   id: string;
   postId: string;
-  authorId: string;
-  parentId: string | null; // null = top-level, string = nested reply
+  author: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl: string;
+    isAuthor?: boolean;
+    role?: UserRole;
+  };
   content: string;
-  isDeleted: boolean;
-  deletedBy?: 'AUTHOR' | 'MODERATOR' | 'ADMIN';
+  parentCommentId: string | null;
+  voteScore: number;
+  userVote: 'UP' | 'DOWN' | null;
+  replies?: Comment[];
   createdAt: string;
-  updatedAt?: string;
 }
 
-export type ReportReason = 
-  | 'Spam & Quảng cáo'
-  | 'Quấy rối & Đả kích'
-  | 'Thông tin sai lệch'
-  | 'Nội dung không phù hợp'
-  | 'Vi phạm nội quy Community';
-
-export interface PostReport {
-  id: string;
-  postId: string;
-  reportedByUserId: string;
+export type ReportContentType = ReportTargetType | 'USER';
+export type ReportTargetType = 'POST' | 'COMMENT' | 'COMMUNITY' | 'MESSAGE';
+export type ReportReason = 'SPAM' | 'HARASSMENT' | 'HATE_SPEECH' | 'INAPPROPRIATE_CONTENT' | 'MISINFORMATION' | 'OTHER';
+export interface CreateReportRequest {
+  targetType: ReportTargetType;
+  targetId: number;
   reason: ReportReason;
-  details?: string;
-  status: 'PENDING' | 'DISMISSED' | 'RESOLVED_DELETED';
+  description?: string;
+}
+export type ReportStatus = 'PENDING' | 'RESOLVED' | 'REJECTED';
+
+export interface MyReport {
+  id: number;
+  targetType: ReportTargetType;
+  targetId: number;
+  communityName: string;
+  reason: ReportReason;
+  description: string | null;
+  status: ReportStatus;
   createdAt: string;
-  resolvedByUserId?: string;
-  resolvedAt?: string;
+  resolvedAt: string | null;
 }
 
-export type SortFilter = 'hot' | 'new' | 'top';
+export interface Report {
+  id: string;
+  contentType: ReportContentType;
+  contentId: string;
+  contentTitle?: string;
+  contentSnippet?: string;
+  communityName?: string;
+  reporterUsername: string;
+  targetUsername?: string;
+  reason: string;
+  description?: string;
+  status: ReportStatus;
+  resolutionNote?: string;
+  createdAt: string;
+}
+
+export interface CommunityMember {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+  role: 'OWNER' | 'MODERATOR' | 'MEMBER';
+  joinedAt: string;
+  status: 'ACTIVE' | 'MUTED' | 'BANNED';
+}
+
+export type NotificationType = 'COMMUNITY_POST_CREATED' | 'POST_COMMENTED' | 'COMMENT_REPLIED'
+  | 'REPORT_SUBMITTED' | 'REPORT_REVIEWED' | 'REPORT_WARNING'
+  | 'COMMUNITY_JOIN_CONFIRMED' | 'COMMUNITY_MEMBER_JOINED'
+  | 'COMMUNITY_JOIN_REQUEST_SENT' | 'COMMUNITY_JOIN_REQUEST_RECEIVED'
+  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED' | 'COMMUNITY_UNLOCKED' | 'NEW_FOLLOWER';
+
+export interface FollowSummary {
+  following: boolean;
+  followersCount: number;
+  followingCount: number;
+}
+
+export interface FollowUser {
+  id: string | number;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface FollowUserPage {
+  content: FollowUser[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  actor: {
+    username: string;
+    displayName: string;
+    avatarUrl: string;
+  } | null;
+  message: string;
+  targetUrl: string;
+  isRead: boolean;
+  createdAt: string;
+}
