@@ -257,13 +257,13 @@ sequenceDiagram
     participant B as ExploreCommunityController
     participant D as System Data
     U->>F: Explore communities
-    F->>B: GET /explore
+    F->>B: GET /communities
     B->>D: Retrieve discovery content
     D-->>B: Return data result
     B-->>F: Return API response
     F-->>U: Display results
     opt User proceeds to the next step
-        F->>B: GET /explore/search or /explore/{slug}
+        F->>B: GET /communities?filter=... or /categories/{slug}/communities
         B->>D: Filter communities by keyword or category
         D-->>B: Return result
         B-->>F: Return API response

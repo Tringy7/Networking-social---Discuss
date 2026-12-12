@@ -11,6 +11,7 @@ import { Clock, Star, ArrowUpRight, TrendingUp } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useToastStore } from '../../store/useToastStore';
 import { POSTS_AVAILABLE } from '../../services';
+import { subscribeToHomeFeedRealtime } from '../../utils/connectNotificationEvents';
 
 const tabs = [
   { id: 'for-you', label: 'Cho bạn', icon: Star },
@@ -27,11 +28,43 @@ export default function HomePage() {
   const intensity = useSettingsStore((state) => state.settings.animationIntensity);
   const reduced = useReducedMotion();
   const quiet = reduced || intensity !== 'full';
-  const [displayCount, setDisplayCount] = useState(6);
+  const [displayCount, setDisplayCount] = useState(10);
+  const [hasRealtimeUpdates, setHasRealtimeUpdates] = useState(false);
   const visibleCount = currentTab === 'trending' ? Infinity : displayCount;
   const loadMoreSentinel = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
   const loadFailedRef = useRef(false);
+  const realtimeReloadTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (currentTab !== 'for-you') return;
+    const unsubscribe = subscribeToHomeFeedRealtime();
+    const refreshAfterRealtimeEvent = () => {
+      window.clearTimeout(realtimeReloadTimer.current);
+      realtimeReloadTimer.current = window.setTimeout(() => {
+        if (usePostStore.getState().loading) {
+          refreshAfterRealtimeEvent();
+          return;
+        }
+        void usePostStore.getState().loadMore(true, Date.now()).then(() => setDisplayCount(usePostStore.getState().feedIds.length)).catch((error: unknown) => addToast(
+          error instanceof Error ? error.message : 'Không thể tải bài viết mới.', 'error'));
+      }, 250);
+    };
+    const onContentChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string }>).detail;
+      if (detail?.type === 'post.created') {
+        refreshAfterRealtimeEvent();
+        return;
+      }
+      setHasRealtimeUpdates(true);
+    };
+    window.addEventListener('discuss:realtime-content-change', onContentChange);
+    return () => {
+      unsubscribe();
+      window.clearTimeout(realtimeReloadTimer.current);
+      window.removeEventListener('discuss:realtime-content-change', onContentChange);
+    };
+  }, [addToast, currentTab]);
 
   useEffect(() => {
     hydrate(currentTab).catch((error: unknown) => addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'));
@@ -39,9 +72,8 @@ export default function HomePage() {
 
   const postsById = new Map(posts.map((post) => [post.id, post]));
   const sorted = feedTab === currentTab ? feedIds.flatMap((id) => postsById.get(id) ?? []) : [];
-  if (currentTab !== 'trending') {
+  if (currentTab === 'latest') {
     sorted.sort((a, b) => {
-      if (currentTab === 'for-you' && a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   }
@@ -95,7 +127,11 @@ export default function HomePage() {
       </div>}
       <EditorialTabs label="Sắp xếp bảng tin" value={currentTab}
         options={tabs.map(({ id, label, icon: Icon }) => ({ id, label, icon: <Icon aria-hidden="true" /> }))}
-        onChange={(id) => { setSearchParams({ tab: id }); setDisplayCount(6); }} />
+        onChange={(id) => { setSearchParams({ tab: id }); setDisplayCount(10); }} />
+      {hasRealtimeUpdates && <button type="button" className="realtime-update-notice" onClick={() => {
+        setHasRealtimeUpdates(false);
+        hydrate(currentTab).catch((error: unknown) => addToast(error instanceof Error ? error.message : 'Không thể cập nhật bảng tin.', 'error'));
+      }}>Có cập nhật mới · Làm mới bảng tin</button>}
       {!POSTS_AVAILABLE && <p role="status" className="feed-notice">Bài viết mẫu · Tương tác được lưu trong phiên hiện tại.</p>}
       <div className="discussion-list discussion-cards">
         {sorted.slice(0, visibleCount).map((post) => <motion.div key={post.id}

@@ -1,0 +1,280 @@
+BÁO CÁO ĐÁNH GIÁ ĐỒ ÁN TLCN
+BỘ TIÊU CHÍ VÀ METRIC NGHIỆM THU DỰ ÁN DISCUSS
+Mạng xã hội thảo luận theo cộng đồng chủ đề
+
+Bản ánh xạ tiêu chí, kế hoạch đo và phiếu kết quả hiện trạng
+
+Dự án: DISCUSS — Networking-social---Discuss
+Phạm vi đối chiếu: mã nguồn và tài liệu trong repository tại commit bf0920c9 (11/12/2026)
+Kỳ minh chứng đã có: báo cáo test ngày 09/12/2026
+Người thực hiện / giảng viên hướng dẫn: [Đối chiếu báo cáo chính thức và bổ sung]
+
+LƯU Ý VỀ PHẠM VI
+Tệp tiêu chí đầu vào mô tả một nền tảng học tập Toán lớp 2. Báo cáo này giữ phương pháp đo và yêu cầu minh chứng, nhưng ánh xạ sang chức năng DISCUSS. Không sử dụng các yêu cầu học sinh, giáo viên, lesson, mastery hoặc dữ liệu trẻ em làm tiêu chí của DISCUSS. Kết quả lịch sử ngày 09/12/2026 được giữ nguyên phạm vi và không được xem là kết quả của commit 11/12/2026. Những chỉ số chưa có artifact được đánh dấu “Chưa đo”, không suy diễn thành đạt.
+
+MỤC LỤC
+1. Mục đích và cách sử dụng
+2. Hồ sơ dự án DISCUSS
+3. Danh mục metric ánh xạ cho DISCUSS
+4. Phạm vi 12 luồng UAT cốt lõi
+5. Ghi nhận kết quả có minh chứng hiện có
+6. Quy trình và phiếu ghi kết quả nghiệm thu
+7. Rủi ro và kế hoạch hoàn thiện
+8. Phụ lục A — AI Usage Log
+9. Phụ lục B — Danh mục minh chứng cần lưu
+
+1. MỤC ĐÍCH VÀ CÁCH SỬ DỤNG
+Tài liệu này chuyển bộ tiêu chí metric TLCN sang phạm vi của hệ thống DISCUSS, một ứng dụng mạng xã hội trao đổi theo cộng đồng. Báo cáo phục vụ chốt phạm vi đo trước nghiệm thu, chỉ ra nơi lấy minh chứng và ghi nhận hiện trạng đã có trong workspace.
+
+Quy ước trạng thái:
+Đạt — có kết quả đo và artifact đáp ứng ngưỡng.
+Không đạt — đã đo, kết quả thấp hơn ngưỡng.
+Chưa đo — chưa có kết quả và artifact tương ứng trong repository.
+Bị chặn — có nỗ lực đo nhưng môi trường hoặc công cụ không cho phép kết luận.
+
+Quy tắc báo cáo: ghi commit/tag, ngày đo, công cụ/phiên bản, phạm vi file/module, tử số và mẫu số cho mọi tỷ lệ; ghi skipped, excluded và nguyên nhân. Không đổi mẫu số sau khi xem kết quả. Không gộp dữ liệu local, CI và staging. Không tuyên bố gate đạt chỉ dựa vào việc job xuất hiện trong YAML. Không dùng kết quả của commit cũ làm kết quả commit mới.
+
+2. HỒ SƠ DỰ ÁN DISCUSS
+2.1. Mục tiêu và đối tượng sử dụng
+DISCUSS hỗ trợ người dùng tạo hồ sơ, khám phá cộng đồng theo chủ đề, đăng bài, bình luận, bình chọn, theo dõi nội dung, trò chuyện riêng, nhận thông báo và gửi báo cáo kiểm duyệt. Chủ thể nghiệp vụ gồm người dùng, thành viên cộng đồng, chủ/moderator cộng đồng và quản trị viên.
+
+2.2. Phạm vi chức năng được xác nhận trong repository
+• Tài khoản: đăng ký, xác minh email OTP, đăng nhập mật khẩu/Google, phục hồi mật khẩu và quản lý phiên.
+• Hồ sơ, quyền riêng tư và media.
+• Cộng đồng công khai/riêng tư, tham gia, yêu cầu tham gia, thành viên và vai trò quản lý.
+• Bài đăng, feed, media, lưu, ghim, bình chọn và khôi phục/xóa mềm.
+• Bình luận lồng nhau, tệp ảnh và bình chọn.
+• Tìm kiếm người dùng, bài viết và cộng đồng.
+• Chat riêng 1–1, gửi text qua WebSocket, attachment qua REST, đọc, reaction, chặn và thu hồi.
+• Thông báo bền vững qua transactional outbox, worker sau commit và WebSocket signal; REST là nguồn dữ liệu đối soát.
+• Báo cáo nội dung, kiểm duyệt, quản trị, reputation và audit log.
+
+2.3. Kiến trúc và công nghệ
+Frontend React 19 với TypeScript/JavaScript, Vite, React Router và Zustand. Backend Java 21/Spring Boot 4.1.1, Spring Security, REST API và Spring WebSocket nguyên bản. MySQL lưu dữ liệu nghiệp vụ, Redis phục vụ luồng OTP/token được cấu hình, MinIO lưu object media và SMTP gửi email. Thông báo dùng transactional outbox. CI trong .github/workflows/testing.yml có job lint/typecheck, backend tests, frontend tests/build và security scan.
+
+[MÔ HÌNH 1 — MÔ HÌNH THÀNH PHẦN]
+Người dùng → React SPA → REST API / WebSocket → Spring Boot Controllers/Handlers → Services và quyền truy cập → MySQL / Redis / MinIO / SMTP.
+Transaction nghiệp vụ → outbox event trong MySQL → worker sau commit → notification record → WebSocket signal → frontend tải dữ liệu chính thức qua REST.
+Mô tả hình: sơ đồ context/component, chỉ rõ ranh giới trình duyệt, backend, dịch vụ ngoài và luồng bền vững/thời gian thực. Chèn hình đã dựng từ PlantUML/draw.io trước khi nộp.
+
+2.4. Căn cứ repository và giới hạn
+Căn cứ gồm README.md, docs/backend/architecture/SYSTEM_ARCHITECTURE.md, docs/backend/DATABASE_DESIGN.md, docs/backend/SECURITY_DESIGN.md, docs/backend/modules/NOTIFICATION.md, docs/integration/REALTIME_COMMUNICATION.md, docs/sequence diagram/sequence-diagram-inventory-report.md, .github/workflows/testing.yml và docs/testing/test-run-report-2026-12-09.md. Sequence inventory ghi 52 sơ đồ hành vi đã triển khai tại baseline commit a666fe6a; con số này là danh mục tài liệu, không phải UAT tại commit hiện tại. Báo cáo test 09/12 là kết quả lịch sử; không thay thế lần chạy nghiệm thu trên commit bàn giao.
+
+2. Quy ước đo và cách kết luận
+Chốt phạm vi trước khi đo. Ghi commit/tag, môi trường, thời gian, bộ test, danh sách module/LOC, nhóm người dùng và mẫu số áp dụng. Không thay mẫu số sau khi xem kết quả.
+Tỷ lệ luôn có tử số và mẫu số. Báo cáo dạng n/N và phần trăm; nêu skipped, excluded, lỗi môi trường và lý do. Không trộn dữ liệu mock, staging và dữ liệu thật.
+Mã nguồn được phân tích nhất quán. Lưu cấu hình linter/SonarQube, phạm vi file, phiên bản công cụ và commit. Báo cáo cả tổng thể và phần mã mới khi công cụ hỗ trợ; không xóa/suppress issue chỉ để đạt ngưỡng.
+Gate phải chặn thật. Liệt kê tên từng gate và điều kiện pass/fail trong CI. Bước cảnh báo hoặc continue-on-error không tính là gate đạt. Tách build/test, lint, coverage, phân tích tĩnh, migration, container scan hoặc deploy smoke test nếu cấu hình có.
+Review PR độc lập. Một PR chỉ tính có review nếu có reviewer khác tác giả và review xảy ra trước khi merge. PR tự duyệt, commit đẩy thẳng không có PR, hoặc review sau merge không tính vào tử số.
+Đo thời gian staging. Dùng timestamp commit main và timestamp smoke test phiên bản tương ứng thành công trên staging. Báo cáo từng lần deploy và p50/p95; cam kết ≤15 phút áp dụng cho từng lần đo được, ghi rõ deploy bị hủy/thất bại.
+Bảo vệ người tham gia. Dùng môi trường và tài khoản thử nghiệm; lưu mã ẩn danh thay cho tên/email/ngày sinh. Chỉ thu dữ liệu2. Quy ước đo và cách kết luận
+Chốt phạm vi trước khi đo. Ghi commit/tag, môi trường, thời gian, bộ test, danh sách module/LOC, nhóm người dùng và mẫu số áp dụng. Không thay mẫu số sau khi xem kết quả.
+Tỷ lệ luôn có tử số và mẫu số. Báo cáo dạng n/N và phần trăm; nêu skipped, excluded, lỗi môi trường và lý do. Không trộn dữ liệu mock, staging và dữ liệu thật.
+Mã nguồn được phân tích nhất quán. Lưu cấu hình linter/SonarQube, phạm vi file, phiên bản công cụ và commit. Báo cáo cả tổng thể và phần mã mới khi công cụ hỗ trợ; không xóa/suppress issue chỉ để đạt ngưỡng.
+Gate phải chặn thật. Liệt kê tên từng gate và điều kiện pass/fail trong CI. Bước cảnh báo hoặc continue-on-error không tính là gate đạt. Tách build/test, lint, coverage, phân tích tĩnh, migration, container scan hoặc deploy smoke test nếu cấu hình có.
+Review PR độc lập. Một PR chỉ tính có review nếu có reviewer khác tác giả và review xảy ra trước khi merge. PR tự duyệt, commit đẩy thẳng không có PR, hoặc review sau merge không tính vào tử số.
+Đo thời gian staging. Dùng timestamp commit main và timestamp smoke test phiên bản tương ứng thành công trên staging. Báo cáo từng lần deploy và p50/p95; cam kết ≤15 phút áp dụng cho từng lần đo được, ghi rõ deploy bị hủy/thất bại.
+Bảo vệ người tham gia. Dùng môi trường và tài khoản thử nghiệm; lưu mã ẩn danh thay cho tên/email/ngày sinh. Chỉ thu dữ liệu cần thiết và không đưa nội dung học sinh thật vào AI Usage Log.
+SUS theo đúng cách tính. Dùng đủ 10 mục và thang trả lời chuẩn. Với mỗi người: mục lẻ 1,3,5,7,9 trừ 1; mục chẵn 2,4,6,8,10 lấy 5 trừ câu trả lời; cộng điểm đóng góp rồi nhân 2,5. Điểm 0–100. Báo cáo n hợp lệ và điểm từng người đã ẩn danh; không diễn giải từng câu riêng lẻ như SUS.
+Lưu kết quả đúng trạng thái. Chỉ ghi “Đạt” khi có kết quả đo và minh chứng tương ứng. Dùng “Chưa đo” khi chưa chạy; “Không đạt” khi đã chạy nhưng dưới ngưỡng; “Bị chặn” khi môi trường/công cụ ngăn phép đo.
+ cần thiết và không đưa nội dung học sinh thật vào AI Usage Log.2. Quy ước đo và cách kết luận
+Chốt phạm vi trước khi đo. Ghi commit/tag, môi trường, thời gian, bộ test, danh sách module/LOC, nhóm người dùng và mẫu số áp dụng. Không thay mẫu số sau khi xem kết quả.
+Tỷ lệ luôn có tử số và mẫu số. Báo cáo dạng n/N và phần trăm; nêu skipped, excluded, lỗi môi trường và lý do. Không trộn dữ liệu mock, staging và dữ liệu thật.
+Mã nguồn được phân tích nhất quán. Lưu cấu hình linter/SonarQube, phạm vi file, phiên bản công cụ và commit. Báo cáo cả tổng thể và phần mã mới khi công cụ hỗ trợ; không xóa/suppress issue chỉ để đạt ngưỡng.
+Gate phải chặn thật. Liệt kê tên từng gate và điều kiện pass/fail trong CI. Bước cảnh báo hoặc continue-on-error không tính là gate đạt. Tách build/test, lint, coverage, phân tích tĩnh, migration, container scan hoặc deploy smoke test nếu cấu hình có.
+Review PR độc lập. Một PR chỉ tính có review nếu có reviewer khác tác giả và review xảy ra trước khi merge. PR tự duyệt, commit đẩy thẳng không có PR, hoặc review sau merge không tính vào tử số.
+Đo thời gian staging. Dùng timestamp commit main và timestamp smoke test phiên bản tương ứng thành công trên staging. Báo cáo từng lần deploy và p50/p95; cam kết ≤15 phút áp dụng cho từng lần đo được, ghi rõ deploy bị hủy/thất bại.
+Bảo vệ người tham gia. Dùng môi trường và tài khoản thử nghiệm; lưu mã ẩn danh thay cho tên/email/ngày sinh. Chỉ thu dữ liệu cần thiết và không đưa nội dung học sinh thật vào AI Usage Log.
+SUS theo đúng cách tính. Dùng đủ 10 mục và thang trả lời chuẩn. Với mỗi người: mục lẻ 1,3,5,7,9 trừ 1; mục chẵn 2,4,6,8,10 lấy 5 trừ câu trả lời; cộng điểm đóng góp rồi nhân 2,5. Điểm 0–100. Báo cáo n hợp lệ và điểm từng người đã ẩn danh; không diễn giải từng câu riêng lẻ như SUS.
+Lưu kết quả đúng trạng thái. Chỉ ghi “Đạt” khi có kết quả đo và minh chứng tương ứng. Dùng “Chưa đo” khi chưa chạy; “Không đạt” khi đã chạy nhưng dưới ngưỡng; “Bị chặn” khi môi trường/công cụ ngăn phép đo.
+
+SUS theo đúng cách tính. Dùng đủ 10 mục và thang trả lời chuẩn. Với mỗi người: mục lẻ 1,3,5,7,9 trừ 1; mục chẵn 2,4,6,8,10 lấy 5 trừ câu trả lời; cộng điểm đóng góp rồi nhân 2,5. Điểm 0–100. Báo cáo n hợp lệ và điểm từng người đã ẩn danh; không diễn giải từng câu riêng lẻ như SUS.
+Lưu kết quả đúng trạng thái. Chỉ ghi “Đạt” khi có kết quả đo và minh chứng tương ứng. Dùng “Chưa đo” khi chưa chạy; “Không đạt” khi đã chạy nhưng dưới ngưỡng; “Bị chặn” khi môi trường/công cụ ngăn phép đo.
+2.5. QUY ƯỚC ĐO VÀ CÁCH KẾT LUẬN CHO DISCUSS
+Phạm vi dự án là mạng xã hội thảo luận theo cộng đồng chủ đề DISCUSS. Các quy ước dưới đây áp dụng cho tài khoản, hồ sơ, cộng đồng, bài viết/feed, bình luận/vote, tìm kiếm, chat, thông báo, báo cáo và quản trị; không áp dụng tiêu chí lesson, mastery, giáo viên hoặc học sinh của bộ mẫu ban đầu.
+
+• Chốt phạm vi trước khi đo: ghi commit/tag bàn giao, nhánh, môi trường (local/CI/staging), ngày giờ, bộ test, module và phạm vi file/LOC, nhóm người dùng thử nghiệm, cùng mẫu số của từng chỉ số. Với UAT, dùng đúng 12 luồng tại Mục 4 sau khi nhóm xác nhận acceptance criteria. Với coverage, chốt module lõi và cách tính file được bao gồm/loại trừ trước khi chạy. Không thay đổi phạm vi hoặc mẫu số sau khi xem kết quả.
+• Tỷ lệ: báo cáo dạng n/N và phần trăm; nêu riêng pass, fail, skipped, excluded và lỗi môi trường cùng lý do. Tách kết quả local, CI và staging; không gộp dữ liệu mock/seed, staging và dữ liệu production. Dữ liệu seed chỉ dùng để tạo trạng thái kiểm thử, không đại diện người dùng thật.
+• Phân tích mã nguồn: lưu cấu hình, phiên bản công cụ, commit và phạm vi file. Báo cáo riêng ESLint/lint, typecheck, SonarQube hoặc công cụ phân tích tĩnh nếu được cấu hình, và duplication nếu có phép đo. Báo cáo tổng thể và phần mã mới khi công cụ hỗ trợ. Không xóa hoặc suppress issue chỉ để đạt ngưỡng. Hiện repository có cấu hình lint trong CI nhưng chưa có minh chứng SonarQube/duplication; các mục này giữ “Chưa đo” cho đến khi có artifact.
+• CI gate: với mỗi gate, ghi tên, điều kiện pass/fail, command/job, exit code, artifact và xác nhận branch protection/status check có chặn merge hay không. Job chỉ cảnh báo, `continue-on-error`, hoặc cấu hình scan luôn trả exit code 0 không được tính là gate chặn. Workflow hiện có lint/typecheck, backend/frontend test/build và security scan; Trivy đang dùng `exit-code 0`, chưa chứng minh là blocker. Không suy ra số gate từ số job/step. Migration gate và deploy staging chỉ đưa vào danh sách đo nếu dự án thực sự cấu hình chúng.
+• Review thay đổi: chỉ tính PR có review khi reviewer khác tác giả và review được gửi trước merge. Báo cáo số PR đủ điều kiện được review / tổng PR đã merge trong kỳ (n/N). PR tự duyệt, push trực tiếp không qua PR và review sau merge không tính vào tử số. Nếu không có quyền truy cập lịch sử PR/review, ghi “Chưa đo”, không ước lượng từ snapshot mã nguồn.
+• Staging và deploy lead time: chỉ áp dụng nếu nhóm có môi trường staging. Ghi timestamp commit lên nhánh chính và timestamp smoke test thành công trên đúng artifact/version staging; báo từng lần deploy, p50/p95, đồng thời liệt kê lần lỗi/hủy. Ngưỡng ≤15 phút là ngưỡng tham chiếu cần được nhóm/giảng viên duyệt trước kỳ đo. Repository hiện chưa có deploy workflow hoặc log staging, nên trạng thái hiện tại là “Chưa đo”; không thay bằng thời gian build local. Nếu không triển khai staging trong phạm vi đồ án, ghi “Không áp dụng” sau khi phạm vi này được duyệt.
+• Người tham gia và dữ liệu: ưu tiên tài khoản thử nghiệm và dữ liệu synthetic/seed. Nếu UAT/SUS có người dùng tham gia, dùng mã ẩn danh thay tên, email, ngày sinh; chỉ thu thông tin cần thiết và có sự đồng ý phù hợp. Không ghi thông tin định danh, bí mật hệ thống, nội dung riêng tư hoặc dữ liệu production vào AI Usage Log. DISCUSS không lấy học sinh làm nhóm người dùng mục tiêu mặc định.
+• SUS: chỉ tính bằng đủ 10 câu chuẩn, cùng thang trả lời chuẩn. Mỗi phiếu hợp lệ: câu lẻ 1,3,5,7,9 lấy câu trả lời trừ 1; câu chẵn 2,4,6,8,10 lấy 5 trừ câu trả lời; cộng điểm đóng góp rồi nhân 2,5, kết quả 0–100. Báo số phiếu hợp lệ, số phiếu loại và lý do, điểm từng người bằng mã ẩn danh và điểm tổng hợp. Không diễn giải riêng từng câu như điểm SUS. Nếu chưa có phiếu, ghi “Chưa đo”; ngưỡng ≥80/100 chỉ là ngưỡng tham chiếu cho đến khi được duyệt.
+• Trạng thái kết luận: “Đạt” chỉ khi có kết quả đo và artifact tương ứng đáp ứng ngưỡng đã chốt; “Không đạt” khi phép đo hoàn tất nhưng dưới ngưỡng; “Chưa đo” khi chưa thực hiện hoặc chưa có artifact; “Bị chặn” khi đã có kế hoạch/thử chạy nhưng môi trường hoặc công cụ ngăn việc đo; “Không áp dụng” chỉ khi metric được xác nhận nằm ngoài phạm vi dự án. Kết quả lịch sử phải gắn commit/ngày/phạm vi, không chuyển thành kết quả của commit khác.
+
+3. DANH MỤC METRIC ÁNH XẠ CHO DISCUSS
+Các ngưỡng dưới đây là ngưỡng tham chiếu để chốt nghiệm thu theo tài liệu metric đầu vào. Chúng không khẳng định hệ thống hiện đã đạt. Nếu giảng viên duyệt phạm vi/ngưỡng khác, cập nhật trước kỳ đo và lưu phiên bản được duyệt.
+
+BẢNG 1. TỔNG HỢP TIÊU CHÍ VÀ HIỆN TRẠNG
+Mã | Metric DISCUSS | Ngưỡng tham chiếu | Hiện trạng theo artifact hiện có | Trạng thái
+TC2.1-A | Story trong backlog đã có acceptance criteria / tổng story đã chốt | 100% | Chưa thấy backlog đã chốt và tỷ lệ truy vết | Chưa đo
+TC2.1-B | Sơ đồ thiết kế riêng, có tiêu đề/chú giải và được dẫn chiếu SDD | ≥4 sơ đồ | Có nhiều tài liệu sequence/architecture; chưa lập checklist ký duyệt theo tiêu chí | Chưa đo
+TC2.1-C | NFR có chỉ số, đơn vị, ngưỡng và cách xác minh | ≥5 yêu cầu | Cần chốt NFR/SRS và liên kết phép đo | Chưa đo
+TC2.2 | Luồng UAT cốt lõi DISCUSS đạt / 12 luồng đã chốt | 100% (12/12) | Chưa có biên bản/checklist UAT 12 luồng | Chưa đo
+TC2.2-DEP | Phiên bản trên staging công khai, URL truy cập và smoke test khớp | Có staging công khai | Không tìm thấy URL/deployment artifact trong workspace | Chưa đo
+TC2.3 | AI Usage Log đầy đủ, đối chiếu output với PR/commit; không ghi secrets | Đầy đủ, truy vết được | Báo cáo này chưa có log sử dụng AI được nhóm xác nhận | Chưa đo
+TC2.4-A | Lỗi lint mức error / KLOC trong phạm vi quét | 0 lỗi/KLOC | CI định nghĩa ESLint; chưa có log lint hoàn tất cho commit đo | Chưa đo
+TC2.4-B | Issue Blocker/Critical từ phân tích tĩnh | 0 issue | Không thấy SonarQube hoặc báo cáo tương đương | Chưa đo
+TC2.4-C | Tỷ lệ dòng trùng lặp theo phạm vi phân tích | ≤3% | Chưa có artifact phân tích duplication | Chưa đo
+TC2.4-D | PR merge có review độc lập trước merge / tổng PR merge | ≥90% | Repository snapshot không chứa lịch sử PR/review đủ để tính | Chưa đo
+TC2.5-A | Line coverage trên module cốt lõi đã chốt | ≥70% | Báo cáo 09/12 ghi frontend line coverage 4,15%; scope là frontend tổng thể, không phải module cốt lõi đã chốt | Không đạt theo số liệu frontend hiện có; cần đo lại đúng scope
+TC2.5-B | Test hồi quy tự động chạy CI / tổng test hồi quy đã chốt | ≥70% | CI có test job; chưa có test inventory làm mẫu số và artifact run của commit bàn giao | Chưa đo
+TC2.6 | Quality gate riêng biệt, pass/fail và block pipeline | ≥6 gate | Workflow có nhiều step và một số job, nhưng chưa đủ cấu hình chứng minh ≥6 điều kiện gate chặn thật | Chưa đo; không tính chỉ từ YAML job
+TC2.6-DEP | Thời gian main commit → staging sẵn sàng và smoke pass | ≤15 phút | Chưa có log deploy/staging | Chưa đo
+TC2.7-A | Người dùng mục tiêu duy nhất hoàn thành kịch bản UAT | ≥10 người | Không có biên bản người tham gia | Chưa đo
+TC2.7-B | SUS trung bình hợp lệ sau khi sử dụng hệ thống | ≥80/100 | Không có phiếu SUS đã ẩn danh và bảng tính | Chưa đo
+
+3.1. Quy tắc NFR đề xuất để nhóm chốt
+Các mục dưới đây là định nghĩa phép đo đề xuất, chưa phải kết quả hay cam kết được phê duyệt. Nhóm và giảng viên cần chốt ngưỡng, môi trường, tải và thời gian đo trước khi nghiệm thu.
+• Hiệu năng API đọc: p95 response time theo endpoint và tải đồng thời; đơn vị ms, đo bằng script/load tool và log server.
+• Hiệu năng ghi: p95 thao tác tạo post/comment/vote; đơn vị ms, tách thời gian upload media.
+• Realtime: thời gian từ commit notification/message đến khi client nhận signal/ack; p50/p95 ms, tách thời gian socket reconnect.
+• Độ tin cậy outbox: tỷ lệ event hoàn tất và số event FAILED/độ trễ oldest pending; phần trăm, count, giây; lấy SQL snapshot và worker logs.
+• Bảo mật truy cập: tỷ lệ test phân quyền theo vai trò/method pass; n/N, dùng test matrix và CI artifact.
+• Khôi phục lỗi: thời gian retry outbox và khả năng không tạo notification trùng; giây và số bản ghi duplicate; thử nghiệm fault injection có kiểm soát.
+Không điền ngưỡng định lượng cho các mục trên cho đến khi nhóm/giảng viên duyệt; không tự dùng các giá trị này làm tuyên bố hệ thống đạt NFR.
+
+3.2. Mô hình truy vết yêu cầu
+[MÔ HÌNH 2 — REQUIREMENT TRACEABILITY]
+Epic/module → User story → Acceptance criteria → Use case/sequence diagram → API/UI/service → Automated test ID → CI artifact → UAT record → Metric result.
+Mô tả hình: ma trận hoặc flow truy vết một yêu cầu qua thiết kế, code, kiểm thử và nghiệm thu. Chọn tối thiểu 12 story tương ứng 12 luồng UAT; định danh ổn định để truy vấn.
+
+4. PHẠM VI 12 LUỒNG UAT CỐT LÕI
+Điều kiện chung: dùng tài khoản thử nghiệm và dữ liệu seed riêng; ghi role, precondition, commit/build, expected result, actual result, pass/fail, người chạy dạng mã ẩn danh, thời điểm và link evidence. Một luồng chỉ tính đạt nếu toàn bộ điều kiện acceptance đã chốt đạt.
+
+BẢNG 2. LUỒNG UAT DISCUSS
+# | Luồng và điều kiện đạt | Use case / module tham chiếu | Bằng chứng bắt buộc
+1 | Đăng ký, xác minh email/OTP, đăng nhập local/Google, đăng xuất, khôi phục phiên và refresh token; chỉ vào route phù hợp trạng thái đăng nhập/vai trò. | AUTH — UC01–UC05 | Checklist, account test ID, log kết quả
+2 | Khôi phục/đổi mật khẩu và quản lý phiên; OTP/reset token, thu hồi phiên và liên kết/hủy liên kết Google theo điều kiện đăng nhập. | AUTH/SESSION — UC06–UC10 | Trạng thái phiên trước/sau, kết quả OTP và account test ID
+3 | Xem/cập nhật hồ sơ, avatar/ảnh bìa, thông tin công khai và thiết lập quyền riêng tư; nội dung chỉ hiển thị theo quyền. | ACCOUNT/MEDIA — UC11–UC13 | Kết quả UI/API đã làm sạch thông tin, thiết lập trước/sau
+4 | Khám phá/tìm cộng đồng, xem chi tiết, tạo/cập nhật cộng đồng công khai; người tạo có quyền owner và trạng thái thành viên đúng. | COMMUNITY — UC14–UC17 | Community test ID, kết quả UI/API và membership
+5 | Gửi yêu cầu vào cộng đồng riêng tư, owner/moderator duyệt hoặc từ chối; quản lý thành viên/vai trò và rời cộng đồng theo quyền. | COMMUNITY/MODERATION — UC18–UC21 | Tài khoản requester/moderator, trạng thái request/member trước/sau
+6 | Xem feed/chi tiết bài, tạo/sửa/xóa mềm/khôi phục bài, đính kèm media, ghim/lưu bài và vote; quyền truy cập đúng. | POST/MEDIA/VOTE — UC22–UC28 | Post/media test ID, trạng thái trước/sau, kết quả API/UI
+7 | Tải bình luận, tạo bình luận/trả lời, sửa/xóa và vote bình luận; dữ liệu hợp lệ, quyền thao tác và cập nhật reputation đúng quy tắc. | COMMENT/VOTE/REPUTATION — UC29–UC32 | Comment/post test ID, giá trị vote/reputation trước/sau
+8 | Tìm kiếm người dùng, bài viết và cộng đồng; phân trang/kết quả đúng và không làm lộ nội dung bị giới hạn bởi quyền riêng tư. | SEARCH — UC33 | Query test, role sử dụng và kết quả đã ẩn danh
+9 | Theo dõi/bỏ theo dõi người dùng, xem hồ sơ công khai/trạng thái follow; quy tắc riêng tư và chặn người dùng được áp dụng. | ACCOUNT/SOCIAL — UC34–UC36 | Hai account test ID, trạng thái follow/block và kết quả hồ sơ
+10 | Gửi/nhận chat 1–1 và attachment, xử lý yêu cầu chat, realtime, lịch sử/read state, reaction, thu hồi tin, chặn và cài đặt riêng tư. | CHAT — UC37–UC42 | Conversation/message test ID, trạng thái request/read/reaction/block
+11 | Gửi báo cáo bài viết/bình luận/cộng đồng/tin nhắn; người có thẩm quyền xử lý, lưu quyết định và trạng thái/audit đúng. | REPORT/MODERATION — UC43–UC45 | Report test ID, actor role, decision/audit record
+12 | Quản trị người dùng, cộng đồng, bài viết, danh mục, reputation, báo cáo và nhật ký hoạt động; thao tác chỉ dành cho admin. | ADMIN/AUDIT_LOG — UC46–UC51 | Admin/non-admin cases, entity test ID và audit entry
+
+TỔNG DANH MỤC: 51 use case chức năng đã xác nhận trong phạm vi mã nguồn/tài liệu được rà soát, được gom thành 12 luồng UAT. Các UC là mã truy vết đề xuất cho bảng nghiệm thu, không phải mã đã tồn tại sẵn trong ứng dụng. Trending feed được tính trong UC22 (xem feed); cá nhân hóa theo sở thích chưa triển khai nên không tính. Các thao tác con có cùng mục tiêu nghiệp vụ được gộp, không đếm endpoint/API riêng thành UC.
+
+[MÔ HÌNH 3 — SEQUENCE UAT NOTIFICATION]
+User action → Domain service → MySQL transaction {business change + outbox event} → commit → worker claim event → validate recipient → persist notification + mark processed → publisher signal WebSocket → UI debounces signal → GET REST list/count → store refresh.
+Nhánh lỗi: transaction rollback ⇒ không có business change/outbox một nửa; worker error ⇒ retry/backoff, sau giới hạn ⇒ FAILED; socket mất kết nối ⇒ dữ liệu vẫn lấy lại được bằng REST/reconnect. Mô tả hình: sequence diagram với lifeline User, React, REST controller, service, MySQL, worker, WebSocket publisher và browser socket.
+
+[MÔ HÌNH 4 — UAT MATRIX]
+Hàng là 12 luồng, cột là account role, precondition, main success, negative/authorization case, expected result, test ID, tester code, actual result, evidence URI, status. Mô tả hình: ma trận ký nghiệm thu; không đánh dấu trước kết quả phiên UAT thật.
+
+5. GHI NHẬN KẾT QUẢ CÓ MINH CHỨNG HIỆN CÓ
+5.1. Báo cáo test ngày 09/12/2026
+Tài liệu docs/testing/test-run-report-2026-12-09.md ghi tổng hợp runner 723 PASSED, 24 FAILED, 4 NOT RUN; backend integration 239 test với 14 thất bại; backend E2E 16 test với 1 assertion failure và 9 test errors; frontend unit/integration 32 test đều pass; frontend browser E2E không khởi chạy được, 4 test NOT RUN. Frontend coverage được report là 3,76% statements, 3,13% branches, 3,24% functions và 4,15% lines.
+
+Kết luận metric: lần chạy này không đủ điều kiện UAT pass; có lỗi kiểm thử/fixture, rủi ro authorization cần đánh giá, lỗi hợp đồng test/API chat và browser E2E bị chặn do cổng 5173 đang dùng. Coverage line frontend 4,15% thấp hơn ngưỡng tham chiếu 70%, nhưng scope không phải module core đã chốt nên chỉ ghi “không đạt theo số liệu frontend hiện có; cần đo lại đúng scope”, không dùng nó làm điểm coverage backend hoặc toàn hệ thống. Kết quả là snapshot cũ ngày 09/12, không đại diện commit bf0920c9 ngày 11/12.
+
+5.2. CI hiện có trong repository
+Workflow testing.yml kích hoạt push vào master và pull request vào master. Các job: frontend lint + typecheck, backend test-compile, backend clean verify -Pall-tests, frontend test:coverage + build, Gitleaks, Trivy filesystem scan. Báo cáo test backend/frontend được upload even if always. Trivy đặt exit-code 0, do đó scan này hiện là artifact/cảnh báo và không chứng minh một gate chặn theo severity. Workflow không có bước deploy staging. Job/build/test step thất bại có thể làm job fail, nhưng để tính TC2.6 cần xác nhận branch protection/status checks chặn merge, coverage threshold, Sonar/static-analysis blocker, migration gate và scan policy thật sự cấu hình pass/fail; không suy ra “≥6 gate” chỉ từ sáu job/step.
+
+5.3. Rủi ro test có minh chứng
+• 9 backend E2E lỗi trước luồng nghiệp vụ do CategoryDataInitializer bị vô hiệu hóa, khiến không có category/community fixture.
+• 14 dynamic authorization cases có status không như kỳ vọng; tài liệu chỉ ra rủi ro matcher public quá rộng, đồng thời test request tổng quát thiếu dữ liệu và route ID hợp lệ. Cần sửa/chạy test method-path cụ thể trước kết luận.
+• 1 E2E chat gửi JSON tới endpoint chỉ nhận multipart, gây mismatch hợp đồng và lỗi 500 thay vì kết quả mong đợi.
+• 4 browser E2E không chạy do cổng 5173 đang được sử dụng; tính NOT RUN, không tính failed assertion.
+
+5.4. Trạng thái những metric chính
+Coverage: Có số frontend lịch sử thấp; backend core coverage chưa được cung cấp ở đây. Linter: cấu hình và CI command có, nhưng không có log pass và KLOC. Static analysis/duplication: chưa có Sonar artifact. PR review: chưa có PR metadata. UAT/SUS: chưa có hồ sơ. Staging/deploy lead time: chưa có môi trường và deployment log. Quality gate: workflow hiện có nhưng chưa chứng minh ≥6 gate blocking độc lập. Tất cả các mục thiếu evidence ở kỳ nghiệm thu cần giữ trạng thái Chưa đo.
+
+6. QUY TRÌNH VÀ PHIẾU GHI KẾT QUẢ NGHIỆM THU
+6.1. Chốt trước phép đo
+1. Giảng viên/nhóm duyệt 12 UAT, acceptance criteria, core modules/LOC, NFR thresholds, test inventory, scan scope và định nghĩa gate.
+2. Chốt commit/tag, branch, môi trường, phiên bản công cụ, test account strategy và ngày đo.
+3. Đóng băng mẫu số: backlog, test regression, merged PR, LOC/module, metric scope; ghi phiên bản tệp danh sách.
+4. Chuẩn bị staging isolated nếu có, dữ liệu synthetic, tránh tài khoản/dữ liệu thật không cần thiết.
+
+6.2. Cách tính và lưu
+Tỷ lệ = n/N × 100%; luôn ghi n/N cùng phần trăm.
+Lint density = số lỗi severity error / KLOC thực thi thuộc phạm vi; lưu raw report và file list.
+Coverage = line được thực thi / tổng executable line thuộc core modules đã chốt; báo từng module và gộp có trọng số theo số line, không lấy trung bình đơn giản giữa module.
+Automation rate = case regression tự động và chạy trong CI / tổng case regression đã chốt.
+PR review = merged PR có reviewer độc lập review trước merge / tổng merged PR trong kỳ; direct push không nằm trong mẫu số nếu chính sách quy định, nhưng phải báo riêng.
+Deploy lead time = timestamp main commit được nhận đến timestamp đúng artifact/version trên staging smoke-test pass; báo từng lần và p50/p95, failed/cancelled riêng.
+SUS: đủ 10 câu chuẩn. Mỗi người: câu lẻ trừ 1; câu chẵn lấy 5 trừ câu trả lời; tổng ×2,5. Báo n hợp lệ và điểm ẩn danh.
+
+6.3. Phiếu kết quả kỳ nghiệm thu
+Ngày/giờ và người đo (mã): [Bổ sung]
+Commit/tag/SHA: [Bổ sung]
+URL môi trường và phiên bản build: [Bổ sung hoặc ghi không có staging]
+Metric và mã tiêu chí: [Bổ sung]
+Scope/module/file list và version công cụ: [Bổ sung]
+Tử số / mẫu số hoặc giá trị: [Bổ sung]
+Ngưỡng đã duyệt: [Bổ sung]
+Trạng thái: Đạt / Không đạt / Chưa đo / Bị chặn
+Evidence URI/log/report: [Bổ sung]
+Excluded/skipped và lý do: [Bổ sung]
+Ngoại lệ, incident, ghi chú: [Bổ sung]
+Người xác nhận/giảng viên: [Bổ sung]
+
+6.4. Phiếu UAT cho mỗi luồng
+UAT ID và acceptance criteria version: [Bổ sung]
+Luồng / module / use case: [Bổ sung]
+Commit/build/environment: [Bổ sung]
+Role và test data IDs (không chứa PII): [Bổ sung]
+Precondition: [Bổ sung]
+Steps: [Bổ sung]
+Expected result: [Bổ sung]
+Actual result: [Bổ sung]
+Pass/Fail/Blocked: [Bổ sung]
+Tester anonymous code/time: [Bổ sung]
+Evidence link: [Bổ sung]
+Defect ID nếu có: [Bổ sung]
+
+7. RỦI RO VÀ KẾ HOẠCH HOÀN THIỆN
+Ưu tiên 1 — xử lý test và phân quyền: khôi phục fixture category, làm test authorization theo HTTP method/path/body thực, chốt contract chat text và sửa mapping lỗi media type; chạy lại unit/integration/E2E và browser E2E.
+Ưu tiên 2 — chốt metric scope: duyệt danh sách core module, user story/acceptance, regression inventory, NFR numeric thresholds và 12 UAT.
+Ưu tiên 3 — lấy engineering evidence: chạy lint trên commit chốt; bật static analysis/duplication (ví dụ SonarQube) và lưu report; xác nhận line coverage backend/frontend; xuất gate condition và branch protection evidence.
+Ưu tiên 4 — vận hành nghiệm thu: triển khai staging đúng artifact, smoke-test theo version, log timestamp; chạy UAT có tối thiểu 10 người mục tiêu nếu được duyệt; thu phiếu SUS ẩn danh.
+Ưu tiên 5 — hoàn thiện hồ sơ: cập nhật AI Usage Log chỉ bằng lịch sử sử dụng/commit xác thực; gắn mỗi metric với report, commit và người xác nhận.
+
+[MÔ HÌNH 5 — CI QUALITY-GATE PIPELINE]
+Checkout → dependency install/build → lint/typecheck → unit tests → integration/E2E tests → coverage threshold → static analysis + duplication → security/dependency scan → artifact/package → staging deploy → smoke test.
+Mỗi gate phải ghi rõ condition, command, exit behavior, branch protection/status check và artifact. Theo workflow hiện có: lint/typecheck, test/coverage/build, backend test, Gitleaks, Trivy; Trivy exit-code 0 nên không tính blocker gate theo cấu hình hiện tại; staging/coverage threshold/Sonar chưa được chứng minh.
+Mô tả hình: pipeline với nhánh fail đỏ chặn merge/deploy và nhánh pass xanh; chỉ tô gate có cấu hình thật sau khi nhóm hoàn thiện.
+
+8. PHỤ LỤC A — AI USAGE LOG
+Chỉ khai báo phiên sử dụng AI đã thực sự xảy ra và có thể xác minh. Tài liệu này được tạo với hỗ trợ AI; trước khi nộp, người dùng cần thay bảng nháp bằng công cụ/model, ngày, prompt/phạm vi, output thực nhận, phần chỉnh sửa thủ công và commit/PR tương ứng từ lịch sử thật. Không ghi secret, access token, dữ liệu riêng tư, email thật hoặc nội dung nhạy cảm.
+
+BẢNG 3. MẪU AI USAGE LOG — CẦN XÁC NHẬN VÀ HOÀN THIỆN
+Ngày | Công cụ/model | Mục đích/prompt | Output được dùng | Phần con người sửa/kiểm chứng | Commit/PR evidence
+[Điền ngày thật] | [Điền công cụ và phiên bản thật] | Hỗ trợ ánh xạ metric TLCN sang DISCUSS và soạn báo cáo | Dự thảo nội dung báo cáo | Nhóm đối chiếu repo, xác nhận metric và sửa theo kết quả nghiệm thu | [Chưa gắn commit; không ghi giả]
+
+9. PHỤ LỤC B — DANH MỤC MINH CHỨNG CẦN LƯU
+E01 — Product backlog/SRS có ID, acceptance criteria, người duyệt và version.
+E02 — SDD với ít nhất 4 sơ đồ riêng biệt có tên, chú giải và dẫn chiếu chương.
+E03 — NFR register đã duyệt, gồm metric, đơn vị, ngưỡng và cách xác minh.
+E04 — UAT checklist 12 luồng, pass/fail, tester code, ngày và evidence URI.
+E05 — Staging URL, artifact/version, deploy logs, smoke-test reports và timestamp.
+E06 — AI Usage Log đã đối chiếu output với diff/commit/PR; không chứa secret/PII.
+E07 — ESLint report, phạm vi source và LOC/KLOC cùng commit SHA.
+E08 — Sonar/static-analysis issue report và duplication report, scope/branch/commit rõ.
+E09 — PR list, reviewer identity nội bộ, thời gian review/merge; chỉ chia sẻ dữ liệu phù hợp quy định nhóm.
+E10 — JaCoCo XML/HTML và frontend coverage report; ghi module scope, executable lines và commit.
+E11 — Test case inventory, automated mapping, CI run link, skipped/excluded reasons.
+E12 — CI YAML, branch protection/status checks, gate pass/fail log và các điều kiện block thật.
+E13 — Main commit, deploy job timestamps, staging artifact/version và smoke test tương ứng.
+E14 — Danh sách người tham gia UAT bằng mã ẩn danh, kịch bản đã hoàn thành và biên bản.
+E15 — 10-item SUS forms đã ẩn danh, bảng tính điểm từng người, số mẫu hợp lệ và trung bình.
+
+TÀI LIỆU THAM CHIẾU TRONG REPOSITORY
+[1] README.md — chức năng, stack, cài đặt và test.
+[2] docs/backend/architecture/SYSTEM_ARCHITECTURE.md — kiến trúc hệ thống.
+[3] docs/backend/DATABASE_DESIGN.md và docs/backend/SECURITY_DESIGN.md — dữ liệu và bảo mật.
+[4] docs/backend/modules/NOTIFICATION.md và docs/integration/REALTIME_COMMUNICATION.md — notification, outbox, worker, WebSocket.
+[5] docs/sequence diagram/sequence-diagram-inventory-report.md — inventory sequence; baseline ghi rõ commit a666fe6a.
+[6] .github/workflows/testing.yml — CI workflow trong repository.
+[7] docs/testing/test-run-report-2026-12-09.md — phân tích lần chạy ngày 09/12/2026, có giới hạn về commit và phạm vi.
+[8] Tieu_chi_metric_do_an_TLCN.docx — bộ metric được người dùng cung cấp; các ngưỡng trong báo cáo phải được xác nhận với giảng viên cho đề tài DISCUSS.
+
+KẾT LUẬN
+Repository cho thấy DISCUSS có phạm vi chức năng rộng, tài liệu kiến trúc/sequence và workflow CI. Minh chứng hiện có cũng ghi nhận lỗi test và coverage frontend thấp trong lần chạy ngày 09/12/2026. Những yêu cầu nghiệm thu phụ thuộc backlog đã chốt, staging, PR review, static analysis, quality gate, người tham gia và SUS chưa có artifact đủ để kết luận. Vì vậy trạng thái của phần lớn tiêu chí là Chưa đo; coverage frontend hiện có thấp hơn ngưỡng tham chiếu và cần đo lại đúng phạm vi core modules sau khi sửa lỗi. Đây là báo cáo đánh giá hiện trạng và kế hoạch đo, không phải tuyên bố toàn bộ metric đã đạt.
+

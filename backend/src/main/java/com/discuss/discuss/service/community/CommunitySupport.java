@@ -27,9 +27,7 @@ public class CommunitySupport {
     private final CommunityMemberRepository communityMemberRepository;
 
     public String normalize(String name) {
-        if (name == null) {
-            return null;
-        }
+        if (name == null) return null;
         return name.trim().toLowerCase(Locale.ROOT);
     }
 
@@ -52,14 +50,11 @@ public class CommunitySupport {
         return community;
     }
 
-    // Membership operations retain their existing 403 response for inactive communities.
-    public Community getActiveCommunityForMembership(String name) {
-        // Serialize membership changes, including claiming an empty community.
-        // Callers must run inside a transaction.
+    public Community getActiveCommunity(String name) {
         Community community = communityRepository.findByNameForUpdate(this.normalize(name))
                 .orElseThrow(() -> new CommunityException(CommunityErrorCode.COMMUNITY_NOT_FOUND));
         if (community.getStatus() != CommunityStatus.ACTIVE) {
-            throw new CommunityException(CommunityErrorCode.FORBIDDEN, "This community is not active");
+            throw new CommunityException(CommunityErrorCode.COMMUNITY_NOT_ACTIVE);
         }
         return community;
     }

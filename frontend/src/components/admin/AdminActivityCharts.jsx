@@ -23,7 +23,7 @@ export function AdminColumnChart({ title, items, emptyMessage = 'Chưa có số 
   );
 }
 
-const distributionColors = ['#3b82f6', '#d97706', '#8b5cf6'];
+const distributionColors = ['#6037BF', '#E8A12C', '#087E8B'];
 
 export function AdminDistributionChart({ title, items, emptyMessage = 'Chưa có số liệu' }) {
   const available = items.filter(({ value }) => Number.isFinite(value));

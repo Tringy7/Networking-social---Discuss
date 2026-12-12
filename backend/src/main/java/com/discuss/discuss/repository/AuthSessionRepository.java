@@ -17,4 +17,9 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, String
     @Modifying
     @Query("UPDATE AuthSession s SET s.revoked = true WHERE s.user.id = :userId AND s.revoked = false")
     int revokeAllForUser(@Param("userId") Long userId);
+
+    @Modifying
+    @Query("DELETE FROM AuthSession s WHERE (s.revoked = true OR s.expiresAt <= :cutoff) " +
+            "AND NOT EXISTS (SELECT t.id FROM RefreshToken t WHERE t.session = s)")
+    int deleteInactiveWithoutRefreshTokensBefore(@Param("cutoff") Instant cutoff);
 }

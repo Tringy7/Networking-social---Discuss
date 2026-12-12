@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
 
@@ -26,4 +27,10 @@ public class PageResponseDTO<T> {
     private boolean first;
     private boolean last;
     private boolean empty;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private PersonalizedFeedState personalizedFeedState;
+
+    public record PersonalizedFeedState(long since, long until, int joinedOffset, int outsideOffset,
+                                       boolean joinedDone, boolean outsideDone) {}
 }

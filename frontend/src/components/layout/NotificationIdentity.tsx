@@ -1,4 +1,4 @@
-import { Bell, ClipboardCheck, FileText, Flag, MessageSquare, Reply, ShieldAlert, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { Bell, ClipboardCheck, FileText, Flag, LockKeyhole, MessageSquare, Reply, ShieldAlert, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import type { NotificationItem, NotificationType } from '../../types';
 import Avatar from '../ui/Avatar';
 import './notificationPanel.css';
@@ -16,6 +16,7 @@ const notificationIdentity = {
   COMMUNITY_JOIN_REQUEST_RECEIVED: { icon: UserPlus, label: 'Yêu cầu tham gia mới' },
   COMMUNITY_JOIN_APPROVED: { icon: UserCheck, label: 'Yêu cầu được duyệt' },
   COMMUNITY_LOCKED: { icon: ShieldAlert, label: 'Cộng đồng đã bị khóa' },
+  COMMUNITY_UNLOCKED: { icon: LockKeyhole, label: 'Cộng đồng đã được mở khóa' },
   COMMUNITY_JOIN_REJECTED: { icon: UserX, label: 'Yêu cầu bị từ chối' },
   NEW_FOLLOWER: { icon: UserPlus, label: 'Người theo dõi mới' },
 } satisfies Record<NotificationType, { icon: typeof Bell; label: string }>;

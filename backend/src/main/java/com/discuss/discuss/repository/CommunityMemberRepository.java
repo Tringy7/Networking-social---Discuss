@@ -49,6 +49,8 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
             MembershipStatus status
     );
 
+    boolean existsByCommunity_IdAndUser_IdAndStatus(Long communityId, Long userId, MembershipStatus status);
+
     // Used by transferOwnershipBeforeLeaving(): the earliest-joined member with the given role and status.
     Optional<CommunityMember> findFirstByCommunityAndRoleAndStatusOrderByJoinedAtAsc(
             Community community,

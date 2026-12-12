@@ -14,7 +14,6 @@ import com.discuss.discuss.support.AbstractApiIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,17 +35,13 @@ class ExploreCommunityControllerIT extends AbstractApiIntegrationTest {
         details.setCategory(category);
         info.save(details);
 
-        mvc.perform(get("/explore").param("size", "1")).andExpect(status().isOk())
+        mvc.perform(get("/communities").param("size", "1")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1));
-        for (String path : List.of("/categories/{slug}/communities", "/explore/{slug}")) {
-            mvc.perform(get(path, slug)).andExpect(status().isOk())
-                    .andExpect(jsonPath("$.totalElements").value(1))
-                    .andExpect(jsonPath("$.content[0].name").value(selected.getName()));
-        }
-        for (String path : List.of("/explore/search", "/communities")) {
-            mvc.perform(get(path).param("filter", "name : '" + other.getName() + "'"))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
-                    .andExpect(jsonPath("$.content[0].name").value(other.getName()));
-        }
+        mvc.perform(get("/categories/{slug}/communities", slug)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value(selected.getName()));
+        mvc.perform(get("/communities").param("filter", "name : '" + other.getName() + "'"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value(other.getName()));
     }
 }

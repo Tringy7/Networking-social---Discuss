@@ -1,4 +1,4 @@
-.profile-page { max-width:1000px; margin-inline:auto; }
+.profile-page { width:100%; max-width:none; margin-inline:0; }
 .profile-tabs { gap:14px; }
 .profile-tabs [data-slot="tabs-content"] { min-width:0; }
 .profile-tabs .profile-tab-list {
@@ -16,7 +16,7 @@
   background:var(--social-accent-wash,var(--bg-hover)); color:var(--social-accent-ink,var(--text-primary));
 }
 
-.profile-library { display:grid; justify-items:stretch; gap:14px; width:min(100%,1000px); margin-inline:auto; text-align:left; }
+.profile-library { display:grid; justify-items:stretch; gap:14px; width:100%; margin-inline:0; text-align:left; }
 .profile-library.is-embedded { width:100%; }
 .profile-library > .page-header { padding-bottom:0; }
 .profile-library > button { justify-self:start; }
@@ -73,4 +73,4 @@
   .user-follow-grid { grid-template-columns:minmax(0,1fr); }
 }
 
-.profile-tabs [data-slot="tabs-content"] > .profile-about { max-width:760px; }
+.profile-tabs [data-slot="tabs-content"] > .profile-about { max-width:none; }

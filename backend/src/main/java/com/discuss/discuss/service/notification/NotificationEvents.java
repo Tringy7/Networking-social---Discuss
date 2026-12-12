@@ -20,10 +20,12 @@ public class NotificationEvents {
     private final ApplicationEventPublisher publisher;
 
     record Queued() {}
+    public record CommunityPostCreated(String communityName, Long postId) {}
 
     public void enqueuePostCreatedNotification(Post post) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.POST_CREATED, post.getUser().getId())
                 .postId(post.getId()).communityId(post.getCommunity().getId()).build());
+        publisher.publishEvent(new CommunityPostCreated(post.getCommunity().getName(), post.getId()));
     }
 
     public void enqueueCommentCreatedNotification(Comment comment) {
@@ -52,6 +54,11 @@ public class NotificationEvents {
 
     public void enqueueCommunityLockedNotification(Long adminId, Long communityId, Long ownerId) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.COMMUNITY_LOCKED, adminId)
+                .communityId(communityId).warningRecipientId(ownerId).build());
+    }
+
+    public void enqueueCommunityUnlockedNotification(Long adminId, Long communityId, Long ownerId) {
+        saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.COMMUNITY_UNLOCKED, adminId)
                 .communityId(communityId).warningRecipientId(ownerId).build());
     }
 

@@ -6,6 +6,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.discuss.discuss.repository.CommunityMemberRepository;
+import com.discuss.discuss.repository.CommunityRepository;
 
 import java.time.Instant;
 import java.util.Map;
@@ -14,7 +17,8 @@ import static org.mockito.Mockito.*;
 
 class NotificationPublisherTest {
     private final JwtDecoder decoder = mock(JwtDecoder.class);
-    private final NotificationPublisher publisher = new NotificationPublisher(decoder);
+    private final NotificationPublisher publisher = new NotificationPublisher(decoder, new ObjectMapper(),
+            mock(CommunityRepository.class), mock(CommunityMemberRepository.class));
 
     @Test
     void sendsOnlyToRegisteredSessionsOfTheRecipient() throws Exception {

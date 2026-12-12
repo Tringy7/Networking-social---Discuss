@@ -14,6 +14,7 @@ import com.discuss.discuss.exception.auth.AuthException;
 import com.discuss.discuss.mapper.auth.AuthMapper;
 import com.discuss.discuss.repository.UserRepository;
 import com.discuss.discuss.service.auth.email.EmailVerificationService;
+import com.discuss.discuss.service.auth.email.OtpService;
 import com.discuss.discuss.service.auth.email.PasswordResetTokenService;
 import com.discuss.discuss.service.user.UserProfileService;
 import com.discuss.discuss.service.user.UserPrivacyService;
@@ -44,7 +45,7 @@ public class LocalAuthService {
     private final UserPrivacyService userPrivacyService;
     private final TokenService tokenService;
     private final PasswordResetTokenService passwordResetTokenService;
-    private final com.discuss.discuss.service.auth.email.OtpService otpService;
+    private final OtpService otpService;
 
     /*
         Register new user local
@@ -310,11 +311,11 @@ public class LocalAuthService {
             User existingUser,
             RegisterRequestDTO request
     ) {
-
-        if (existingUser.getStatus() == UserStatus.ACTIVE) {
-            throw new AuthException(
-                    AuthErrorCode.EMAIL_ALREADY_EXISTS
-            );
+        switch (existingUser.getStatus()) {
+            case ACTIVE -> throw new AuthException(AuthErrorCode.EMAIL_ALREADY_EXISTS);
+            case LOCKED -> throw new AuthException(AuthErrorCode.ACCOUNT_LOCKED);
+            case DELETED -> throw new AuthException(AuthErrorCode.INVALID_CREDENTIALS);
+            case PENDING -> { /* Allow the owner to restart email verification. */ }
         }
 
         String username = resolveUsername(

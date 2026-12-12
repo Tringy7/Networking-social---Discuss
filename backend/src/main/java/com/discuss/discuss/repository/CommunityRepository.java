@@ -47,17 +47,9 @@ public interface CommunityRepository extends
             Pageable pageable
     );
 
-    @Query("""
-        SELECT c
-        FROM Community c
-        JOIN c.info i
-        JOIN i.category cat
-        WHERE cat.slug = :slug
-          AND c.status = :status
-        """)
-    Page<Community> findAllByCategorySlug(
-            @Param("slug") String slug,
-            @Param("status") CommunityStatus status,
+    Page<Community> findAllByInfo_Category_SlugAndStatus(
+            String slug,
+            CommunityStatus status,
             Pageable pageable
     );
 }

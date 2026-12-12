@@ -13,7 +13,7 @@ interface PostState {
   savedPosts: Post[];
   comments: Record<string, Comment[]>;
   hydrate: (tab?: string) => Promise<void>;
-  loadMore: () => Promise<void>;
+  loadMore: (force?: boolean, realtimeUntil?: number) => Promise<void>;
   loadCommunityPosts: (name: string, page?: number) => Promise<boolean>;
   loadUserPosts: (username: string, page?: number) => Promise<PostPage>;
   hydrateSaved: (page?: number, query?: string) => Promise<boolean>;
@@ -80,6 +80,8 @@ const imageRefreshes = new Map<string, Promise<void>>();
 const bumpComments = (id: string) => commentVersions.set(id, (commentVersions.get(id) || 0) + 1);
 
 let feedRequest = 0;
+let feedSeed = Date.now();
+let feedState: PostPage['personalizedFeedState'];
 let session = 0;
 let savedRequest = 0;
 const saving = new Set<string>();
@@ -90,22 +92,34 @@ export const usePostStore = create<PostState>((set, get) => ({
     hasMore: false, loading: false, editingPost: undefined }); },
   hydrate: async (tab = 'for-you') => {
     const request = ++feedRequest;
+    feedSeed = Date.now();
+    feedState = undefined;
     set({ loading: true, feedTab: tab, feedIds: [], hasMore: false });
     try {
-      const page = await postService.list(tab, 0);
+      const page = await postService.list(tab, 0, feedSeed, feedState);
       if (request === feedRequest) set((state) => ({ posts: merge(state.posts, page.content), feedIds: page.content.map((post) => post.id),
         feedPage: 0, hasMore: !page.last }));
+      if (request === feedRequest && tab === 'for-you') feedState = page.personalizedFeedState;
     } finally { if (request === feedRequest) set({ loading: false }); }
   },
-  loadMore: async () => {
-    if (get().loading || !get().hasMore) return;
+  loadMore: async (force = false, realtimeUntil?: number) => {
+    if (get().loading || (!force && !get().hasMore)) return;
     const request = feedRequest;
-    const { feedPage, feedTab } = get();
+    const { feedTab } = get();
     set({ loading: true });
     try {
-      const page = await postService.list(feedTab, feedPage + 1);
-      if (request === feedRequest) set((state) => ({ posts: merge(state.posts, page.content),
-        feedIds: [...new Set([...state.feedIds, ...page.content.map((post) => post.id)])], feedPage: page.page, hasMore: !page.last }));
+      for (let batch = 0; batch < 20; batch++) {
+        if (request !== feedRequest) return;
+        if (realtimeUntil != null && feedTab === 'for-you' && feedState?.joinedDone && feedState.outsideDone) {
+          feedState = { ...feedState, until: Math.max(feedState.until, realtimeUntil) };
+        }
+        const page = await postService.list(feedTab, get().feedPage + 1, feedSeed, feedState);
+        if (request !== feedRequest) return;
+        set((state) => ({ posts: merge(state.posts, page.content),
+          feedIds: [...new Set([...state.feedIds, ...page.content.map((post) => post.id)])], feedPage: page.page, hasMore: !page.last }));
+        if (feedTab === 'for-you') feedState = page.personalizedFeedState;
+        if (realtimeUntil == null || feedTab !== 'for-you' || !feedState || feedState.since >= realtimeUntil) break;
+      }
     } finally { if (request === feedRequest) set({ loading: false }); }
   },
   loadCommunityPosts: async (name, number = 0) => {
