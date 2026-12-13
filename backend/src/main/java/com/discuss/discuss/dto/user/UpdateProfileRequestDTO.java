@@ -13,14 +13,19 @@ public record UpdateProfileRequestDTO(
         @Past LocalDate dateOfBirth,
         Gender gender,
         @Size(max = 100) String location,
+        @Size(max = 255) String website,
+        @Size(max = 100) String occupation,
+        @Size(max = 300) String interests,
         Boolean showDateOfBirth,
-        Boolean showLocation,
-        Boolean showPostsOnProfile
+        Boolean showLocation
 ) {
     public UpdateProfileRequestDTO {
         displayName = trim(displayName);
         bio = trim(bio);
         location = trim(location);
+        website = trim(website);
+        occupation = trim(occupation);
+        interests = trim(interests);
     }
 
     private static String trim(String s) {

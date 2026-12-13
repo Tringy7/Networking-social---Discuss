@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, BookOpen, Camera, Check, Globe, Image as ImageIcon, Lock, Settings2, Users } from 'lucide-react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuthStore } from '../../store/useAuthStore';
+import { isCommunityOwner } from '../../utils/communityMedia';
+import { ArrowLeft, ArrowUpRight, BookOpen, Camera, Check, Globe, Image as ImageIcon, Lock, Settings2, ShieldAlert, Users } from 'lucide-react';
 import { useCommunityStore } from '../../store/useCommunityStore';
 import { useToastStore } from '../../store/useToastStore';
 import { categoryService } from '../../services';
@@ -12,6 +14,7 @@ import ImageCropEditor from '../../components/profile/ImageCropEditor';
 import type { ProfileImageKind } from '../../components/profile/ImageCropEditor';
 import CommunityRulesEditor from '../../components/community/CommunityRulesEditor';
 import CommunityMembersPanel from '../../components/community/CommunityMembersPanel';
+import CommunityReportsPanel from '../../components/community/CommunityReportsPanel';
 import '../../components/community/communitySettings.css';
 
 const tabs = [
@@ -19,7 +22,8 @@ const tabs = [
   { id: 'appearance', label: 'Ảnh cộng đồng', icon: ImageIcon, description: 'Thay ảnh đại diện và ảnh bìa để mọi người nhận ra cộng đồng.' },
   { id: 'rules', label: 'Nội quy', icon: BookOpen, description: 'Đặt những nguyên tắc chung cho các cuộc thảo luận.' },
   { id: 'members', label: 'Thành viên', icon: Users, description: 'Quản lý thành viên, kiểm duyệt viên và quyền sở hữu cộng đồng.' },
-  { id: 'privacy', label: 'Quyền riêng tư', icon: Lock, description: 'Chọn cách mọi người tìm thấy và tham gia cộng đồng.' },
+  { id: 'reports', label: 'Báo cáo', icon: ShieldAlert, description: 'Xem và xử lý báo cáo bài viết, bình luận trong cộng đồng.' },
+  { id: 'privacy', label: 'Quyền riêng tư', icon: Lock, description: 'Chọn khả năng hiển thị và cách thành viên mới tham gia.' },
 ] as const;
 type SettingsTab = typeof tabs[number]['id'];
 type Category = { id: number; name: string; slug: string };
@@ -38,11 +42,16 @@ function useImagePreview(file?: File) {
 function CommunitySettings({ community }: { community: Community }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const activeTab = tabs.find((tab) => tab.id === requestedTab) || tabs[0];
+  const { user, isAuthenticated } = useAuthStore();
+  const canReview = isCommunityOwner(community, user, isAuthenticated);
+  const visibleTabs = tabs.filter(tab => tab.id !== 'reports' || canReview);
+  const activeTab = visibleTabs.find((tab) => tab.id === requestedTab) || tabs[0];
   const [description, setDescription] = useState(community.description);
   const [category, setCategory] = useState(community.category as string);
   const [rules, setRules] = useState(community.rules);
   const [visibility, setVisibility] = useState(community.visibility);
+  const [requiresJoinApproval, setRequiresJoinApproval] = useState(community.requiresJoinApproval);
+  const approvalRequired = visibility === 'PRIVATE' || requiresJoinApproval;
   const [avatarFile, setAvatarFile] = useState<File>();
   const [bannerFile, setBannerFile] = useState<File>();
   const [cropKind, setCropKind] = useState<ProfileImageKind | null>(null);
@@ -60,8 +69,9 @@ function CommunitySettings({ community }: { community: Community }) {
     general: description !== community.description || category !== community.category,
     appearance: Boolean(avatarFile || bannerFile),
     members: false,
+    reports: false,
     rules: rules !== community.rules,
-    privacy: visibility !== community.visibility,
+    privacy: visibility !== community.visibility || approvalRequired !== (community.visibility === 'PRIVATE' || community.requiresJoinApproval),
   };
 
   useEffect(() => {
@@ -70,9 +80,13 @@ function CommunitySettings({ community }: { community: Community }) {
     const revealSelection = () => {
       const selected = nav.querySelector<HTMLElement>('[aria-current="page"]');
       if (!selected || nav.scrollWidth <= nav.clientWidth) return;
-      const left = nav.scrollLeft + selected.getBoundingClientRect().left - nav.getBoundingClientRect().left
-        - (nav.clientWidth - selected.clientWidth) / 2;
-      nav.scrollTo({ left: Math.max(0, left), behavior: 'instant' });
+      const navBounds = nav.getBoundingClientRect();
+      const selectedBounds = selected.getBoundingClientRect();
+      if (selectedBounds.left < navBounds.left) {
+        nav.scrollTo({ left: Math.max(0, nav.scrollLeft + selectedBounds.left - navBounds.left), behavior: 'instant' });
+      } else if (selectedBounds.right > navBounds.right) {
+        nav.scrollTo({ left: nav.scrollLeft + selectedBounds.right - navBounds.right, behavior: 'instant' });
+      }
     };
     revealSelection();
     const observer = new ResizeObserver(revealSelection);
@@ -93,11 +107,11 @@ function CommunitySettings({ community }: { community: Community }) {
   const discard = () => {
     if (activeTab.id === 'general') { setDescription(community.description); setCategory(community.category); }
     if (activeTab.id === 'rules') setRules(community.rules);
-    if (activeTab.id === 'privacy') setVisibility(community.visibility);
+    if (activeTab.id === 'privacy') { setVisibility(community.visibility); setRequiresJoinApproval(community.requiresJoinApproval); }
     if (activeTab.id === 'appearance') { setAvatarFile(undefined); setBannerFile(undefined); }
   };
 
-  const save = async (event: React.FormEvent) => {
+  const submitCommunityChanges = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pending.current || activeTab.id === 'members' || !dirty[activeTab.id]) return;
     pending.current = true;
@@ -115,7 +129,7 @@ function CommunitySettings({ community }: { community: Community }) {
         const saved = useCommunityStore.getState().communities.find((item) => item.name === community.name);
         setRules(saved?.rules ?? rules);
       } else if (activeTab.id === 'privacy') {
-        await store.updateCommunity(community.name, { visibility });
+        await store.updateCommunity(community.name, { visibility, requiresJoinApproval: approvalRequired });
       } else {
         if (avatarFile) { await store.uploadAvatar(community.name, avatarFile); setAvatarFile(undefined); }
         if (bannerFile) { await store.uploadBanner(community.name, bannerFile); setBannerFile(undefined); }
@@ -160,17 +174,20 @@ function CommunitySettings({ community }: { community: Community }) {
 
     <div className="settings-workspace community-settings-workspace">
       <nav ref={navigationRef} className="settings-navigation community-settings-navigation" aria-label="Các mục cài đặt cộng đồng">
-        {tabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} onClick={(event) => chooseTab(event, id)}
+        {visibleTabs.map(({ id, label, icon: Icon }) => <Link key={id} to={`?tab=${id}`} onClick={(event) => chooseTab(event, id)}
           aria-current={activeTab.id === id ? 'page' : undefined} aria-disabled={saving || undefined}
           className={`settings-tab community-settings-tab ${activeTab.id === id ? 'is-selected' : ''}`}>
           <Icon size={17} /><span>{label}</span>{dirty[id] && <span className="community-settings-dirty" aria-label="Có thay đổi chưa lưu" />}
         </Link>)}
       </nav>
 
-      {activeTab.id === 'members' ? <section className="settings-content community-settings-panel" aria-labelledby="community-members-section-title">
+      {activeTab.id === 'reports' ? <section className="settings-content community-settings-panel" aria-labelledby="community-reports-section-title">
+        <header className="community-settings-section-heading"><h2 id="community-reports-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
+        <CommunityReportsPanel name={community.name} canReview={canReview} />
+      </section> : activeTab.id === 'members' ? <section className="settings-content community-settings-panel" aria-labelledby="community-members-section-title">
         <header className="community-settings-section-heading"><h2 id="community-members-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
         <CommunityMembersPanel community={community} />
-      </section> : <form onSubmit={save} className="settings-content community-settings-panel" aria-labelledby="community-settings-section-title">
+      </section> : <form onSubmit={submitCommunityChanges} className="settings-content community-settings-panel" aria-labelledby="community-settings-section-title">
         <header className="community-settings-section-heading"><h2 id="community-settings-section-title">{activeTab.label}</h2><p>{activeTab.description}</p></header>
         <fieldset disabled={saving} className="community-settings-fields">
           {activeTab.id === 'general' && <>
@@ -187,11 +204,15 @@ function CommunitySettings({ community }: { community: Community }) {
             <p className="community-settings-image-note">Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB. Bạn có thể cắt và căn chỉnh ảnh trước khi lưu.</p>
           </div>}
           {activeTab.id === 'rules' && <CommunityRulesEditor value={rules} onChange={setRules} disabled={saving} />}
-          {activeTab.id === 'privacy' && <div className="community-settings-privacy" role="radiogroup" aria-label="Quyền riêng tư cộng đồng">
+          {activeTab.id === 'privacy' && <div className="community-settings-privacy" role="group" aria-label="Quyền riêng tư và tham gia cộng đồng">
             {(['PUBLIC', 'PRIVATE'] as const).map((value) => <label key={value} className={`community-settings-privacy-option ${visibility === value ? 'is-selected' : ''}`}>
               <input type="radio" name="community-visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} />
-              {value === 'PUBLIC' ? <Globe size={20} /> : <Lock size={20} />}<span><strong>{value === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</strong><span>{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy và tham gia cộng đồng.' : 'Thành viên mới không thể tự tham gia cộng đồng.'}</span></span><Check size={17} className="community-settings-selected-check" />
+              {value === 'PUBLIC' ? <Globe size={20} /> : <Lock size={20} />}<span><strong>{value === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</strong><span>{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy và xem nội dung cộng đồng.' : 'Chỉ thành viên mới xem được nội dung.'}</span></span><Check size={17} className="community-settings-selected-check" />
             </label>)}
+            <label className={`community-settings-privacy-option ${approvalRequired ? 'is-selected' : ''}`}>
+              <input type="checkbox" checked={approvalRequired} disabled={visibility === 'PRIVATE'} onChange={(event) => setRequiresJoinApproval(event.target.checked)} />
+              <Lock size={20} /><span><strong>Duyệt thành viên mới</strong><span>{visibility === 'PRIVATE' ? 'Cộng đồng riêng tư luôn cần duyệt yêu cầu tham gia.' : 'Bật để chủ sở hữu hoặc kiểm duyệt viên duyệt yêu cầu; tắt để tham gia ngay.'}</span></span><Check size={17} className="community-settings-selected-check" />
+            </label>
           </div>}
         </fieldset>
         <footer className="community-settings-footer"><p aria-live="polite">{dirty[activeTab.id] ? 'Có thay đổi chưa lưu trong mục này.' : 'Các thay đổi trong mục này đã được lưu.'}</p><div><Button type="button" variant="ghost" size="sm" disabled={saving || !dirty[activeTab.id]} onClick={discard}>Hoàn tác</Button><Button type="submit" size="sm" disabled={!dirty[activeTab.id]} isLoading={saving} leftIcon={<Check size={15} />}>Lưu thay đổi</Button></div></footer>
@@ -205,6 +226,7 @@ export const EditCommunityPage: React.FC = () => {
   const { communityName } = useParams<{ communityName: string }>();
   const community = useCommunityStore((state) => state.communities.find((item) => item.name === communityName));
   const hydrate = useCommunityStore((state) => state.hydrateCommunity);
+  const { user, isAuthenticated } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -220,6 +242,9 @@ export const EditCommunityPage: React.FC = () => {
     <h1>{loading ? 'Đang tải cài đặt cộng đồng' : 'Chưa thể mở cài đặt cộng đồng'}</h1><p>{loading ? 'Đang tải thông tin, ảnh đại diện và ảnh bìa…' : 'Hãy thử tải lại hoặc trở về trang cộng đồng.'}</p>
     {!loading && <div><Button size="sm" variant="secondary" onClick={() => setAttempt((value) => value + 1)}>Thử lại</Button><Link to={communityName ? `/c/${communityName}` : '/explore'}>Quay lại cộng đồng</Link></div>}
   </section>;
+  if (!isCommunityOwner(community, user, isAuthenticated)) {
+    return <Navigate to={`/c/${community.name}`} replace />;
+  }
   return <CommunitySettings key={community.name} community={community} />;
 };
 export default EditCommunityPage;

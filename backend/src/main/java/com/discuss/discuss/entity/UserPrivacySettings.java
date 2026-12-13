@@ -8,6 +8,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "user_privacy_settings")
 @Getter
 @Setter
@@ -37,9 +38,38 @@ public class UserPrivacySettings {
     @Column(nullable = false)
     private boolean showLocation = true;
 
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean showBio = true;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean showEmail = false;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean showGender = true;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean showWebsite = true;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean showOccupation = true;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean showInterests = true;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean showCommunities = true;
+
+    private Boolean allowChatRequests;
+
 //    @Builder.Default
 //    @Column(nullable = false)
-//    private boolean showPostsOnProfile = true;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

@@ -22,7 +22,7 @@ public class Community {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "owner_id", nullable = false)
+    @JoinColumn(name = "owner_id")
     private User owner;
 
     @Column(nullable = false, unique = true)
@@ -38,6 +38,10 @@ public class Community {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CommunityVisibility visibility;
+
+    @Builder.Default
+    @Column(name = "requires_join_approval", nullable = false, columnDefinition = "boolean default false")
+    private boolean requiresJoinApproval = false;
 
     @CreationTimestamp
     @Column(updatable = false)

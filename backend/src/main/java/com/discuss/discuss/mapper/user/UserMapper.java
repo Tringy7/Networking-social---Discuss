@@ -2,6 +2,7 @@ package com.discuss.discuss.mapper.user;
 
 import com.discuss.discuss.dto.user.PublicUserProfileResponseDTO;
 import com.discuss.discuss.dto.user.UserInfoResponseDTO;
+import com.discuss.discuss.dto.user.UserReputationDTO;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.entity.UserPrivacySettings;
 import com.discuss.discuss.entity.UserProfile;
@@ -9,7 +10,6 @@ import com.discuss.discuss.service.media.MinioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
 
 @Component
 @RequiredArgsConstructor
@@ -23,7 +23,8 @@ public class UserMapper {
     public UserInfoResponseDTO toUserInfoResponse(
             User user,
             UserProfile profile,
-            UserPrivacySettings privacySettings
+            UserPrivacySettings privacySettings,
+            UserReputationDTO reputation
     ) {
         UserInfoResponseDTO.Profile profileDTO = null;
 
@@ -35,7 +36,10 @@ public class UserMapper {
                     this.minioService.buildFileUrl(profile.getBanner()),
                     profile.getDateOfBirth(),
                     profile.getGender(),
-                    profile.getLocation()
+                    profile.getLocation(),
+                    profile.getWebsite(),
+                    profile.getOccupation(),
+                    profile.getInterests()
             );
         }
 
@@ -44,19 +48,30 @@ public class UserMapper {
         if (privacySettings != null) {
             privacySettingsDTO = new UserInfoResponseDTO.PrivacySettings(
                     privacySettings.isShowDateOfBirth(),
-                    privacySettings.isShowLocation()
+                    privacySettings.isShowLocation(),
+                    privacySettings.isShowBio(),
+                    privacySettings.isShowEmail(),
+                    privacySettings.isShowGender(),
+                    privacySettings.isShowWebsite(),
+                    privacySettings.isShowOccupation(),
+                    privacySettings.isShowInterests(),
+                    privacySettings.isShowCommunities()
             );
         }
 
         return new UserInfoResponseDTO(
+                user.getId(),
                 user.getUsername(),
                 user.getEmail(),
+                user.getGoogleEmail(),
+                user.getProvider(),
                 user.getRole(),
                 user.getStatus(),
                 user.getCreatedAt(),
                 user.getUpdatedAt(),
                 profileDTO,
-                privacySettingsDTO
+                privacySettingsDTO,
+                reputation
         );
     }
 
@@ -66,21 +81,30 @@ public class UserMapper {
     public PublicUserProfileResponseDTO toPublicUserProfileResponse(
             User user,
             UserProfile profile,
+            String email,
+            String bio,
             String dateOfBirth,
+            com.discuss.discuss.enums.Gender gender,
             String location,
-            PublicUserProfileResponseDTO.Statistics statistics
+            String website,
+            String occupation,
+            String interests,
+            UserReputationDTO reputation
     ) {
         PublicUserProfileResponseDTO.Profile profileDTO = null;
 
         if (profile != null) {
             profileDTO = new PublicUserProfileResponseDTO.Profile(
                     profile.getDisplayName(),
-                    profile.getBio(),
+                    bio,
                     profile.getAvatar(),
                     profile.getBanner(),
                     dateOfBirth,
-                    profile.getGender(),
-                    location
+                    gender,
+                    location,
+                    website,
+                    occupation,
+                    interests
             );
         }
 
@@ -88,8 +112,11 @@ public class UserMapper {
                 user.getId(),
                 user.getUsername(),
                 user.getCreatedAt(),
+                email,
+                user.getRole(),
                 profileDTO,
-                statistics
+                reputation,
+                java.util.List.of()
         );
     }
 }

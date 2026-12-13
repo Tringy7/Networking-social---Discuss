@@ -4,6 +4,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 @Service
@@ -11,7 +12,7 @@ public class CommunityRulesService {
     private final String defaultRules;
 
     public CommunityRulesService() {
-        try (var input = new ClassPathResource("community/default-rules.md").getInputStream()) {
+        try (InputStream input = new ClassPathResource("community/default-rules.md").getInputStream()) {
             defaultRules = normalize(new String(input.readAllBytes(), StandardCharsets.UTF_8));
             if (defaultRules.isBlank()) {
                 throw new IllegalStateException("Default community rules must not be empty");

@@ -20,6 +20,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/communities")
 @RequiredArgsConstructor
@@ -30,17 +32,15 @@ public class CommunityController {
     private final CommunityRulesService communityRulesService;
 
     @GetMapping("/default-rules")
-    public ResponseEntity<java.util.Map<String, String>> getDefaultRules() {
-        return ResponseEntity.ok(java.util.Map.of("rules", communityRulesService.getDefaultRules()));
+    public ResponseEntity<Map<String, String>> getDefaultRules() {
+        return ResponseEntity.ok(Map.of("rules", communityRulesService.getDefaultRules()));
     }
 
-    /** Creates a new community. */
     @PostMapping
     public ResponseEntity<CommunityDetailResponseDTO> createCommunity(
             @Valid @RequestBody CreateCommunityRequestDTO request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(communityService.createCommunity(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(communityService.createCommunity(request));
     }
 
     /** Updates an existing community. */
@@ -49,31 +49,15 @@ public class CommunityController {
             @PathVariable String name,
             @Valid @RequestBody UpdateCommunityRequestDTO request
     ) {
-        return ResponseEntity.ok(
-                communityService.updateCommunity(name, request)
-        );
+        return ResponseEntity.ok(communityService.updateCommunity(name, request));
     }
-
-//    /** Deletes a community. */
-//    @DeleteMapping("/{name}")
-//    public ResponseEntity<ApiResponse> deleteCommunity(
-//            @PathVariable String name
-//    ) {
-//        communityService.deleteCommunity(name);
-//
-//        return ResponseEntity.ok(
-//                new ApiResponse("Community deleted successfully")
-//        );
-//    }
 
     /** Retrieves community details by name. */
     @GetMapping("/{name}")
     public ResponseEntity<CommunityDetailResponseDTO> getCommunityByName(
             @PathVariable String name
     ) {
-        return ResponseEntity.ok(
-                communityService.getCommunityDetail(name)
-        );
+        return ResponseEntity.ok(communityService.getCommunityDetail(name));
     }
 
     /** Uploads or updates the community avatar. */
@@ -119,13 +103,6 @@ public class CommunityController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
-        PageResponseDTO<CommunityMemberResponseDTO> response =
-                communityService.getCommunityMembers(
-                        pageable,
-                        name,
-                        role
-                );
-
-        return ResponseEntity.ok().body(response);
+        return ResponseEntity.ok(communityService.getCommunityMembers(pageable, name, role));
     }
 }

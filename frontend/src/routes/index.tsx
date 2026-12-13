@@ -5,7 +5,7 @@ import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-do
 import AppLayout from '../layouts/AppLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import SettingsLayout from '../layouts/SettingsLayout';
-import AdminLayout from '../layouts/AdminLayout';
+import { adminRoutes } from './adminRoutes.jsx';
 import ProtectedRoute from '../components/common/StoreProtectedRoute';
 
 // Public & Feed Pages
@@ -13,11 +13,13 @@ const HomePage = React.lazy(() => import('../pages/home/HomePage'));
 const ExplorePage = React.lazy(() => import('../pages/explore/ExplorePage'));
 const SearchResultsPage = React.lazy(() => import('../pages/search/SearchResultsPage'));
 const CommunityDetailPage = React.lazy(() => import('../pages/community/CommunityDetailPage'));
+const CreatePostPage = React.lazy(() => import('../pages/post/CreatePostPage'));
 const PostDetailPage = React.lazy(() => import('../pages/post/PostDetailPage'));
 const UserProfilePage = React.lazy(() => import('../pages/profile/UserProfilePage'));
 
 // Auth Pages
 const LoginPage = React.lazy(() => import('../pages/auth/LoginPage'));
+const AccountLockedPage = React.lazy(() => import('../pages/auth/AccountLockedPage'));
 const RegisterPage = React.lazy(() => import('../pages/auth/RegisterPage'));
 const VerifyEmailPage = React.lazy(() => import('../pages/auth/VerifyEmailPage'));
 const ForgotPasswordPage = React.lazy(() => import('../pages/auth/ForgotPasswordPage'));
@@ -28,6 +30,7 @@ const TermsOfUsePage = React.lazy(() => import('../pages/auth/TermsOfUsePage'));
 const NotificationsPage = React.lazy(() => import('../pages/notifications/NotificationsPage'));
 const MessagesPage = React.lazy(() => import('../pages/messages/MessagesPage'));
 const SavedPostsPage = React.lazy(() => import('../pages/saved/SavedPostsPage'));
+const MyReportsPage = React.lazy(() => import('../pages/reports/MyReportsPage'));
 
 // Settings Pages
 const GeneralSettingsPage = React.lazy(() => import('../pages/settings/GeneralSettingsPage'));
@@ -43,12 +46,6 @@ const CreateCommunityPage = React.lazy(() => import('../pages/community/CreateCo
 const MyCommunitiesPage = React.lazy(() => import('../pages/community/MyCommunitiesPage'));
 const EditCommunityPage = React.lazy(() => import('../pages/community/EditCommunityPage'));
 const CommunityModerationPage = React.lazy(() => import('../pages/community/CommunityModerationPage'));
-
-// Admin Pages
-const AdminDashboardPage = React.lazy(() => import('../pages/admin/AdminDashboardPage'));
-const UserManagementPage = React.lazy(() => import('../pages/admin/UserManagementPage'));
-const CommunityManagementPage = React.lazy(() => import('../pages/admin/CommunityManagementPage'));
-const ReportManagementPage = React.lazy(() => import('../pages/admin/ReportManagementPage'));
 
 // Error Pages
 const AccessDeniedPage = React.lazy(() => import('../pages/error/AccessDeniedPage'));
@@ -89,9 +86,11 @@ export const AppRoutes: React.FC = () => {
 
         <Route element={<ProtectedRoute />}>
           {/* Authenticated User Pages */}
+          <Route path="/posts/create" element={<React.Suspense fallback={routeLoading}><CreatePostPage /></React.Suspense>} />
           <Route path="/notifications" element={<React.Suspense fallback={routeLoading}><NotificationsPage /></React.Suspense>} />
           <Route path="/messages" element={<React.Suspense fallback={routeLoading}><MessagesPage /></React.Suspense>} />
           <Route path="/saved" element={<React.Suspense fallback={routeLoading}><SavedPostsPage /></React.Suspense>} />
+          <Route path="/reports/mine" element={<React.Suspense fallback={routeLoading}><MyReportsPage /></React.Suspense>} />
 
           {/* Community Management */}
           <Route path="/communities/create" element={<React.Suspense fallback={routeLoading}><CreateCommunityPage /></React.Suspense>} />
@@ -123,6 +122,7 @@ export const AppRoutes: React.FC = () => {
       {/* 2. AUTHENTICATION PAGES (SPLIT-SCREEN, NO APP SIDEBAR) */}
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<React.Suspense fallback={routeLoading}><LoginPage /></React.Suspense>} />
+        <Route path="/account-locked" element={<React.Suspense fallback={routeLoading}><AccountLockedPage /></React.Suspense>} />
         <Route path="/register" element={<React.Suspense fallback={routeLoading}><RegisterPage /></React.Suspense>} />
         <Route path="/verify-email" element={<React.Suspense fallback={routeLoading}><VerifyEmailPage /></React.Suspense>} />
         <Route path="/forgot-password" element={<React.Suspense fallback={routeLoading}><ForgotPasswordPage /></React.Suspense>} />
@@ -130,13 +130,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/terms" element={<React.Suspense fallback={routeLoading}><TermsOfUsePage /></React.Suspense>} />
       </Route>
 
-      {/* 3. ADMIN PORTAL (ADMIN SIDEBAR & RESTRICTED ACCESS) */}
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<React.Suspense fallback={routeLoading}><AdminDashboardPage /></React.Suspense>} />
-        <Route path="users" element={<React.Suspense fallback={routeLoading}><UserManagementPage /></React.Suspense>} />
-        <Route path="communities" element={<React.Suspense fallback={routeLoading}><CommunityManagementPage /></React.Suspense>} />
-        <Route path="reports" element={<React.Suspense fallback={routeLoading}><ReportManagementPage /></React.Suspense>} />
-      </Route>
+      {adminRoutes}
 
       {/* 4. WILDCARD FALLBACK */}
       <Route path="*" element={<Navigate to="/404" replace />} />

@@ -1,13 +1,11 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { useSettingsStore } from '../store/useSettingsStore';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { ArrowLeft, User, Lock, Palette, Bell, KeyRound, Trash2, SlidersHorizontal } from 'lucide-react';
 import PageTransition from '../components/layout/PageTransition';
-import { User, Lock, Palette, Bell, KeyRound, Trash2, SlidersHorizontal } from 'lucide-react';
+import { useAuthStore } from '../store/useAuthStore';
 
 export const SettingsLayout: React.FC = () => {
-  const reduced = useReducedMotion();
-  const intensity = useSettingsStore((state) => state.settings.animationIntensity);
+  const username = useAuthStore((state) => state.user?.username);
   const tabs = [
     { to: '/settings', label: 'Tổng quan cài đặt', icon: <SlidersHorizontal className="w-4 h-4" /> },
     { to: '/settings/profile', label: 'Hồ sơ cá nhân', icon: <User className="w-4 h-4" /> },
@@ -19,16 +17,22 @@ export const SettingsLayout: React.FC = () => {
   ];
 
   return (
-    <div className="settings-page text-left">
-      <header className="utility-heading">
-        <h1 className="editorial-title text-[var(--text-primary)]">Cài đặt</h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-1.5">
-          Quản lý thông tin hồ sơ, tùy chỉnh giao diện, quyền riêng tư và thông báo của bạn.
-        </p>
+    <div className="settings-page user-settings-page text-left">
+      <header className="user-settings-heading">
+        <span className="user-settings-heading-icon"><SlidersHorizontal size={20} aria-hidden="true" /></span>
+        <div>
+          <p className="user-settings-eyebrow">DISCUSS · TÀI KHOẢN</p>
+          <h1 className="editorial-title text-[var(--text-primary)]">Cài đặt</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1.5">
+            Quản lý thông tin hồ sơ, tùy chỉnh giao diện, quyền riêng tư và thông báo của bạn.
+          </p>
+        </div>
+        {username && <Link to={`/u/${encodeURIComponent(username)}`} className="user-settings-back-link">
+          <ArrowLeft size={16} aria-hidden="true" /> Hồ sơ của bạn
+        </Link>}
       </header>
 
       <div className="settings-workspace">
-        {/* Settings Sub-Sidebar */}
         <nav aria-label="Các mục cài đặt" className="settings-navigation">
           {tabs.map((tab) => (
             <NavLink
@@ -43,12 +47,11 @@ export const SettingsLayout: React.FC = () => {
                 }`
               }
             >
-              {({ isActive }) => <><span className="shrink-0">{tab.icon}</span><span>{tab.label}</span>{isActive && <motion.span className="tab-indicator" layoutId="settings-tab" transition={reduced || intensity !== 'full' ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 35 }} />}</>}
+              <span className="shrink-0">{tab.icon}</span><span>{tab.label}</span>
             </NavLink>
           ))}
         </nav>
 
-        {/* Settings Content Area */}
         <div className="settings-content">
           <PageTransition><Outlet /></PageTransition>
         </div>

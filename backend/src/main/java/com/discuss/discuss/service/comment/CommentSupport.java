@@ -19,6 +19,13 @@ public class CommentSupport {
     private final CommentMapper commentMapper;
     private final CommentVoteRepository voteRepository;
 
+    public Comment findComment(Long id) {
+        return commentRepository.findById(id)
+                .filter(comment -> comment.getStatus() == CommentStatus.VISIBLE
+                        && comment.getDeletedAt() == null)
+                .orElseThrow(() -> notFound(CommentErrorCode.COMMENT_NOT_FOUND));
+    }
+
     public Comment visibleComment(Long id) {
         return commentRepository.lockById(id).filter(c -> c.getStatus() == CommentStatus.VISIBLE)
                 .orElseThrow(() -> notFound(CommentErrorCode.COMMENT_NOT_FOUND));
@@ -41,7 +48,7 @@ public class CommentSupport {
         CommentResponseDTO response = commentMapper.toResponse(comment, attachments);
         if (comment.getStatus() == CommentStatus.VISIBLE) {
             response.setVoteScore(voteRepository.voteScore(comment.getId()));
-            response.setUserVote(voteRepository.findByCommentIdAndUserId(comment.getId(), user.getId())
+            response.setUserVote(user == null ? null : voteRepository.findByCommentIdAndUserId(comment.getId(), user.getId())
                     .map(CommentVote::getVoteType).orElse(null));
         }
         return response;

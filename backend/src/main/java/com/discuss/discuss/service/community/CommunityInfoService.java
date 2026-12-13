@@ -6,8 +6,6 @@ import com.discuss.discuss.dto.community.UpdateCommunityRequestDTO;
 import com.discuss.discuss.entity.Category;
 import com.discuss.discuss.entity.Community;
 import com.discuss.discuss.entity.CommunityInfo;
-import com.discuss.discuss.enums.CommunityStatus;
-import com.discuss.discuss.enums.CommunityVisibility;
 import com.discuss.discuss.exception.community.CommunityErrorCode;
 import com.discuss.discuss.exception.community.CommunityException;
 import com.discuss.discuss.repository.CommunityInfoRepository;
@@ -71,6 +69,10 @@ public class CommunityInfoService {
 
         if (req.getVisibility() != null) {
             community.setVisibility(req.getVisibility());
+        }
+
+        if (req.getRequiresJoinApproval() != null) {
+            community.setRequiresJoinApproval(req.getRequiresJoinApproval());
         }
 
         return infoRepository.save(info);

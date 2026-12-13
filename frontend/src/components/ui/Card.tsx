@@ -1,27 +1,14 @@
-import React from 'react';
+import type { ComponentProps } from 'react';
 
-export interface CardProps extends React.HTMLAttributes<HTMLElement> {
-  as?: 'article' | 'div' | 'section';
-  interactive?: boolean;
+// Slot structure adapted from https://ui.shadcn.com/docs/components/card.
+export function Card({ className = '', ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card" className={`min-w-0 rounded-[var(--radius-card)] border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] ${className}`} {...props} />;
 }
 
-export const Card: React.FC<CardProps> = ({
-  as = 'div',
-  interactive = false,
-  className = '',
-  children,
-  ...props
-}) => React.createElement(
-  as,
-  {
-    ...props,
-    className: [
-      'rounded-[var(--radius-card)] bg-[var(--bg-surface)] text-[var(--text-primary)]',
-      interactive && 'transition-[background-color,border-color] duration-[var(--duration-fast)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-hover)]',
-      className,
-    ].filter(Boolean).join(' '),
-  },
-  children
-);
+export function CardHeader(props: ComponentProps<'header'>) {
+  return <header data-slot="card-header" {...props} />;
+}
 
-export default Card;
+export function CardContent(props: ComponentProps<'div'>) {
+  return <div data-slot="card-content" {...props} />;
+}

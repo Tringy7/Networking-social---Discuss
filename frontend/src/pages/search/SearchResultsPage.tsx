@@ -9,8 +9,17 @@ import CommunityMembershipButton from '../../components/community/CommunityMembe
 import './searchResults.css';
 import Avatar from '../../components/ui/Avatar';
 import Button from '../../components/ui/Button';
+import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
 import { userService, communityService, USER_SEARCH_AVAILABLE, type UserSearchResult } from '../../services';
 import { Search, ChevronRight } from 'lucide-react';
+
+interface SearchSnapshot {
+  cacheKey: string;
+  postResults: { query: string; ids: string[]; total: number; page: number; last: boolean } | null;
+  communityResults: { query: string; items: Community[] } | null;
+  matchingPeople: UserSearchResult[];
+}
+let lastSearchSnapshot: SearchSnapshot | null = null;
 
 export const SearchResultsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -21,13 +30,16 @@ export const SearchResultsPage: React.FC = () => {
 
   const { posts, searchPosts } = usePostStore();
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const [matchingPeople, setMatchingPeople] = useState<UserSearchResult[]>([]);
+  const cacheKey = `${isAuthenticated ? 'auth' : 'guest'}:${activeTab}:${query}`;
+  const cachedSnapshot = lastSearchSnapshot?.cacheKey === cacheKey ? lastSearchSnapshot : null;
+
+  const [matchingPeople, setMatchingPeople] = useState<UserSearchResult[]>(() => cachedSnapshot?.matchingPeople ?? []);
   const [isPeopleSearchLoading, setIsPeopleSearchLoading] = useState(false);
   const [peopleSearchFailed, setPeopleSearchFailed] = useState(false);
   const [searchRetry, setSearchRetry] = useState(0);
 
-  const [postResults, setPostResults] = useState<{ query: string; ids: string[]; total: number; page: number; last: boolean } | null>(null);
-  const [communityResults, setCommunityResults] = useState<{ query: string; items: Community[] } | null>(null);
+  const [postResults, setPostResults] = useState<{ query: string; ids: string[]; total: number; page: number; last: boolean } | null>(() => cachedSnapshot?.postResults ?? null);
+  const [communityResults, setCommunityResults] = useState<{ query: string; items: Community[] } | null>(() => cachedSnapshot?.communityResults ?? null);
   const [postsLoading, setPostsLoading] = useState(false);
   const [postSearchFailed, setPostSearchFailed] = useState(false);
   const [communitiesLoading, setCommunitiesLoading] = useState(false);
@@ -35,16 +47,35 @@ export const SearchResultsPage: React.FC = () => {
   const searchGeneration = useRef(0);
 
   useEffect(() => {
+    if (!query.trim()) {
+      lastSearchSnapshot = null;
+      return;
+    }
+    if (!postsLoading && !communitiesLoading && !isPeopleSearchLoading) {
+      lastSearchSnapshot = { cacheKey, postResults, communityResults, matchingPeople };
+    }
+  }, [cacheKey, query, postResults, communityResults, matchingPeople, postsLoading, communitiesLoading, isPeopleSearchLoading]);
+
+  useEffect(() => {
+    if (searchRetry === 0 && lastSearchSnapshot?.cacheKey === cacheKey) {
+      setPostResults(lastSearchSnapshot.postResults);
+      setCommunityResults(lastSearchSnapshot.communityResults);
+      setMatchingPeople(lastSearchSnapshot.matchingPeople);
+      setPostsLoading(false);
+      setCommunitiesLoading(false);
+      setIsPeopleSearchLoading(false);
+      return;
+    }
     const generation = ++searchGeneration.current;
     let active = true;
     setPostResults(null); setCommunityResults(null); setMatchingPeople([]);
     setPostSearchFailed(false); setCommunitySearchFailed(false); setPeopleSearchFailed(false);
-    setPostsLoading(!!query && (activeTab === 'posts' || activeTab === 'all') && isAuthenticated);
+    setPostsLoading(!!query && (activeTab === 'posts' || activeTab === 'all'));
     setCommunitiesLoading(!!query && activeTab !== 'people');
     setIsPeopleSearchLoading(!!query && (activeTab === 'people' || activeTab === 'all') && USER_SEARCH_AVAILABLE && isAuthenticated);
     if (!query.trim()) return;
     const timer = setTimeout(() => {
-      if ((activeTab === 'posts' || activeTab === 'all') && isAuthenticated) {
+      if (activeTab === 'posts' || activeTab === 'all') {
         searchPosts(query).then(page => {
           if (active) setPostResults({ query, ids: page.content.map(post => post.id), total: page.totalElements, page: page.page, last: page.last });
         }).catch(() => { if (active) setPostSearchFailed(true); })
@@ -61,7 +92,7 @@ export const SearchResultsPage: React.FC = () => {
       }
     }, 250);
     return () => { active = false; clearTimeout(timer); if (searchGeneration.current === generation) searchGeneration.current++; };
-  }, [query, activeTab, isAuthenticated, searchPosts, searchRetry]);
+  }, [cacheKey, query, activeTab, isAuthenticated, searchPosts, searchRetry]);
 
   const currentPosts = postResults?.query === query ? postResults : null;
   const matchingPosts = (currentPosts?.ids || []).map(id => posts.find(post => post.id === id)).filter((post): post is Post => !!post);
@@ -120,11 +151,17 @@ export const SearchResultsPage: React.FC = () => {
           <Button variant="secondary" size="sm" onClick={() => setSearchRetry(value => value + 1)}>Thử lại</Button></div>}
         {loading && <p role="status" className="sr-only">Đang tìm kiếm…</p>}
         {!query && <p className="search-results-notice">Nhập nội dung để tìm bài viết, u/tên để tìm người dùng hoặc c/tên để tìm cộng đồng.</p>}
-        {!isAuthenticated && activeTab !== 'communities' && <p className="search-results-notice"><Link to="/login">Đăng nhập</Link> để tìm bài viết và người dùng.</p>}
+        {!isAuthenticated && (activeTab === 'people' || activeTab === 'all') && <p className="search-results-notice"><Link to="/login">Đăng nhập</Link> để tìm hồ sơ. Bài viết và cộng đồng công khai vẫn có thể xem.</p>}
         {showPosts && matchingPosts.length > 0 && <section aria-label="Bài viết">
           {sectionHeading('Bài viết', 'posts')}
           <div className="search-post-list">{matchingPosts.slice(0, activeTab === 'all' ? 5 : undefined).map(post => <SearchPostResult key={post.id} post={post} />)}</div>
-          {activeTab === 'posts' && currentPosts && !currentPosts.last && <Button className="search-load-more" variant="secondary" disabled={postsLoading} onClick={() => void loadMorePosts()}>{postsLoading ? 'Đang tải…' : 'Xem thêm bài viết'}</Button>}
+          {activeTab === 'posts' && (
+            <InfiniteScrollSentinel
+              hasMore={Boolean(currentPosts && !currentPosts.last)}
+              loading={postsLoading}
+              onLoadMore={loadMorePosts}
+            />
+          )}
         </section>}
         {showCommunities && matchingCommunities.length > 0 && <section aria-label="Cộng đồng">
           {sectionHeading('Cộng đồng', 'communities')}
@@ -137,9 +174,9 @@ export const SearchResultsPage: React.FC = () => {
             <div><h3>{person.displayName}</h3><span>u/{person.username}</span>{person.bio && <p>{person.bio}</p>}</div><ChevronRight size={18} />
           </Link>)}
         </section>}
-        {!!query && visibleResultsCount === 0 && !loading && !failed && (isAuthenticated || activeTab === 'communities') && <div className="search-results-empty"><Search size={28} /><h2>Không tìm thấy kết quả cho “{query}”</h2><p>Thử từ khóa khác hoặc kiểm tra lại chính tả.</p></div>}
+        {!!query && visibleResultsCount === 0 && !loading && !failed && (isAuthenticated || activeTab !== 'people') && <div className="search-results-empty"><Search size={28} /><h2>Không tìm thấy kết quả cho “{query}”</h2><p>Thử từ khóa khác hoặc kiểm tra lại chính tả.</p></div>}
       </div>
-      {showPosts && <aside className="search-community-sidebar" aria-label="Cộng đồng liên quan"><h2>Cộng đồng liên quan</h2>
+      {showPosts && (matchingCommunities.length > 0 || communitiesLoading || communitySearchFailed) && <aside className="search-community-sidebar" aria-label="Cộng đồng liên quan"><h2>Cộng đồng liên quan</h2>
         {communitiesLoading ? <p role="status">Đang tìm cộng đồng…</p> : matchingCommunities.length ? <>{matchingCommunities.slice(0, 5).map(community => communityRow(community, true))}
           <button type="button" className="search-more-communities" onClick={() => setType('communities')}>Xem thêm cộng đồng <ChevronRight size={15} /></button></>
           : <p>{communitySearchFailed ? 'Chưa thể tải cộng đồng.' : 'Chưa có cộng đồng phù hợp với từ khóa này.'}</p>}

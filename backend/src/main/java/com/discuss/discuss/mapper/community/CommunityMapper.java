@@ -51,6 +51,7 @@ public class CommunityMapper {
                                 : null
                 )
                 .visibility(community.getVisibility())
+                .requiresJoinApproval(community.isRequiresJoinApproval())
                 .status(community.getStatus())
                 .memberCount(memberCount)
                 .createdAt(community.getCreatedAt())
@@ -62,6 +63,7 @@ public class CommunityMapper {
      * Maps the community owner to a response DTO.
      */
     public CommunityOwnerResponseDTO toOwnerDTO(User user) {
+        if (user == null) return null;
         UserProfile profile = userProfileRepository
                 .findByUser(user)
                 .orElse(null);
@@ -139,6 +141,7 @@ public class CommunityMapper {
                 )
                 .communityStatus(community.getStatus())
                 .visibility(community.getVisibility())
+                .requiresJoinApproval(community.isRequiresJoinApproval())
                 .memberCount(memberCount)
                 .createdAt(community.getCreatedAt())
                 .build();

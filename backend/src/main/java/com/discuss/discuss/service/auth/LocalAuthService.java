@@ -1,6 +1,5 @@
 package com.discuss.discuss.service.auth;
 
-import com.discuss.discuss.controller.auth.AuthController;
 import com.discuss.discuss.dto.auth.AuthResult;
 import com.discuss.discuss.dto.auth.AuthResponseDTO;
 import com.discuss.discuss.dto.auth.LoginRequestDTO;
@@ -15,8 +14,10 @@ import com.discuss.discuss.exception.auth.AuthException;
 import com.discuss.discuss.mapper.auth.AuthMapper;
 import com.discuss.discuss.repository.UserRepository;
 import com.discuss.discuss.service.auth.email.EmailVerificationService;
+import com.discuss.discuss.service.auth.email.OtpService;
 import com.discuss.discuss.service.auth.email.PasswordResetTokenService;
 import com.discuss.discuss.service.user.UserProfileService;
+import com.discuss.discuss.service.user.UserPrivacyService;
 import com.discuss.discuss.service.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -41,9 +42,10 @@ public class LocalAuthService {
 
     private final UserService userService;
     private final UserProfileService userProfileService;
+    private final UserPrivacyService userPrivacyService;
     private final TokenService tokenService;
     private final PasswordResetTokenService passwordResetTokenService;
-    private final com.discuss.discuss.service.auth.email.OtpService otpService;
+    private final OtpService otpService;
 
     /*
         Register new user local
@@ -57,7 +59,7 @@ public class LocalAuthService {
                 .map(existingUser -> handleExistingUser(existingUser, request))
                 .orElseGet(() -> createPendingUser(request, normalizedEmail));
 
-        userProfileService.saveUserProfile(user, normalizeDisplayName(
+        userProfileService.upsertDisplayName(user, normalizeDisplayName(
                 request.getDisplayName(),
                 user.getUsername()
         ));
@@ -95,8 +97,8 @@ public class LocalAuthService {
 
         user.setStatus(UserStatus.ACTIVE);
 
-        userProfileService.createUserProfileIfAbsent(user, user.getUsername());
-        userProfileService.createUserPrivacy(user);
+        userProfileService.createProfileIfAbsent(user, user.getUsername());
+        userPrivacyService.createDefaultPrivacy(user);
     }
 
     @Transactional
@@ -121,7 +123,7 @@ public class LocalAuthService {
                             new AuthException(AuthErrorCode.INVALID_CREDENTIALS)
                     );
 
-            validateAccountStatus(user);
+            this.validateAccountStatus(user);
 
             return tokenService.issueTokens(user);
 
@@ -178,6 +180,7 @@ public class LocalAuthService {
         user.setPassword(passwordEncoder.encode(newPassword));
 
         userRepository.save(user);
+        tokenService.revokeAllUserTokens(user);
 
         passwordResetTokenService.consumeToken(resetToken);
     }
@@ -209,6 +212,7 @@ public class LocalAuthService {
         passwordResetTokenService.consumeToken(verificationToken);
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        tokenService.revokeAllUserTokens(user);
     }
 
     private String changePasswordSubject(User user) {
@@ -307,11 +311,11 @@ public class LocalAuthService {
             User existingUser,
             RegisterRequestDTO request
     ) {
-
-        if (existingUser.getStatus() == UserStatus.ACTIVE) {
-            throw new AuthException(
-                    AuthErrorCode.EMAIL_ALREADY_EXISTS
-            );
+        switch (existingUser.getStatus()) {
+            case ACTIVE -> throw new AuthException(AuthErrorCode.EMAIL_ALREADY_EXISTS);
+            case LOCKED -> throw new AuthException(AuthErrorCode.ACCOUNT_LOCKED);
+            case DELETED -> throw new AuthException(AuthErrorCode.INVALID_CREDENTIALS);
+            case PENDING -> { /* Allow the owner to restart email verification. */ }
         }
 
         String username = resolveUsername(

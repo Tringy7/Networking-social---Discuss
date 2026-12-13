@@ -10,43 +10,44 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
 public interface CommunityRepository extends
-        JpaRepository<Community, Long>,
-        JpaSpecificationExecutor<Community> {
+                JpaRepository<Community, Long>,
+                JpaSpecificationExecutor<Community> {
 
-    boolean existsByName(String name);
+        boolean existsByName(String name);
 
-    Optional<Community> findByName(String name);
+        long countByStatus(CommunityStatus status);
 
-    Page<Community> findByOwner(User owner, Pageable pageable);
+        Optional<Community> findByName(String name);
 
-    Page<Community> findAllByStatus(
-            CommunityStatus status,
-            Pageable pageable
-    );
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT c FROM Community c WHERE c.name = :name")
+        Optional<Community> findByNameForUpdate(@Param("name") String name);
 
-    @Override
-    @EntityGraph(attributePaths = {"info", "info.category"})
-    Page<Community> findAll(
-            Specification<Community> spec,
-            Pageable pageable
-    );
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT c FROM Community c WHERE c.id = :id")
+        Optional<Community> findByIdForUpdate(@Param("id") Long id);
 
-    @Query("""
-        SELECT c
-        FROM Community c
-        JOIN c.info i
-        JOIN i.category cat
-        WHERE cat.slug = :slug
-          AND c.status = :status
-        """)
-    Page<Community> findAllByCategorySlug(
-            @Param("slug") String slug,
-            @Param("status") CommunityStatus status,
-            Pageable pageable
-    );
+        Page<Community> findByOwner(User owner, Pageable pageable);
+
+        Page<Community> findAllByStatus(
+                        CommunityStatus status,
+                        Pageable pageable);
+
+        @Override
+        @EntityGraph(attributePaths = { "info", "info.category" })
+        Page<Community> findAll(
+                        Specification<Community> spec,
+                        Pageable pageable);
+
+        Page<Community> findAllByInfo_Category_SlugAndStatus(
+                        String slug,
+                        CommunityStatus status,
+                        Pageable pageable);
 }
