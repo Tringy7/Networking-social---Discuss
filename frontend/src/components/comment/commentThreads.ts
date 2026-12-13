@@ -26,7 +26,7 @@ export function comparePriorityComments(a: Comment, b: Comment, authorId: string
   if (aIsAuthor !== bIsAuthor) return bIsAuthor - aIsAuthor;
   const scoreDiff = (b.voteScore ?? 0) - (a.voteScore ?? 0);
   if (scoreDiff !== 0) return scoreDiff;
-  return compareComments(b, a);
+  return compareComments(a, b);
 }
 
 export function preferredComment(comments: Comment[], authorId: string): Comment | undefined {
