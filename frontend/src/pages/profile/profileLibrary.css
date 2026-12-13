@@ -1,4 +1,4 @@
-﻿.profile-page { width:100%; max-width:none; margin-inline:0; }
+.profile-page { width:100%; max-width:none; margin-inline:0; }
 .profile-tabs { gap:14px; }
 .profile-tabs [data-slot="tabs-content"] { min-width:0; }
 .profile-tabs .profile-tab-list {

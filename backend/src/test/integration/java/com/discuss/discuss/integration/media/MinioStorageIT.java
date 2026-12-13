@@ -1,4 +1,4 @@
-﻿package com.discuss.discuss.integration.media;
+package com.discuss.discuss.integration.media;
 
 import com.discuss.discuss.service.media.MinioService;
 import io.minio.MinioClient;

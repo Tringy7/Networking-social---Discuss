@@ -1,4 +1,4 @@
-﻿package com.discuss.discuss.config;
+package com.discuss.discuss.config;
 
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;

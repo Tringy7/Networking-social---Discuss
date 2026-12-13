@@ -1,4 +1,4 @@
-﻿# Kiểm thử backend và quy trình xuyên hệ thống
+# Kiểm thử backend và quy trình xuyên hệ thống
 
 ## Phạm vi và môi trường
 

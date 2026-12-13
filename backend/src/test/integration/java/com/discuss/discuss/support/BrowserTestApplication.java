@@ -1,4 +1,4 @@
-﻿package com.discuss.discuss.support;
+package com.discuss.discuss.support;
 
 import com.discuss.discuss.DiscussApplication;
 import com.discuss.discuss.entity.User;

@@ -1,4 +1,4 @@
-﻿package com.discuss.discuss.support.containers;
+package com.discuss.discuss.support.containers;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
