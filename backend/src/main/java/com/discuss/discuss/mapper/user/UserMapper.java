@@ -97,8 +97,8 @@ public class UserMapper {
             profileDTO = new PublicUserProfileResponseDTO.Profile(
                     profile.getDisplayName(),
                     bio,
-                    profile.getAvatar(),
-                    profile.getBanner(),
+                    this.minioService.buildFileUrl(profile.getAvatar()),
+                    this.minioService.buildFileUrl(profile.getBanner()),
                     dateOfBirth,
                     gender,
                     location,

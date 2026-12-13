@@ -54,7 +54,7 @@ interface PostState {
   editPost: (id: string, input: PostInput) => Promise<Post>;
   deletePost: (id: string) => Promise<void>;
   addComment: (id: string, content: string, parent?: string, files?: File[]) => Promise<string | undefined>;
-  editComment: (postId: string, commentId: string, content: string) => Promise<void>;
+  editComment: (postId: string, commentId: string, content: string, removeAttachmentIds?: string[]) => Promise<void>;
   deleteComment: (postId: string, commentId: string) => Promise<void>;
   voteComment: (postId: string, commentId: string, type: 'UP' | 'DOWN' | null) => Promise<void>;
   applyRealtimeEvent: (event: PostRealtimeEvent) => void;
@@ -111,11 +111,15 @@ const mergeRealtimePost = (existing: Post, incoming: Post): Post => ({
   isSaved: existing.isSaved,
   savedAt: existing.savedAt,
 });
-const markCommentDeleted = (comments: Comment[], id: string): Comment[] => comments.map(comment => ({
-  ...comment,
-  ...(comment.id === id ? { status: 'DELETED' as const, content: '[deleted]', attachments: [] } : {}),
-  replies: markCommentDeleted(comment.replies || [], id),
-}));
+const markCommentDeleted = (comments: Comment[], id: string): Comment[] => comments
+  .filter(comment => comment.id !== id)
+  .map(comment => ({
+    ...comment,
+    replies: markCommentDeleted(comment.replies || [], id),
+  }));
+const countVisibleSubtree = (comment?: Comment): number => comment
+  ? (comment.status === 'VISIBLE' ? 1 : 0) + (comment.replies || []).reduce((sum, reply) => sum + countVisibleSubtree(reply), 0)
+  : 0;
 const adjustCommentCount = (posts: Post[], id: string, delta: number) => posts.map(post => post.id === id
   ? { ...post, commentCount: Math.max(0, post.commentCount + delta) } : post);
 const commentVersions = new Map<string, number>();
@@ -340,9 +344,9 @@ export const usePostStore = create<PostState>((set, get) => ({
       posts: adjustCommentCount(state.posts, id, 1), savedPosts: adjustCommentCount(state.savedPosts, id, 1) }));
     return String(response.id);
   },
-  editComment: async (postId, commentId, content) => {
+  editComment: async (postId, commentId, content, removeAttachmentIds) => {
     const generation = session;
-    const response = await commentService.update(commentId, content);
+    const response = await commentService.update(commentId, content, removeAttachmentIds);
     if (generation !== session) return;
     bumpComments(postId);
     set(state => ({ comments: { ...state.comments, [postId]: upsertComment(state.comments[postId] || [], response) } }));
@@ -354,7 +358,7 @@ export const usePostStore = create<PostState>((set, get) => ({
     bumpComments(postId);
     set(state => {
       const previous = flattenComments(state.comments[postId] || []).find(comment => comment.id === commentId);
-      const delta = previous?.status === 'VISIBLE' ? -1 : 0;
+      const delta = -countVisibleSubtree(previous);
       return { comments: { ...state.comments, [postId]: markCommentDeleted(state.comments[postId] || [], commentId) },
         posts: adjustCommentCount(state.posts, postId, delta), savedPosts: adjustCommentCount(state.savedPosts, postId, delta) };
     });

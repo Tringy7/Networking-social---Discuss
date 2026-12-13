@@ -598,8 +598,11 @@ export const commentService = {
     files.forEach(file => body.append('files', file));
     return apiClient.post<CommentMutationResponse>('/comments', body);
   },
-  update: (commentId: string, content: string) =>
-    apiClient.patch<CommentMutationResponse>(`/comments/${commentId}`, { content }),
+  update: (commentId: string, content: string, removeAttachmentIds?: string[]) =>
+    apiClient.patch<CommentMutationResponse>(`/comments/${commentId}`, {
+      content,
+      removeAttachmentIds: removeAttachmentIds?.length ? removeAttachmentIds.map(Number) : undefined,
+    }),
   delete: (commentId: string) => apiClient.delete<{ message: string }>(`/comments/${commentId}`),
   vote: (commentId: string, type: 'UP' | 'DOWN' | null) => type === null
     ? apiClient.delete<CommentMutationResponse>(`/comments/${commentId}/vote`)
