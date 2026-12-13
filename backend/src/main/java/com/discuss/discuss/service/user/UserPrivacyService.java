@@ -26,8 +26,7 @@ public class UserPrivacyService {
             Boolean showWebsite,
             Boolean showOccupation,
             Boolean showInterests,
-            Boolean showCommunities
-    ) {
+            Boolean showCommunities) {
         User user = userService.getCurrentUser();
         UserPrivacySettings settings = privacyRepository.findByUser(user)
                 .orElseGet(() -> UserPrivacySettings.builder()
@@ -42,13 +41,20 @@ public class UserPrivacyService {
         if (showLocation != null) {
             settings.setShowLocation(showLocation);
         }
-        if (showBio != null) settings.setShowBio(showBio);
-        if (showEmail != null) settings.setShowEmail(showEmail);
-        if (showGender != null) settings.setShowGender(showGender);
-        if (showWebsite != null) settings.setShowWebsite(showWebsite);
-        if (showOccupation != null) settings.setShowOccupation(showOccupation);
-        if (showInterests != null) settings.setShowInterests(showInterests);
-        if (showCommunities != null) settings.setShowCommunities(showCommunities);
+        if (showBio != null)
+            settings.setShowBio(showBio);
+        if (showEmail != null)
+            settings.setShowEmail(showEmail);
+        if (showGender != null)
+            settings.setShowGender(showGender);
+        if (showWebsite != null)
+            settings.setShowWebsite(showWebsite);
+        if (showOccupation != null)
+            settings.setShowOccupation(showOccupation);
+        if (showInterests != null)
+            settings.setShowInterests(showInterests);
+        if (showCommunities != null)
+            settings.setShowCommunities(showCommunities);
         if (showDateOfBirth != null || showLocation != null || showBio != null || showEmail != null
                 || showGender != null || showWebsite != null || showOccupation != null
                 || showInterests != null || showCommunities != null) {

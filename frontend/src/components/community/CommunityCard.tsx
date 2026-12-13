@@ -1,8 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Settings, ShieldCheck, LogOut, Lock } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { useSettingsStore } from '../../store/useSettingsStore';
 import type { Community } from '../../types';
 import Avatar from '../ui/Avatar';
 import Badge from '../ui/Badge';
@@ -18,9 +16,6 @@ interface Props {
 }
 
 export default function CommunityCard({ community, variant = 'explore', onLeave, leaving }: Props) {
-  const reduced = useReducedMotion();
-  const intensity = useSettingsStore((state) => state.settings.animationIntensity);
-  const quiet = reduced || intensity !== 'full';
   const title = community.displayName?.trim() || community.name;
   const role = community.currentUserRole;
   const joined = ['OWNER', 'MODERATOR', 'MEMBER'].includes(role);
@@ -29,9 +24,7 @@ export default function CommunityCard({ community, variant = 'explore', onLeave,
   const href = `/c/${community.name}`;
   const categoryPresentation = communityCategoryPresentation(community.category);
   const CategoryIcon = categoryPresentation.icon;
-  return <motion.article className={`community-directory-row${joined ? ' is-joined' : ''}`}
-    initial={quiet ? false : { opacity: 0.85, y: 3 }} animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: quiet ? 0 : 0.18, ease: 'easeOut' }}>
+  return <article className={`community-directory-row${joined ? ' is-joined' : ''}`}>
     <div className="directory-card-header">
       <Link to={href} className="directory-avatar" aria-label={`Truy cập ${title}`}><Avatar src={community.avatarUrl} alt={title} size="md" shape="rounded" /></Link>
       <div className="directory-identity"><h2><Link to={href} title={title}>{title}</Link></h2><span className="directory-handle" title={`c/${community.name}`}>c/{community.name}</span></div>
@@ -53,5 +46,5 @@ export default function CommunityCard({ community, variant = 'explore', onLeave,
         {role !== 'OWNER' && onLeave && <Button variant="ghost" size="sm" className="directory-leave" onClick={onLeave} isLoading={leaving} aria-label={`Rời cộng đồng ${title}`} title="Rời cộng đồng"><LogOut size={16} /></Button>}
       </div>
     </div>}
-  </motion.article>;
+  </article>;
 }
