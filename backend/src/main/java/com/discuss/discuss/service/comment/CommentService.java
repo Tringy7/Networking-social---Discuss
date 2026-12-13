@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 @Service
@@ -26,6 +27,8 @@ public class CommentService {
     private final CommentSupport commentSupport;
     private final CommentRepository commentRepository;
     private final CommentVoteRepository voteRepository;
+    private final CommentAttachmentRepository attachmentRepository;
+    private final CommentReportRepository reportRepository;
     private final PostSupport postSupport;
     private final PostRepository postRepository;
 
@@ -88,7 +91,17 @@ public class CommentService {
 
         authorization.requireCommentPermission(comment.getPost().getCommunity(), user);
 
-        comment.setContent(request.content().strip());
+        if (request.removeAttachmentIds() != null && !request.removeAttachmentIds().isEmpty()) {
+            attachmentRepository.deleteByCommentIdAndIdIn(comment.getId(), request.removeAttachmentIds());
+            attachmentRepository.flush();
+        }
+
+        String content = request.content() == null ? "" : request.content().strip();
+        if (content.isEmpty() && attachmentRepository.countByCommentId(comment.getId()) == 0) {
+            throw new CommentException(CommentErrorCode.EMPTY_COMMENT);
+        }
+
+        comment.setContent(content);
         commentRepository.flush();
         CommentResponseDTO response = commentSupport.toResponse(comment, user);
         if (response != null) {
@@ -139,12 +152,33 @@ public class CommentService {
     }
 
     private void markDeleted(Comment comment) {
-        comment.setStatus(CommentStatus.DELETED);
-        comment.setContent("[deleted]");
-        comment.setDeletedAt(LocalDateTime.now());
+        Post post = comment.getPost();
+        Long rootId = comment.getId();
+
+        List<List<Long>> levels = new ArrayList<>();
+        List<Long> currentLevel = List.of(rootId);
+        List<Long> allIds = new ArrayList<>();
+        while (!currentLevel.isEmpty()) {
+            levels.add(currentLevel);
+            allIds.addAll(currentLevel);
+            currentLevel = commentRepository.findByParentCommentIdIn(currentLevel).stream()
+                    .map(Comment::getId)
+                    .toList();
+        }
+
+        voteRepository.deleteByCommentIdIn(allIds);
+        attachmentRepository.deleteByCommentIdIn(allIds);
+        reportRepository.deleteByCommentIdIn(allIds);
+        attachmentRepository.flush();
+
+        Collections.reverse(levels);
+        for (List<Long> levelIds : levels) {
+            commentRepository.deleteAllByIdInBatch(levelIds);
+        }
         commentRepository.flush();
-        long commentCount = postRepository.countComments(comment.getPost().getId());
-        notificationEvents.publishCommentDeleted(comment.getPost(), comment.getId(), commentCount);
+
+        long commentCount = postRepository.countComments(post.getId());
+        notificationEvents.publishCommentDeleted(post, rootId, commentCount);
     }
 
     private CommentResponseDTO sanitizeForBroadcast(CommentResponseDTO response) {
