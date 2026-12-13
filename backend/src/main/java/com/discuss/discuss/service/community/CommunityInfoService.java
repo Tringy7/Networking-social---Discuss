@@ -71,6 +71,10 @@ public class CommunityInfoService {
             community.setVisibility(req.getVisibility());
         }
 
+        if (req.getRequiresJoinApproval() != null) {
+            community.setRequiresJoinApproval(req.getRequiresJoinApproval());
+        }
+
         return infoRepository.save(info);
     }
 

@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 public class ChatThreadResponseDTO {
     private Long id;
     private String peer;
+    private String peerDisplayName;
     private ChatRequest.Status status;
     private boolean incoming;
     private boolean blocked;

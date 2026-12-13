@@ -1,6 +1,7 @@
 package com.discuss.discuss.service.chat;
 
 import com.discuss.discuss.dto.chat.ChatMessageResponseDTO;
+import com.discuss.discuss.entity.ChatRequest;
 import com.discuss.discuss.entity.Message;
 import com.discuss.discuss.entity.MessageAttachment;
 import com.discuss.discuss.entity.MessageReaction;
@@ -20,6 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,19 +47,19 @@ public class ChatMessageService {
     public List<ChatMessageResponseDTO> getMessageHistory(long conversationId, long beforeMessageId) {
         long viewerId = users.getCurrentUser().getId();
         access.requireConversationMember(conversationId, viewerId);
-        var request = access.requireChatRequest(conversationId);
+        ChatRequest request = access.requireChatRequest(conversationId);
         long peerLastReadId = ChatAccess.getLastReadMessageId(access.requirePeerMembership(request, viewerId));
 
-        var page = messages.findByConversationIdAndIdLessThanOrderByIdDesc(
+        List<Message> page = messages.findByConversationIdAndIdLessThanOrderByIdDesc(
                 conversationId, beforeMessageId, PageRequest.of(0, HISTORY_PAGE_SIZE));
         if (page.isEmpty()) {
             return List.of();
         }
 
-        var messageIds = page.stream().map(Message::getId).toList();
-        var attachmentsByMessage = attachments.findByMessageIdInOrderById(messageIds).stream()
+        List<Long> messageIds = page.stream().map(Message::getId).toList();
+        Map<Long, List<MessageAttachment>> attachmentsByMessage = attachments.findByMessageIdInOrderById(messageIds).stream()
                 .collect(Collectors.groupingBy(MessageAttachment::getMessageId));
-        var reactionsByMessage = reactions.findByMessageIdInOrderById(messageIds).stream()
+        Map<Long, List<MessageReaction>> reactionsByMessage = reactions.findByMessageIdInOrderById(messageIds).stream()
                 .collect(Collectors.groupingBy(MessageReaction::getMessageId));
 
         return page.stream()
@@ -70,10 +73,10 @@ public class ChatMessageService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatMessageResponseDTO sendMessage(long id, String text, Long clientId, Long replyToId, List<MultipartFile> files) {
         long actor = users.getCurrentUser().getId();
-        var request = access.lockConversationForMember(id, actor);
+        ChatRequest request = access.lockConversationForMember(id, actor);
         access.requirePairNotBlocked(request.getSenderId(), request.getRecipientId());
         ChatAccess.requireAcceptedConversation(request, ChatErrorCode.REQUEST_REQUIRED_TO_SEND);
-        var existing = messages.findByConversationIdAndSenderIdAndClientId(id, actor, clientId.toString());
+        Optional<Message> existing = messages.findByConversationIdAndSenderIdAndClientId(id, actor, clientId.toString());
         if (existing.isPresent()) {
             return mapper.toMessage(existing.get(), actor, ChatAccess.getLastReadMessageId(access.requirePeerMembership(request, actor)),
                     attachments.findByMessageIdInOrderById(List.of(existing.get().getId())),
@@ -82,28 +85,28 @@ public class ChatMessageService {
         rateLimit.acquire(actor, "messages", 60);
         validateOutgoingMessage(id, actor, text, replyToId, files);
 
-        var message = messageStore.insert(id, actor, text, clientId);
+        Message message = messageStore.saveMessage(id, actor, text, clientId);
         message.setReplyToId(replyToId);
-        var uploaded = files.stream().map(file -> attachmentService.storeAttachment(message.getId(), file)).toList();
+        List<MessageAttachment> uploaded = files.stream().map(file -> attachmentService.storeAttachment(message.getId(), file)).toList();
         changes.messageSent(request);
         return mapper.toMessage(message, actor, 0, uploaded, List.of());
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void editMessage(long id, long messageId, String text) {
-        var message = requireOwnedMessage(id, messageId);
+        Message message = requireOwnedMessage(id, messageId);
         requireEditableMessage(message);
         message.setBody(text.strip());
         message.setEditedAt(Instant.now());
-        changes.changed(access.requireChatRequest(id));
+        changes.publishConversationChange(access.requireChatRequest(id));
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void recallMessage(long id, long messageId) {
-        var message = requireOwnedMessage(id, messageId);
+        Message message = requireOwnedMessage(id, messageId);
         if (message.getRecalledAt() == null) {
             message.setRecalledAt(Instant.now());
-            changes.changed(access.requireChatRequest(id));
+            changes.publishConversationChange(access.requireChatRequest(id));
         }
     }
 
@@ -111,9 +114,9 @@ public class ChatMessageService {
     public void hideMessageForCurrentUser(long id, long messageId) {
         long actor = users.getCurrentUser().getId();
         access.lockConversationForMember(id, actor);
-        var message = messageStore.findMessage(id, messageId);
+        Message message = messageStore.findMessage(id, messageId);
         if (message.getHiddenFor().add(actor)) {
-            changes.changed(actor, id);
+            changes.publishConversationChange(actor, id);
         }
     }
 
@@ -139,9 +142,9 @@ public class ChatMessageService {
 
     private Message requireOwnedMessage(long id, long messageId) {
         long actor = users.getCurrentUser().getId();
-        var request = access.lockConversationForMember(id, actor);
+        ChatRequest request = access.lockConversationForMember(id, actor);
         ChatAccess.requireAcceptedConversation(request, ChatErrorCode.REQUEST_NOT_ACCEPTED);
-        var message = messageStore.findMessage(id, messageId);
+        Message message = messageStore.findMessage(id, messageId);
         if (!message.getSenderId().equals(actor)) {
             throw new ChatException(ChatErrorCode.MESSAGE_OWNER_REQUIRED);
         }

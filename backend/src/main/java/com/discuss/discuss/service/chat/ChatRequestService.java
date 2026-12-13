@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -46,7 +47,7 @@ public class ChatRequestService {
         access.requirePairNotBlocked(actorId, peerId);
 
         String key = ChatAccess.directKey(actorId, peerId);
-        var existing = conversations.findByDirectKey(key);
+        Optional<Conversation> existing = conversations.findByDirectKey(key);
         if (existing.isPresent()) {
             return sendToExistingConversation(existing.get().getId(), actorId, text, clientId);
         }
@@ -64,21 +65,21 @@ public class ChatRequestService {
             throw new ChatException(ChatErrorCode.MESSAGING_UNAVAILABLE);
         }
         long peerId = peer.getId();
-        var conversation = new Conversation();
+        Conversation conversation = new Conversation();
         conversation.setKind(Conversation.Kind.DIRECT);
         conversation.setDirectKey(key);
         long id = conversations.save(conversation).getId();
 
-        var membership = addMember(id, actorId);
+        ConversationMember membership = addMember(id, actorId);
         addMember(id, peerId);
 
-        var request = new ChatRequest();
+        ChatRequest request = new ChatRequest();
         request.setConversationId(id);
         request.setSenderId(actorId);
         request.setRecipientId(peerId);
         request.setStatus(ChatRequest.Status.ACCEPTED);
         requests.save(request);
-        messageStore.insert(id, actorId, text, clientId);
+        messageStore.saveMessage(id, actorId, text, clientId);
         changes.messageSent(request);
         return conversationService.buildConversationResponse(membership, request);
     }
@@ -86,12 +87,12 @@ public class ChatRequestService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatThreadResponseDTO decidePendingChatRequest(long id, ChatRequest.Status decision) {
         long actor = users.getCurrentUser().getId();
-        var membership = access.requireConversationMember(id, actor);
-        var request = access.lockConversationParticipants(id);
+        ConversationMember membership = access.requireConversationMember(id, actor);
+        ChatRequest request = access.lockConversationParticipants(id);
         access.requirePairNotBlocked(request.getSenderId(), request.getRecipientId());
         validateRequestDecision(request, actor, decision);
         request.setStatus(decision);
-        changes.changed(request);
+        changes.publishConversationChange(request);
         return conversationService.buildConversationResponse(membership, request);
     }
 
@@ -110,7 +111,7 @@ public class ChatRequestService {
     }
 
     private ConversationMember addMember(long id, long user) {
-        var membership = new ConversationMember();
+        ConversationMember membership = new ConversationMember();
         membership.setConversationId(id);
         membership.setUserId(user);
         return members.save(membership);

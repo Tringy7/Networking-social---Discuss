@@ -3,16 +3,17 @@ package com.discuss.discuss.controller.post;
 import com.discuss.discuss.dto.common.ApiResponse;
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.post.*;
-import com.discuss.discuss.service.post.PostService;
 import com.discuss.discuss.service.post.PostQueryService;
+import com.discuss.discuss.service.post.PostService;
 import jakarta.validation.Valid;
-import java.util.List;
-import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -46,12 +47,12 @@ public class PostController {
     }
 
     @PutMapping("/{id}/save")
-    public ResponseEntity<PostResponseDTO> save(@PathVariable Long id) {
+    public ResponseEntity<PostResponseDTO> bookmarkPost(@PathVariable Long id) {
         return ResponseEntity.ok(postService.savePost(id, true));
     }
 
     @DeleteMapping("/{id}/save")
-    public ResponseEntity<PostResponseDTO> unsave(@PathVariable Long id) {
+    public ResponseEntity<PostResponseDTO> removePostBookmark(@PathVariable Long id) {
         return ResponseEntity.ok(postService.savePost(id, false));
     }
 
@@ -70,8 +71,9 @@ public class PostController {
     @GetMapping("/saved")
     public ResponseEntity<PageResponseDTO<PostResponseDTO>> saved(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(postQueryService.listSaved(page, size));
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(name = "q", required = false) @Size(max = 200) String search) {
+        return ResponseEntity.ok(postQueryService.listSaved(page, size, search == null ? null : search.trim()));
     }
 
     @GetMapping("/trash")
@@ -82,7 +84,7 @@ public class PostController {
     }
 
     @PostMapping("/{id}/restore")
-    public ResponseEntity<PostResponseDTO> restore(@PathVariable Long id) {
+    public ResponseEntity<PostResponseDTO> restorePost(@PathVariable Long id) {
         return ResponseEntity.ok(postService.restorePost(id));
     }
 
@@ -114,11 +116,21 @@ public class PostController {
     }
 
     @GetMapping
-    public ResponseEntity<PageResponseDTO<PostResponseDTO>> list(
-            @RequestParam(defaultValue = "for-you") @Pattern(regexp = "for-you|latest|popular") String tab,
+    public ResponseEntity<PageResponseDTO<PostResponseDTO>> listPosts(
+            @RequestParam(defaultValue = "for-you") @Pattern(regexp = "for-you|latest|popular|trending") String tab,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(required = false) @Size(max = 200) String q) {
-        return ResponseEntity.ok(postQueryService.list(null, null, tab, page, size, q));
+            @RequestParam(required = false) @Size(max = 200) String q,
+            @RequestParam(required = false) Long seed,
+            @RequestParam(required = false) Long feedSince,
+            @RequestParam(required = false) Long feedUntil,
+            @RequestParam(required = false, defaultValue = "0") @Min(0) Integer joinedOffset,
+            @RequestParam(required = false, defaultValue = "0") @Min(0) Integer outsideOffset,
+            @RequestParam(required = false, defaultValue = "false") Boolean joinedDone,
+            @RequestParam(required = false, defaultValue = "false") Boolean outsideDone) {
+        PageResponseDTO.PersonalizedFeedState state = feedSince == null || feedUntil == null ? null
+                : new PageResponseDTO.PersonalizedFeedState(feedSince, feedUntil, joinedOffset, outsideOffset,
+                        joinedDone, outsideDone);
+        return ResponseEntity.ok(postQueryService.listPosts(null, null, tab, page, size, q, seed, state));
     }
 }

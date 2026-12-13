@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -37,7 +39,7 @@ public class ChatPrivacyService {
     public void updateIncomingChatPreference(boolean allowed) {
         User actor = users.getCurrentUser();
         access.lockActiveUser(actor.getId());
-        var settings = privacy.findByUser(actor).orElseGet(() -> UserPrivacySettings.builder().user(actor).build());
+        UserPrivacySettings settings = privacy.findByUser(actor).orElseGet(() -> UserPrivacySettings.builder().user(actor).build());
         settings.setAllowChatRequests(allowed);
         privacy.save(settings);
     }
@@ -48,14 +50,14 @@ public class ChatPrivacyService {
         long peer = users.getByUsername(username).getId();
         if (actor == peer) throw new ChatException(ChatErrorCode.CANNOT_BLOCK_SELF);
         access.lockPair(actor, peer);
-        var existing = blocks.findByBlockerIdAndBlockedId(actor, peer);
+        Optional<UserBlock> existing = blocks.findByBlockerIdAndBlockedId(actor, peer);
         if (!blocked) existing.ifPresent(blocks::delete);
         else if (existing.isEmpty()) {
-            var block = new UserBlock();
+            UserBlock block = new UserBlock();
             block.setBlockerId(actor);
             block.setBlockedId(peer);
             blocks.save(block);
         }
-        conversations.findByDirectKey(ChatAccess.directKey(actor, peer)).ifPresent(conversation -> changes.changed(access.requireChatRequest(conversation.getId())));
+        conversations.findByDirectKey(ChatAccess.directKey(actor, peer)).ifPresent(conversation -> changes.publishConversationChange(access.requireChatRequest(conversation.getId())));
     }
 }

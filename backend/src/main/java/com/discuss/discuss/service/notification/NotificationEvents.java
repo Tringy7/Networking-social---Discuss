@@ -19,11 +19,16 @@ public class NotificationEvents {
     private final OutboxEventRepository repository;
     private final ApplicationEventPublisher publisher;
 
-    record Queued() {}
+    record Queued() {
+    }
+
+    public record CommunityPostCreated(String communityName, Long postId) {
+    }
 
     public void enqueuePostCreatedNotification(Post post) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.POST_CREATED, post.getUser().getId())
                 .postId(post.getId()).communityId(post.getCommunity().getId()).build());
+        publisher.publishEvent(new CommunityPostCreated(post.getCommunity().getName(), post.getId()));
     }
 
     public void enqueueCommentCreatedNotification(Comment comment) {
@@ -31,18 +36,35 @@ public class NotificationEvents {
                 .postId(comment.getPost().getId()).commentId(comment.getId()).build());
     }
 
-    public void enqueueReportSubmittedNotification(Long actorId, Long reportId, ReportTargetType type, Long communityId) {
+    public void enqueueReportSubmittedNotification(Long actorId, Long reportId, ReportTargetType type,
+            Long communityId) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.REPORT_SUBMITTED, actorId)
                 .reportId(reportId).reportTargetType(type).communityId(communityId).build());
     }
 
-    public void enqueueReportReviewedNotification(Long actorId, Long reportId, ReportTargetType type, Long reporterId, ReportStatus status) {
+    public void enqueueReportReviewedNotification(Long actorId, Long reportId, ReportTargetType type, Long reporterId,
+            ReportStatus status) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.REPORT_REVIEWED, actorId)
                 .reportId(reportId).reportTargetType(type).reporterId(reporterId).reportStatus(status).build());
     }
 
     public void enqueueCommunityMembershipNotification(NotificationEventType type, Long applicantId, Long communityId) {
         saveAndSignalOutboxEvent(newOutboxEvent(type, applicantId).communityId(communityId).build());
+    }
+
+    public void enqueueUserFollowedNotification(Long followerId, Long followedId) {
+        saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.USER_FOLLOWED, followerId)
+                .targetUserId(followedId).build());
+    }
+
+    public void enqueueCommunityLockedNotification(Long adminId, Long communityId, Long ownerId) {
+        saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.COMMUNITY_LOCKED, adminId)
+                .communityId(communityId).warningRecipientId(ownerId).build());
+    }
+
+    public void enqueueCommunityUnlockedNotification(Long adminId, Long communityId, Long ownerId) {
+        saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.COMMUNITY_UNLOCKED, adminId)
+                .communityId(communityId).warningRecipientId(ownerId).build());
     }
 
     private OutboxEvent.OutboxEventBuilder newOutboxEvent(NotificationEventType type, Long actorId) {
@@ -52,7 +74,7 @@ public class NotificationEvents {
     }
 
     public void enqueueReportWarningNotification(Long adminId, Long reportId, ReportTargetType type, Long recipientId,
-                              Long postId, Long communityId) {
+            Long postId, Long communityId) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.REPORT_WARNING, adminId)
                 .reportId(reportId).reportTargetType(type).reportStatus(ReportStatus.RESOLVED)
                 .warningRecipientId(recipientId).postId(postId).communityId(communityId).build());

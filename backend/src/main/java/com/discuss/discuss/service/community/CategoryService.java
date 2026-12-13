@@ -8,12 +8,13 @@ import com.discuss.discuss.exception.community.CommunityException;
 import com.discuss.discuss.repository.CategoryRepository;
 import com.discuss.discuss.repository.CommunityInfoRepository;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -35,13 +36,13 @@ public class CategoryService {
     }
     @HasRole("ADMIN")
     @Transactional
-    public CategoryResponseDTO create(CategoryRequestDTO request) {
+    public CategoryResponseDTO createCategory(CategoryRequestDTO request) {
         return this.saveCategory(new Category(), request);
     }
 
     @HasRole("ADMIN")
     @Transactional
-    public CategoryResponseDTO update(Long id, CategoryRequestDTO request) {
+    public CategoryResponseDTO updateCategory(Long id, CategoryRequestDTO request) {
         return this.saveCategory(this.getCategoryById(id), request);
     }
 
@@ -65,7 +66,7 @@ public class CategoryService {
 
     @HasRole("ADMIN")
     @Transactional
-    public void delete(Long id) {
+    public void deleteCategory(Long id) {
         Category category = getCategoryById(id);
         if (communityInfoRepository.existsByCategoryId(id)) throw new CommunityException(CommunityErrorCode.CATEGORY_IN_USE);
         try {

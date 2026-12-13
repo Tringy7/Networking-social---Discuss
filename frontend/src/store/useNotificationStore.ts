@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { NotificationItem } from '../types';
 import { notificationService } from '../services';
 import { useAuthStore } from './useAuthStore';
+import { excludedNotificationTypes } from './useNotificationPreferences';
 import { playNotificationSound } from '../utils/notificationSound';
 
 interface NotificationState {
@@ -10,7 +11,7 @@ interface NotificationState {
   page: number;
   hasMore: boolean;
   hydrate: () => Promise<void>;
-  syncUnreadCount: () => Promise<void>;
+  syncUnreadCount: (fresh?: boolean) => Promise<void>;
   loadMore: () => Promise<void>;
   clear: () => void;
   markRead: (id: string) => Promise<void>;
@@ -58,10 +59,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   hydrate: () => {
     if (syncing) return syncing;
-    const refresh = enqueue(async (isCurrent) => {
-      const count = await notificationService.getUnreadNotificationCount();
+    const refreshRequest = enqueue(async (isCurrent) => {
+      const count = await notificationService.getUnreadNotificationCount(excludedNotificationTypes(currentUserId()));
       const pages = await Promise.all(Array.from({ length: get().page + 1 }, (_, page) =>
-        notificationService.getNotifications(page)));
+        notificationService.getNotifications(page, false, excludedNotificationTypes(currentUserId()))));
       if (!isCurrent()) return;
       listSignature = signatureOf(count);
       const lastPage = pages.findIndex(page => page.last);
@@ -79,20 +80,25 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         hasMore: !pages[page].last,
       });
     });
-    syncing = refresh.finally(() => {
+    syncing = refreshRequest.finally(() => {
       if (syncing === pending) syncing = undefined;
     });
     const pending = syncing;
     return pending;
   },
 
-  syncUnreadCount: () => {
-    if (syncing) return syncing;
-    if (polling) return polling;
+  syncUnreadCount: (fresh = false) => {
     const revision = sessionRevision;
+    const inFlight = syncing ?? polling;
+    if (inFlight) {
+      if (!fresh) return inFlight;
+      return inFlight.catch(() => {}).then(() => {
+        if (revision === sessionRevision) return get().syncUnreadCount(true);
+      });
+    }
     let changed = false;
     const check = enqueue(async (isCurrent) => {
-      const summary = await notificationService.getUnreadNotificationCount();
+      const summary = await notificationService.getUnreadNotificationCount(excludedNotificationTypes(currentUserId()));
       changed = isCurrent() && signatureOf(summary) !== listSignature;
     });
     const pending = check.then(async () => {
@@ -107,7 +113,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   loadMore: () => enqueue(async (isCurrent) => {
     if (!get().hasMore) return;
     const page = get().page + 1;
-    const result = await notificationService.getNotifications(page);
+    const result = await notificationService.getNotifications(page, false, excludedNotificationTypes(currentUserId()));
     if (isCurrent()) {
       set(state => ({
         notifications: [...new Map([...state.notifications, ...result.content].map(item => [item.id, item])).values()],

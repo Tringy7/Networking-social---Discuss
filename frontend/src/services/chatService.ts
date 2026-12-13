@@ -4,6 +4,7 @@ export type RequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN';
 export interface ChatThread {
   id: number;
   peer: string;
+  peerDisplayName?: string | null;
   status: RequestStatus;
   incoming: boolean;
   blocked: boolean;
@@ -30,24 +31,26 @@ export interface ChatEntry {
 }
 
 export const chatService = {
-  subscribeToChatEvents: () => new EventSource(API_BASE_URL.replace(/\/$/, '') + '/chat/events', { withCredentials: true }),
+  subscribeToChatEvents: () => {
+    const url = new URL(API_BASE_URL.replace(/\/$/, '') + '/chat/events', window.location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    return new WebSocket(url);
+  },
   listConversations: () => apiClient.get<ChatThread[]>('/chat'),
   getConversation: (id: number) => apiClient.get<ChatThread>(`/chat/${id}`),
   getMessageHistory: (id: number, before?: number) => apiClient.get<ChatEntry[]>(`/chat/${id}/messages${before ? `?before=${before}` : ''}`),
   openConversationAndSendMessage: (username: string, text: string, clientId: number) =>
     apiClient.post<ChatThread>('/chat/requests', { username, text, clientId }),
-  sendMessage: (id: number, text: string, clientId: number, replyToId?: number, files: File[] = []) => {
-    const endpoint = `/chat/${id}/messages`;
-    if (!files.length) return apiClient.post<ChatEntry>(endpoint, { text, clientId, replyToId });
+  sendMessageWithAttachments: (id: number, text: string, clientId: number, files: File[], replyToId?: number) => {
     const body = new FormData();
     body.set('text', text);
     body.set('clientId', String(clientId));
     if (replyToId) body.set('replyToId', String(replyToId));
     files.forEach(file => body.append('files', file));
-    return apiClient.post<ChatEntry>(endpoint, body);
+    return apiClient.post<ChatEntry>(`/chat/${id}/messages`, body);
   },
-  getMessageAttachmentUrl: (id: number, messageId: number, attachmentId: number) =>
-    `${API_BASE_URL.replace(/\/$/, '')}/chat/${id}/messages/${messageId}/attachments/${attachmentId}`,
+  getMessageAttachmentUrl: (id: number, messageId: number, attachmentId: number, download = false) =>
+    `${API_BASE_URL.replace(/\/$/, '')}/chat/${id}/messages/${messageId}/attachments/${attachmentId}${download ? '?download=true' : ''}`,
   setMessageReaction: (id: number, messageId: number, code: string) =>
     apiClient.put<void>(`/chat/${id}/messages/${messageId}/reaction`, { emoji: code }),
   removeMessageReaction: (id: number, messageId: number) => apiClient.delete<void>(`/chat/${id}/messages/${messageId}/reaction`),

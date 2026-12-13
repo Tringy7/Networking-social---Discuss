@@ -1,9 +1,11 @@
 package com.discuss.discuss.service.chat;
 
+import com.discuss.discuss.entity.Message;
 import com.discuss.discuss.entity.MessageAttachment;
 import com.discuss.discuss.exception.chat.ChatErrorCode;
 import com.discuss.discuss.exception.chat.ChatException;
 import com.discuss.discuss.repository.chat.MessageAttachmentRepository;
+import com.discuss.discuss.service.media.AttachmentMediaService.StoredAttachment;
 import com.discuss.discuss.service.media.AttachmentMediaService;
 import com.discuss.discuss.service.user.UserService;
 import lombok.RequiredArgsConstructor;
@@ -25,8 +27,8 @@ public class ChatAttachmentService {
 
     public MessageAttachment storeAttachment(long messageId, MultipartFile file) {
         try {
-            var stored = media.storeChatAttachment(messageId, file);
-            var attachment = new MessageAttachment();
+            StoredAttachment stored = media.storeChatAttachment(messageId, file);
+            MessageAttachment attachment = new MessageAttachment();
             attachment.setMessageId(messageId);
             attachment.setObjectKey(stored.objectKey());
             attachment.setFilename(stored.filename());
@@ -37,13 +39,15 @@ public class ChatAttachmentService {
         }
     }
 
-    public String getMessageAttachmentUrl(long id, long messageId, long attachmentId) {
+    public String getMessageAttachmentUrl(long id, long messageId, long attachmentId, boolean download) {
         long actor = users.getCurrentUser().getId();
         access.requireConversationMember(id, actor);
-        var message = messageStore.findMessage(id, messageId);
+        Message message = messageStore.findMessage(id, messageId);
         if (ChatMessageStore.hidden(message, actor) || message.getRecalledAt() != null) throw new ChatException(ChatErrorCode.ATTACHMENT_NOT_FOUND);
-        var attachment = attachments.findById(attachmentId).filter(item -> item.getMessageId().equals(messageId))
+        MessageAttachment attachment = attachments.findById(attachmentId).filter(item -> item.getMessageId().equals(messageId))
                 .orElseThrow(() -> new ChatException(ChatErrorCode.ATTACHMENT_NOT_FOUND));
-        return media.getChatAttachmentUrl(attachment.getObjectKey());
+        return download
+                ? media.getChatAttachmentDownloadUrl(attachment.getObjectKey(), attachment.getFilename())
+                : media.getChatAttachmentUrl(attachment.getObjectKey());
     }
 }

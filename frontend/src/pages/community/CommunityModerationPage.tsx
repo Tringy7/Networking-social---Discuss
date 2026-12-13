@@ -23,13 +23,13 @@ export default function CommunityModerationPage() {
   const isOwner = Boolean(community.data && isCommunityOwner(community.data, user, isAuthenticated));
   const role = community.data?.currentUserRole;
   const isManager = isAuthenticated && (isOwner || role === 'MODERATOR');
-  const canReviewRequests = isManager && community.data?.visibility === 'PRIVATE';
+  const canReviewRequests = isManager && (community.data?.visibility === 'PRIVATE' || community.data?.requiresJoinApproval);
 
   if (showReports && community.data?.name === communityName && isOwner) {
     return <Navigate to={`${path}/settings?tab=reports&type=${reportType}`} replace />;
   }
 
-  return <section className="utility-page space-y-4 py-8">
+  return <section className="utility-page space-y-4">
     <Link to={path} className="inline-flex items-center gap-2 text-sm hover:underline"><ArrowLeft size={16} aria-hidden="true" />Quay lại cộng đồng</Link>
     {community.error || !community.data ? <div role="alert" className="space-y-2">
       <p>{community.error || 'Không tìm thấy cộng đồng.'}</p>
@@ -48,6 +48,6 @@ export default function CommunityModerationPage() {
         </header>
         <CommunityJoinRequestsPanel key={`${communityName}:${user?.id}`} name={community.data.name} />
       </>
-    ) : <p role="alert">Hàng đợi chỉ dành cho chủ cộng đồng và người điều hành của cộng đồng riêng tư.</p>}
+    ) : <p role="alert">Hàng đợi chỉ dành cho chủ sở hữu hoặc moderator của cộng đồng đang bật duyệt yêu cầu tham gia.</p>}
   </section>;
 }

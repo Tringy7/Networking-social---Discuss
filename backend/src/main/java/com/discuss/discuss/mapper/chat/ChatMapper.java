@@ -21,7 +21,7 @@ import java.util.List;
 public interface ChatMapper {
     @Mapping(target = "id", source = "membership.conversationId")
     @Mapping(target = "status", source = "request.conversationStatus")
-    ChatThreadResponseDTO toThread(ConversationMember membership, ChatRequest request, String peer,
+    ChatThreadResponseDTO toThread(ConversationMember membership, ChatRequest request, String peer, String peerDisplayName,
                                    boolean incoming, boolean blocked, boolean blockedByMe, boolean online, long unread,
                                    long peerReadThrough, ChatThreadResponseDTO.Preview preview);
 

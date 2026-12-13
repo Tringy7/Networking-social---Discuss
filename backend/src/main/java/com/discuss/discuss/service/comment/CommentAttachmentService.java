@@ -1,4 +1,5 @@
 package com.discuss.discuss.service.comment;
+import com.discuss.discuss.dto.media.StoredCommentImageDTO;
 import com.discuss.discuss.entity.Comment;
 import com.discuss.discuss.entity.CommentAttachment;
 import com.discuss.discuss.repository.CommentAttachmentRepository;
@@ -7,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
 import java.util.List;
 
 @Service
@@ -23,7 +25,7 @@ public class CommentAttachmentService {
     public void store(Comment comment, List<MultipartFile> images) {
         validate(images);
         for (MultipartFile image : images) {
-            var stored = "video/mp4".equalsIgnoreCase(image.getContentType())
+            StoredCommentImageDTO stored = "video/mp4".equalsIgnoreCase(image.getContentType())
                     ? imageService.storeCommentVideo(comment.getId(), image)
                     : imageService.storeCommentImage(comment.getId(), image);
             attachments.save(

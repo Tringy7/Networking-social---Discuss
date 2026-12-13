@@ -1,5 +1,6 @@
 package com.discuss.discuss.service.post;
 
+import com.discuss.discuss.dto.media.StoredImageDTO;
 import com.discuss.discuss.dto.post.*;
 import com.discuss.discuss.entity.Post;
 import com.discuss.discuss.entity.PostMedia;
@@ -8,17 +9,18 @@ import com.discuss.discuss.exception.post.PostErrorCode;
 import com.discuss.discuss.exception.post.PostException;
 import com.discuss.discuss.repository.PostMediaRepository;
 import com.discuss.discuss.service.media.ImageService;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.HashSet;
-import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Post attachment references and Markdown tokens; ImageService owns image storage. */
 @Service
@@ -68,8 +70,8 @@ public class PostAttachmentService {
 
         for (PostMediaDTO item : mediaOf(request)) {
             if (item.getFileIndex() == null) continue;
-            var file = files.get(item.getFileIndex());
-            var stored = item.getType() == MediaType.VIDEO
+            MultipartFile file = files.get(item.getFileIndex());
+            StoredImageDTO stored = item.getType() == MediaType.VIDEO
                     ? imageService.storePostVideo(post.getId(), file)
                     : imageService.storePostImage(post.getId(), file);
             replacements.put(item.getObjectKey(), stored.getObjectKey());

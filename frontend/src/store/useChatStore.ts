@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { chatService, type ChatThread } from '../services/chatService';
+import { chatService, type ChatEntry, type ChatThread } from '../services/chatService';
 
 export const useChatStore = create<{
   threads: ChatThread[];
@@ -8,16 +8,29 @@ export const useChatStore = create<{
   launch: number;
   connection: 'connecting' | 'connected' | 'disconnected';
   openWindow: (peer?: string) => void;
+  toggleWindow: () => void;
   minimizeWindow: () => void;
   closeWindow: () => void;
   selectTarget: (target: Record<string, string>) => void;
   update: { sequence: number; id: number; latestOnly: boolean };
-  connect: () => () => void;
-  refresh: () => Promise<void>;
+  connectChatSocket: () => () => void;
+  sendText: (id: number, text: string, clientId: number, replyToId?: number) => Promise<ChatEntry>;
+  refreshConversations: () => Promise<void>;
   clear: () => void;
-}>(set => {
+}>((set, get) => {
   let revision = 0;
   let fullRefresh: Promise<void> | undefined;
+  let socket: WebSocket | undefined;
+  const pendingSends = new Map<number, {
+    socket: WebSocket;
+    conversationId: number;
+    finish: (message?: ChatEntry, error?: string) => void;
+  }>();
+  const rejectSends = (stream: WebSocket) => {
+    for (const pending of pendingSends.values()) {
+      if (pending.socket === stream) pending.finish(undefined, 'Mất kết nối chat. Bạn có thể thử gửi lại.');
+    }
+  };
   return {
     threads: [],
     window: 'closed',
@@ -25,12 +38,37 @@ export const useChatStore = create<{
     launch: 0,
     connection: 'connecting',
     openWindow: peer => set(state => ({ window: 'open', target: peer ? { to: peer } : state.target, launch: state.launch + (peer ? 1 : 0) })),
+    toggleWindow: () => set(state => ({ window: state.window === 'open' ? 'minimized' : 'open' })),
     minimizeWindow: () => set({ window: 'minimized' }),
     closeWindow: () => set(state => ({ window: 'closed', target: {}, launch: state.launch + 1 })),
     selectTarget: target => set({ target }),
     update: { sequence: 0, id: 0, latestOnly: false },
-    connect: () => {
-      let stream: EventSource;
+    sendText: (id, text, clientId, replyToId) => {
+      const stream = socket;
+      if (!stream || stream.readyState !== WebSocket.OPEN || get().connection !== 'connected') {
+        return Promise.reject(new Error('Chat đang mất kết nối. Vui lòng thử lại khi đã kết nối.'));
+      }
+      if (pendingSends.has(clientId)) {
+        return Promise.reject(new Error('Tin nhắn đang được gửi.'));
+      }
+      return new Promise<ChatEntry>((resolve, reject) => {
+        const finish = (message?: ChatEntry, error?: string) => {
+          window.clearTimeout(timeout);
+          pendingSends.delete(clientId);
+          if (message) resolve(message);
+          else reject(new Error(error || 'Không thể gửi tin nhắn.'));
+        };
+        const timeout = window.setTimeout(() => finish(undefined, 'Chưa nhận được xác nhận. Bạn có thể thử gửi lại.'), 10_000);
+        pendingSends.set(clientId, { socket: stream, conversationId: id, finish });
+        try {
+          stream.send(JSON.stringify({ type: 'chat.send', conversationId: id, message: { text, clientId, replyToId } }));
+        } catch {
+          finish(undefined, 'Mất kết nối chat. Bạn có thể thử gửi lại.');
+        }
+      });
+    },
+    connectChatSocket: () => {
+      let stream: WebSocket;
       let timer: number | undefined;
       let delay = 1000;
       let syncTimer: number | undefined;
@@ -39,7 +77,7 @@ export const useChatStore = create<{
       let latestOnly = true;
       let refreshing = false;
       let active = true;
-      const refresh = () => useChatStore.getState().refresh();
+      const { refreshConversations } = get();
       const scheduleSync = () => {
         if (!active || refreshing || syncTimer !== undefined || pendingIds.size === 0) return;
         syncTimer = window.setTimeout(async () => {
@@ -57,7 +95,7 @@ export const useChatStore = create<{
           }
           try {
             if (ids.includes(0)) {
-              await refresh();
+              await refreshConversations();
             } else {
               await fullRefresh?.catch(() => {});
               if (!active) return;
@@ -84,50 +122,74 @@ export const useChatStore = create<{
           }
         }, 150);
       };
-      const sync = (id: number, kind: 'history' | 'message' | 'read' = 'history') => {
+      const queueConversationSync = (id: number, kind: 'history' | 'message' | 'read' = 'history') => {
         pendingIds.add(id);
         if (kind !== 'read') pendingHistory.add(id);
         if (kind === 'history') latestOnly = false;
         scheduleSync();
       };
-      const open = () => {
-        stream = chatService.subscribeToChatEvents();
-        stream.addEventListener('ready', () => {
-          delay = 1000;
-          set({ connection: 'connected' });
-          sync(0);
-        });
-        stream.addEventListener('chat', event => sync(Number((event as MessageEvent<string>).data)));
-        stream.addEventListener('chat-message', event => sync(Number((event as MessageEvent<string>).data), 'message'));
-        stream.addEventListener('chat-read', event => sync(Number((event as MessageEvent<string>).data), 'read'));
-        stream.onerror = () => {
-          stream.close();
+      const openChatSocket = () => {
+        stream = socket = chatService.subscribeToChatEvents();
+        const connection = stream;
+        stream.onmessage = ({ data }) => {
+          if (!active || typeof data !== 'string') return;
+          let event;
+          try {
+            event = JSON.parse(data);
+          } catch {
+            return;
+          }
+          if (!event) return;
+          if (event.type === 'ready') {
+            delay = 1000;
+            set({ connection: 'connected' });
+            queueConversationSync(0);
+            return;
+          }
+          const id = event.conversationId;
+          if (!Number.isSafeInteger(id) || id < 0) return;
+          if (event.type === 'chat.send.result') {
+            const pending = pendingSends.get(event.clientId);
+            if (pending?.socket === connection && pending.conversationId === id) {
+              pending.finish(event.message, event.error);
+            }
+            return;
+          }
+          if (event.type === 'chat') queueConversationSync(id);
+          if (event.type === 'chat-message') queueConversationSync(id, 'message');
+          if (event.type === 'chat-read') queueConversationSync(id, 'read');
+        };
+        stream.onclose = () => {
+          rejectSends(connection);
+          if (socket === connection) socket = undefined;
           if (!active || timer !== undefined) return;
           set({ connection: 'disconnected' });
           timer = window.setTimeout(async () => {
             delay = Math.min(delay * 2, 30_000);
             try {
-              // EventSource hides HTTP status. The authenticated request refreshes expired cookies via apiClient.
-              await refresh();
+              // The authenticated REST request can refresh expired cookies before reconnecting.
+              await refreshConversations();
             } catch {
               // The stream will retry after backoff if connectivity is still unavailable.
             } finally {
               timer = undefined;
-              if (active) open();
+              if (active) openChatSocket();
             }
           }, delay);
         };
       };
-      open();
-      void refresh().catch(() => {});
+      openChatSocket();
+      void refreshConversations().catch(() => {});
       return () => {
         active = false;
         window.clearTimeout(timer);
         window.clearTimeout(syncTimer);
+        rejectSends(stream);
+        if (socket === stream) socket = undefined;
         stream.close();
       };
     },
-    refresh: () => {
+    refreshConversations: () => {
       const request = ++revision;
       const loading = chatService.listConversations().then(threads => {
         if (request === revision) set({ threads });

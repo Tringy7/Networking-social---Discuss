@@ -23,17 +23,19 @@ public class AdminPostService {
         return postQueryService.listForAdmin(pageable, status, communityName, search);
     }
 
-    public PostResponseDTO getDetail(Long id) { return postQueryService.getForAdmin(id); }
+    public PostResponseDTO getDetail(Long id) {
+        return postQueryService.getForAdmin(id);
+    }
 
     @Transactional
-    public void delete(Long id) {
+    public void deletePost(Long id) {
         postService.deleteForAdmin(id);
         activityLogService.record("DELETE_POST", "POST", id, null);
     }
 
     @Transactional
-    public PostResponseDTO restore(Long id) {
-        var restored = postService.restoreForAdmin(id);
+    public PostResponseDTO restorePost(Long id) {
+        PostResponseDTO restored = postService.restoreForAdmin(id);
         activityLogService.record("RESTORE_POST", "POST", id, restored.status().name());
         return restored;
     }

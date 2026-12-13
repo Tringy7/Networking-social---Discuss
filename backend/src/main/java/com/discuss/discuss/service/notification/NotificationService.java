@@ -1,21 +1,28 @@
 package com.discuss.discuss.service.notification;
 
 import com.discuss.discuss.dto.common.PageResponseDTO;
+import com.discuss.discuss.dto.notification.NotificationResponseDTO.Actor;
 import com.discuss.discuss.dto.notification.NotificationResponseDTO;
 import com.discuss.discuss.entity.Notification;
+import com.discuss.discuss.entity.User;
+import com.discuss.discuss.entity.UserProfile;
 import com.discuss.discuss.enums.NotificationType;
 import com.discuss.discuss.mapper.page.PageMapper;
 import com.discuss.discuss.repository.NotificationRepository;
 import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
-import java.time.LocalDateTime;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -27,48 +34,64 @@ public class NotificationService {
     private final UserService userService;
     private final PageMapper pageMapper;
     private final MinioService minioService;
+    private final ApplicationEventPublisher publisher;
 
     @Transactional(readOnly = true)
-    public PageResponseDTO<NotificationResponseDTO> getCurrentUserNotifications(boolean unreadOnly, Pageable pageable) {
+    public PageResponseDTO<NotificationResponseDTO> getCurrentUserNotifications(boolean unreadOnly, Pageable pageable, List<NotificationType> exclude) {
         Long recipientId = userService.getCurrentUser().getId();
         Pageable newestFirst = PageRequest.of(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
                 Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        var page = unreadOnly
-                ? repository.findByRecipientIdAndTypeNotInAndReadAtIsNull(recipientId, LEGACY_CHAT_TYPES, newestFirst)
-                : repository.findByRecipientIdAndTypeNotIn(recipientId, LEGACY_CHAT_TYPES, newestFirst);
+        Page<Notification> page = unreadOnly
+                ? repository.findByRecipientIdAndTypeNotInAndReadAtIsNull(recipientId, excludedTypes(exclude), newestFirst)
+                : repository.findByRecipientIdAndTypeNotIn(recipientId, excludedTypes(exclude), newestFirst);
         return pageMapper.toResponse(page.map(this::mapNotificationToResponse));
     }
 
     @Transactional(readOnly = true)
-    public NotificationRepository.NotificationSummary getCurrentUserNotificationSummary() {
-        return repository.summarize(userService.getCurrentUser().getId(), LEGACY_CHAT_TYPES);
+    public NotificationRepository.NotificationSummary getCurrentUserNotificationSummary(List<NotificationType> exclude) {
+        return repository.summarize(userService.getCurrentUser().getId(), excludedTypes(exclude));
     }
 
     @Transactional
     public boolean markNotificationAsRead(Long id) {
         Long recipientId = userService.getCurrentUser().getId();
-        return repository.markRead(id, recipientId, LocalDateTime.now()) > 0
-                || repository.existsByIdAndRecipientId(id, recipientId);
+        if (repository.markRead(id, recipientId, LocalDateTime.now()) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+            return true;
+        }
+        return repository.existsByIdAndRecipientId(id, recipientId);
     }
 
     @Transactional
     public void markAllNotificationsAsRead() {
-        repository.markAllRead(userService.getCurrentUser().getId(), LocalDateTime.now());
+        Long recipientId = userService.getCurrentUser().getId();
+        if (repository.markAllRead(recipientId, LocalDateTime.now()) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+        }
     }
 
     @Transactional
     public void deleteCurrentUserReadNotifications() {
-        repository.deleteReadNotifications(userService.getCurrentUser().getId());
+        Long recipientId = userService.getCurrentUser().getId();
+        if (repository.deleteReadNotifications(recipientId) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+        }
+    }
+
+    private List<NotificationType> excludedTypes(List<NotificationType> exclude) {
+        EnumSet<NotificationType> types = EnumSet.copyOf(LEGACY_CHAT_TYPES);
+        if (exclude != null) types.addAll(exclude);
+        return List.copyOf(types);
     }
 
     private NotificationResponseDTO mapNotificationToResponse(Notification notification) {
-        var actor = notification.getActor();
-        var profile = actor.getProfile();
+        User actor = notification.getActor();
+        UserProfile profile = actor.getProfile();
         String displayName = profile == null ? null : profile.getDisplayName();
         String avatar = profile == null ? null : profile.getAvatar();
-        var actorResponse = new NotificationResponseDTO.Actor(actor.getUsername(),
+        Actor actorResponse = new NotificationResponseDTO.Actor(actor.getUsername(),
                 displayName == null || displayName.isBlank() ? actor.getUsername() : displayName,
                 avatar == null ? null : minioService.buildFileUrl(avatar));
         return new NotificationResponseDTO(notification.getId(), notification.getType(), actorResponse,

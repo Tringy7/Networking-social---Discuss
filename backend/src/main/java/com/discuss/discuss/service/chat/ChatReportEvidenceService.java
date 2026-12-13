@@ -1,6 +1,7 @@
 package com.discuss.discuss.service.chat;
 
 import com.discuss.discuss.dto.chat.ChatReportEvidenceDTO;
+import com.discuss.discuss.entity.Message;
 import com.discuss.discuss.exception.report.ReportErrorCode;
 import com.discuss.discuss.exception.report.ReportException;
 import com.discuss.discuss.mapper.chat.ChatMapper;
@@ -25,7 +26,7 @@ public class ChatReportEvidenceService {
     private final MessageAttachmentRepository attachments;
 
     public ChatReportEvidenceDTO getMessageReportEvidence(long messageId, long reporter) {
-        var message = messages.findById(messageId)
+        Message message = messages.findById(messageId)
                 .orElseThrow(() -> new ReportException(ReportErrorCode.TARGET_NOT_FOUND));
         if (members.findByConversationIdAndUserId(message.getConversationId(), reporter).isEmpty()
                 || message.getSenderId().equals(reporter) || ChatMessageStore.hidden(message, reporter) || message.getRecalledAt() != null) {

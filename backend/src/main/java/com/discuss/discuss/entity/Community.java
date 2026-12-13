@@ -39,6 +39,10 @@ public class Community {
     @Column(nullable = false)
     private CommunityVisibility visibility;
 
+    @Builder.Default
+    @Column(name = "requires_join_approval", nullable = false, columnDefinition = "boolean default false")
+    private boolean requiresJoinApproval = false;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

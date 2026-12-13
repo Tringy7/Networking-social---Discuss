@@ -3,7 +3,6 @@ package com.discuss.discuss.controller.chat;
 import com.discuss.discuss.dto.chat.ChatMessageResponseDTO;
 import com.discuss.discuss.dto.chat.ChatReactionRequestDTO;
 import com.discuss.discuss.dto.chat.EditChatMessageRequestDTO;
-import com.discuss.discuss.dto.chat.SendChatMessageRequestDTO;
 import com.discuss.discuss.service.chat.ChatMessageService;
 import com.discuss.discuss.service.chat.ChatAttachmentService;
 import com.discuss.discuss.service.chat.ChatReactionService;
@@ -44,18 +43,6 @@ public class ChatMessageController {
         return ResponseEntity.ok(chat.getMessageHistory(id, before));
     }
 
-    @PostMapping(value = "/{id}/messages", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ChatMessageResponseDTO> sendTextMessage(
-            @PathVariable long id,
-            @Valid @RequestBody SendChatMessageRequestDTO body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                chat.sendMessage(id,
-                        body.getText(),
-                        body.getClientId(),
-                        body.getReplyToId(),
-                        List.of()));
-    }
-
     @PostMapping(value = "/{id}/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ChatMessageResponseDTO> sendMessageWithAttachments(@PathVariable long id,
             @RequestParam(defaultValue = "") @Size(max = 4000) String text, @RequestParam Long clientId,
@@ -64,8 +51,9 @@ public class ChatMessageController {
     }
 
     @GetMapping("/{id}/messages/{messageId}/attachments/{attachmentId}")
-    public ResponseEntity<Void> redirectToMessageAttachment(@PathVariable long id, @PathVariable long messageId, @PathVariable long attachmentId) {
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(attachments.getMessageAttachmentUrl(id, messageId, attachmentId)))
+    public ResponseEntity<Void> redirectToMessageAttachment(@PathVariable long id, @PathVariable long messageId,
+            @PathVariable long attachmentId, @RequestParam(defaultValue = "false") boolean download) {
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(attachments.getMessageAttachmentUrl(id, messageId, attachmentId, download)))
                 .header("Cache-Control", "private, no-store").build();
     }
 

@@ -26,7 +26,7 @@ public class ChatConversationController {
     @GetMapping
     public ResponseEntity<List<ChatThreadResponseDTO>> listConversations() { return ResponseEntity.ok(chat.listConversations()); }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:[0-9]+}")
     public ResponseEntity<ChatThreadResponseDTO> getConversation(@PathVariable long id) {
         return ResponseEntity.ok(chat.getConversation(id));
     }

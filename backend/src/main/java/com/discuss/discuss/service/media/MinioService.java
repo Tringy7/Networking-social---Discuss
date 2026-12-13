@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -44,6 +45,10 @@ public class MinioService {
      * Generate presigned GET URL with specified expiration in minutes
      */
     public String getPresignedUrl(String objectKey, int expiryMinutes) {
+        return getPresignedUrl(objectKey, expiryMinutes, Map.of());
+    }
+
+    public String getPresignedUrl(String objectKey, int expiryMinutes, Map<String, String> responseParameters) {
         try {
             return minioClient.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
@@ -51,6 +56,7 @@ public class MinioService {
                             .bucket(defaultBucket)
                             .object(objectKey)
                             .expiry(expiryMinutes, TimeUnit.MINUTES)
+                            .extraQueryParams(responseParameters)
                             .build()
             );
         } catch (Exception e) {

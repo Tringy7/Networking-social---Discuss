@@ -1,5 +1,6 @@
 package com.discuss.discuss.service.chat;
 
+import com.discuss.discuss.entity.ChatRequest;
 import com.discuss.discuss.entity.MessageReaction;
 import com.discuss.discuss.exception.chat.ChatErrorCode;
 import com.discuss.discuss.exception.chat.ChatException;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -27,11 +29,11 @@ public class ChatReactionService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateMessageReaction(long id, long messageId, String code) {
         long actor = users.getCurrentUser().getId();
-        var request = access.lockConversationForMember(id, actor);
+        ChatRequest request = access.lockConversationForMember(id, actor);
         access.requirePairNotBlocked(request.getSenderId(), request.getRecipientId());
         ChatAccess.requireAcceptedConversation(request, ChatErrorCode.REQUEST_NOT_ACCEPTED);
         messageStore.requireVisibleMessage(id, messageId, actor);
-        var reaction = reactions.findByMessageIdInOrderById(List.of(messageId)).stream()
+        Optional<MessageReaction> reaction = reactions.findByMessageIdInOrderById(List.of(messageId)).stream()
                 .filter(item -> item.getUserId().equals(actor)).findFirst();
         if (code == null) {
             reaction.ifPresent(reactions::delete);
@@ -39,12 +41,12 @@ public class ChatReactionService {
             if (!REACTION_CODES.contains(code)) {
                 throw new ChatException(ChatErrorCode.UNSUPPORTED_REACTION);
             }
-            var item = reaction.orElseGet(MessageReaction::new);
+            MessageReaction item = reaction.orElseGet(MessageReaction::new);
             item.setMessageId(messageId);
             item.setUserId(actor);
             item.setEmoji(code);
             reactions.save(item);
         }
-        changes.changed(request);
+        changes.publishConversationChange(request);
     }
 }

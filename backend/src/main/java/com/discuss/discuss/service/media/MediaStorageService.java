@@ -5,15 +5,16 @@ import com.discuss.discuss.dto.media.StoredImageDTO;
 import com.discuss.discuss.enums.ImageKind;
 import com.discuss.discuss.exception.media.MediaErrorCode;
 import com.discuss.discuss.exception.media.MediaException;
+import com.discuss.discuss.service.media.ImageProcessingService.Processed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -100,7 +101,7 @@ public class MediaStorageService {
 
     /** Lưu ảnh comment. reserve(key) được gọi TRƯỚC khi ghi byte để upload bị gián đoạn vẫn dọn được. */
     public StoredCommentImageDTO storeCommentImage(Long commentId, MultipartFile file, Consumer<String> reserve) {
-        var processed = imageProcessor.processComment(file);
+        Processed processed = imageProcessor.processComment(file);
 
         String key = "comments/" + commentId + "/" + UUID.randomUUID();
         putObject(key, processed.data(), processed.contentType(), PRIVATE_HEADERS, reserve);
@@ -119,7 +120,7 @@ public class MediaStorageService {
 
     public ImageService.StoredChatImage storeChatImage(long messageId, byte[] bytes, String detectedType,
                                                 String filename, Consumer<String> reserve) {
-        var processed = imageProcessor.processChatImage(bytes, detectedType);
+        Processed processed = imageProcessor.processChatImage(bytes, detectedType);
         if ("image/gif".equals(detectedType)) {
             filename = filename.replaceFirst("(?i)\\.gif$", "") + ".png";
         }
@@ -140,7 +141,7 @@ public class MediaStorageService {
      * Chỉ lỗi khi ghi lên MinIO mới là STORAGE_UPLOAD_FAILED.
      */
     private StoredImageDTO upload(MultipartFile file, ImageKind kind, String prefix, Consumer<String> reserve) {
-        var processed = imageProcessor.process(file, kind);
+        Processed processed = imageProcessor.process(file, kind);
 
         String key = prefix + UUID.randomUUID() + extensionFor(processed.contentType());
         putObject(key, processed.data(), processed.contentType(), Map.of(), reserve);

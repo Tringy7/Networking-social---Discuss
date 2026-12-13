@@ -26,16 +26,16 @@ public class ActivityLogService {
     @HasRole("ADMIN")
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(String action, String targetType, Long targetId, String note) {
-        save(userService.getCurrentUser(), action, targetType, targetId, note);
+        saveActivityLog(userService.getCurrentUser(), action, targetType, targetId, note);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordCommunityReportDecision(User actor, ReportTargetType type, Long id, ReportStatus status, String note) {
         String action = status == ReportStatus.RESOLVED ? "COMMUNITY_RESOLVE_REPORT" : "COMMUNITY_REJECT_REPORT";
-        save(actor, action, type.name() + "_REPORT", id, note);
+        saveActivityLog(actor, action, type.name() + "_REPORT", id, note);
     }
 
-    private void save(User actor, String action, String targetType, Long targetId, String note) {
+    private void saveActivityLog(User actor, String action, String targetType, Long targetId, String note) {
         repository.save(
                 AdminActivityLog.builder()
                         .actorUserId(actor.getId())
@@ -48,7 +48,7 @@ public class ActivityLogService {
 
     @HasRole("ADMIN")
     @Transactional(readOnly = true)
-    public PageResponseDTO<AdminActivityLogResponseDTO> list(Long actorUserId, String action, String targetType, Pageable pageable) {
+    public PageResponseDTO<AdminActivityLogResponseDTO> listActivityLogs(Long actorUserId, String action, String targetType, Pageable pageable) {
         Specification<AdminActivityLog> filter = buildActivityLogSpecification(actorUserId, action, targetType);
         return pageMapper.toResponse(repository.findAll(filter, pageable).map(log -> new AdminActivityLogResponseDTO(
                 log.getId(), log.getActorUserId(), log.getActorUsername(), log.getAction(), log.getTargetType(),

@@ -11,13 +11,14 @@ import com.discuss.discuss.service.notification.NotificationEvents;
 import com.discuss.discuss.service.post.PostSupport;
 import com.discuss.discuss.service.user.UserService;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -33,11 +34,11 @@ public class CommentService {
     private final CommunityAuthorizationService authorization;
     private final NotificationEvents notificationEvents;
 
-    public CommentResponseDTO create(CreateCommentRequestDTO request) {
-        return create(request, List.of());
+    public CommentResponseDTO createComment(CreateCommentRequestDTO request) {
+        return createComment(request, List.of());
     }
 
-    public CommentResponseDTO create(CreateCommentRequestDTO request,
+    public CommentResponseDTO createComment(CreateCommentRequestDTO request,
             List<MultipartFile> files) {
         attachmentService.validate(files);
         if ((request.content() == null || request.content().isBlank()) && files.isEmpty()) {
@@ -72,7 +73,7 @@ public class CommentService {
         notificationEvents.enqueueCommentCreatedNotification(comment);
         return commentSupport.toResponse(comment, user);
     }
-    public CommentResponseDTO update(Long id, UpdateCommentRequestDTO request) {
+    public CommentResponseDTO updateComment(Long id, UpdateCommentRequestDTO request) {
         User user = userService.getCurrentUser();
         Comment comment = commentSupport.visibleComment(id);
         commentSupport.requireAvailablePost(comment.getPost());
@@ -105,7 +106,7 @@ public class CommentService {
         return commentSupport.toResponse(comment, user);
     }
 
-    public void delete(Long id) {
+    public void deleteComment(Long id) {
         User user = userService.getCurrentUser();
         Comment comment = commentSupport.visibleComment(id);
         if (!Objects.equals(comment.getUser().getId(), user.getId()) && user.getRole() != UserRole.ADMIN) {
@@ -116,7 +117,7 @@ public class CommentService {
 
     @HasRole("ADMIN")
     public boolean deleteForAdmin(Long id) {
-        var comment = commentRepository.lockById(id)
+        Comment comment = commentRepository.lockById(id)
                 .orElseThrow(() -> commentSupport.notFound(CommentErrorCode.COMMENT_NOT_FOUND));
         if (comment.getStatus() == CommentStatus.DELETED) return false;
         markDeleted(comment);

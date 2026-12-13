@@ -3,15 +3,15 @@ package com.discuss.discuss.service.community;
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.community.CommunityJoinRequestDTO;
 import com.discuss.discuss.entity.Community;
-import com.discuss.discuss.entity.CommunityJoinRequest;
 import com.discuss.discuss.entity.CommunityJoinRequest.Status;
+import com.discuss.discuss.entity.CommunityJoinRequest;
 import com.discuss.discuss.entity.CommunityMember;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.enums.CommunityRole;
-import com.discuss.discuss.enums.UserStatus;
 import com.discuss.discuss.enums.CommunityVisibility;
 import com.discuss.discuss.enums.MembershipStatus;
 import com.discuss.discuss.enums.NotificationEventType;
+import com.discuss.discuss.enums.UserStatus;
 import com.discuss.discuss.exception.community.CommunityErrorCode;
 import com.discuss.discuss.exception.community.CommunityException;
 import com.discuss.discuss.mapper.page.PageMapper;
@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -43,7 +44,8 @@ public class CommunityMemberService {
     private final PageMapper pageMapper;
     private final NotificationEvents notificationEvents;
 
-    public record JoinResult(CommunityRole role, boolean pending) {}
+    public record JoinResult(CommunityRole role, boolean pending) {
+    }
 
     // Creates the initial Owner membership when a community is created.
     @Transactional
@@ -63,30 +65,26 @@ public class CommunityMemberService {
     @Transactional
     public void appointModerator(String communityName, String username) {
         User currentUser = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
-        CommunityMember currentMembership =
-                getExistingMembership(community, currentUser);
+        CommunityMember currentMembership = getExistingMembership(community, currentUser);
         validateActiveMembership(currentMembership);
         validateOwner(currentMembership, "Only the community owner can appoint moderators");
 
         User targetUser = userService.getActiveByUsername(username);
-        CommunityMember targetMembership =
-                getExistingMembership(community, targetUser);
+        CommunityMember targetMembership = getExistingMembership(community, targetUser);
         validateActiveMembership(targetMembership);
 
         if (targetMembership.getRole() == CommunityRole.OWNER) {
             throw new CommunityException(
                     CommunityErrorCode.FORBIDDEN,
-                    "Cannot change the owner's role"
-            );
+                    "Cannot change the owner's role");
         }
 
         if (targetMembership.getRole() == CommunityRole.MODERATOR) {
             throw new CommunityException(
                     CommunityErrorCode.FORBIDDEN,
-                    "User is already a moderator"
-            );
+                    "User is already a moderator");
         }
 
         targetMembership.setRole(CommunityRole.MODERATOR);
@@ -97,23 +95,20 @@ public class CommunityMemberService {
     @Transactional
     public void removeModerator(String communityName, String username) {
         User currentUser = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
-        CommunityMember currentMembership =
-                getExistingMembership(community, currentUser);
+        CommunityMember currentMembership = getExistingMembership(community, currentUser);
         validateActiveMembership(currentMembership);
         validateOwner(currentMembership, "Only the community owner can remove moderators");
 
         User targetUser = userService.getActiveByUsername(username);
-        CommunityMember targetMembership =
-                getExistingMembership(community, targetUser);
+        CommunityMember targetMembership = getExistingMembership(community, targetUser);
         validateActiveMembership(targetMembership);
 
         if (targetMembership.getRole() != CommunityRole.MODERATOR) {
             throw new CommunityException(
                     CommunityErrorCode.MODERATOR_NOT_FOUND,
-                    "User is not a moderator of this community"
-            );
+                    "User is not a moderator of this community");
         }
 
         targetMembership.setRole(CommunityRole.MEMBER);
@@ -124,8 +119,7 @@ public class CommunityMemberService {
     public long countActiveMembers(Community community) {
         return memberRepository.countByCommunityAndStatus(
                 community,
-                MembershipStatus.ACTIVE
-        );
+                MembershipStatus.ACTIVE);
     }
 
     // Gets a paginated list of communities the current user has joined.
@@ -135,8 +129,7 @@ public class CommunityMemberService {
         return memberRepository.findByUserAndStatus(
                 user,
                 MembershipStatus.ACTIVE,
-                pageable
-        );
+                pageable);
     }
 
     // Gets the ACTIVE Owner and Moderators of the community.
@@ -144,25 +137,24 @@ public class CommunityMemberService {
     public Page<CommunityMember> getCommunityMembers(
             Community community,
             CommunityRole role,
-            Pageable pageable
-    ) {
+            Pageable pageable) {
         return memberRepository.findCommunityMembers(
                 community,
                 MembershipStatus.ACTIVE,
                 role,
-                pageable
-        );
+                pageable);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public JoinResult joinCommunity(String communityName) {
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
         User user = userService.getCurrentUser();
         CommunityMember member = getExistingMembership(community, user);
         validateJoinMembership(member);
 
-        var pending = joinRequestRepository.findByCommunityAndApplicantAndStatus(community, user, Status.PENDING);
-        if (community.getVisibility() == CommunityVisibility.PRIVATE) {
+        Optional<CommunityJoinRequest> pending = joinRequestRepository.findByCommunityAndApplicantAndStatus(community,
+                user, Status.PENDING);
+        if (requiresApproval(community)) {
             if (pending.isEmpty()) {
                 joinRequestRepository.save(new CommunityJoinRequest(community, user));
                 notificationEvents.enqueueCommunityMembershipNotification(
@@ -180,12 +172,11 @@ public class CommunityMemberService {
 
     @Transactional(readOnly = true)
     public PageResponseDTO<CommunityJoinRequestDTO> listJoinRequests(
-            String name, boolean history, Pageable pageable
-    ) {
+            String name, boolean history, Pageable pageable) {
         Community community = communitySupport.getCommunityByNameAndStatusActive(name);
         authorization.requireModeratorOrOwner(community, userService.getCurrentUser());
-        requirePrivateJoinRequests(community);
-        var requests = history
+        requireJoinApprovalEnabled(community);
+        Page<CommunityJoinRequest> requests = history
                 ? joinRequestRepository.findByCommunityAndStatusNot(community, Status.PENDING, pageable)
                 : joinRequestRepository.findByCommunityAndStatus(community, Status.PENDING, pageable);
         return pageMapper.toResponse(requests.map(CommunityJoinRequestDTO::from));
@@ -193,10 +184,10 @@ public class CommunityMemberService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CommunityJoinRequestDTO reviewJoinRequest(String name, Long id, boolean approve) {
-        Community community = communitySupport.getActiveCommunityForMembership(name);
+        Community community = communitySupport.getActiveCommunity(name);
         User reviewer = userService.getCurrentUser();
         authorization.requireModeratorOrOwner(community, reviewer);
-        requirePrivateJoinRequests(community);
+        requireJoinApprovalEnabled(community);
 
         CommunityJoinRequest request = joinRequestRepository.findByIdAndCommunity(id, community)
                 .orElseThrow(() -> new CommunityException(CommunityErrorCode.JOIN_REQUEST_NOT_FOUND));
@@ -221,19 +212,37 @@ public class CommunityMemberService {
         return CommunityJoinRequestDTO.from(request);
     }
 
-    private void requirePrivateJoinRequests(Community community) {
-        if (community.getVisibility() != CommunityVisibility.PRIVATE) {
+    @Transactional
+    public void withdrawJoinRequest(String name) {
+        Community community = communitySupport.getActiveCommunity(name);
+        User applicant = userService.getCurrentUser();
+        CommunityJoinRequest request = joinRequestRepository
+                .findByCommunityAndApplicantAndStatus(community, applicant, Status.PENDING)
+                .orElseThrow(() -> new CommunityException(CommunityErrorCode.JOIN_REQUEST_NOT_FOUND));
+        request.close();
+    }
+
+    private void requireJoinApprovalEnabled(Community community) {
+        if (!requiresApproval(community)) {
             throw new CommunityException(CommunityErrorCode.JOIN_REQUESTS_PRIVATE_ONLY);
         }
     }
 
+    private boolean requiresApproval(Community community) {
+        return community.getVisibility() == CommunityVisibility.PRIVATE || community.isRequiresJoinApproval();
+    }
+
     public CommunityRole getActiveRole(Community community, User user) {
+        if (user == null)
+            return null;
         return memberRepository.findByCommunityAndUserAndStatus(community, user, MembershipStatus.ACTIVE)
                 .map(CommunityMember::getRole)
                 .orElse(null);
     }
 
     public boolean hasPendingJoinRequest(Community community, User user) {
+        if (user == null)
+            return false;
         return joinRequestRepository.findByCommunityAndApplicantAndStatus(community, user, Status.PENDING).isPresent();
     }
 
@@ -257,11 +266,12 @@ public class CommunityMemberService {
         }
     }
 
-    // Leaves a community; if the leaving user is the Owner, ownership is transferred first when a successor exists.
+    // Leaves a community; if the leaving user is the Owner, ownership is
+    // transferred first when a successor exists.
     @Transactional
     public void leaveCommunity(String communityName) {
         User user = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
         CommunityMember member = getExistingMembership(community, user);
         validateActiveMembership(member);
@@ -279,7 +289,7 @@ public class CommunityMemberService {
     // Kicks a member out of the community; the Owner cannot be kicked.
     @Transactional
     public void kickMember(String communityName, String username) {
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
         authorization.requireModeratorOrOwner(community, userService.getCurrentUser());
         User targetUser = userService.getActiveByUsername(username);
 
@@ -292,15 +302,15 @@ public class CommunityMemberService {
         memberRepository.save(member);
     }
 
-    // Transfers ownership to another ACTIVE member; only the current Owner can do this.
+    // Transfers ownership to another ACTIVE member; only the current Owner can do
+    // this.
     // The previous Owner remains ACTIVE and becomes a Moderator.
     @Transactional
     public void transferOwnership(String communityName, String newOwnerUsername) {
         User currentUser = userService.getCurrentUser();
-        Community community = communitySupport.getActiveCommunityForMembership(communityName);
+        Community community = communitySupport.getActiveCommunity(communityName);
 
-        CommunityMember currentMembership =
-                getExistingMembership(community, currentUser);
+        CommunityMember currentMembership = getExistingMembership(community, currentUser);
         validateActiveMembership(currentMembership);
         validateOwner(currentMembership, "Only the community owner can transfer ownership");
 
@@ -309,12 +319,10 @@ public class CommunityMemberService {
         if (targetUser.getId().equals(currentUser.getId())) {
             throw new CommunityException(
                     CommunityErrorCode.FORBIDDEN,
-                    "You are already the owner of this community"
-            );
+                    "You are already the owner of this community");
         }
 
-        CommunityMember targetMembership =
-                getExistingMembership(community, targetUser);
+        CommunityMember targetMembership = getExistingMembership(community, targetUser);
         validateActiveMembership(targetMembership);
 
         community.setOwner(targetUser);
@@ -326,20 +334,19 @@ public class CommunityMemberService {
         memberRepository.save(currentMembership);
     }
 
-    // Picks a Moderator first, then a Member; within each group, the earliest joinedAt is preferred.
+    // Picks a Moderator first, then a Member; within each group, the earliest
+    // joinedAt is preferred.
     private void transferOwnershipBeforeLeaving(Community community) {
         CommunityMember successor = memberRepository
                 .findFirstByCommunityAndRoleAndStatusOrderByJoinedAtAsc(
                         community,
                         CommunityRole.MODERATOR,
-                        MembershipStatus.ACTIVE
-                )
+                        MembershipStatus.ACTIVE)
                 .orElseGet(() -> memberRepository
                         .findFirstByCommunityAndRoleAndStatusOrderByJoinedAtAsc(
                                 community,
                                 CommunityRole.MEMBER,
-                                MembershipStatus.ACTIVE
-                        )
+                                MembershipStatus.ACTIVE)
                         .orElse(null));
 
         if (successor == null && community.getVisibility() == CommunityVisibility.PRIVATE) {
@@ -348,6 +355,10 @@ public class CommunityMemberService {
 
         // If no other members remain, the community temporarily has no Owner.
         community.setOwner(successor == null ? null : successor.getUser());
+        if (successor == null) {
+            // An ownerless public community has nobody to review join requests.
+            community.setRequiresJoinApproval(false);
+        }
         communityRepository.save(community);
         if (successor == null) {
             return;
@@ -357,7 +368,8 @@ public class CommunityMemberService {
         memberRepository.save(successor);
     }
 
-    // Creates a new membership with the Owner role if the community has no ACTIVE Owner.
+    // Creates a new membership with the Owner role if the community has no ACTIVE
+    // Owner.
     private CommunityMember createMembership(Community community, User user) {
         CommunityMember member = CommunityMember.builder()
                 .community(community)
@@ -370,7 +382,8 @@ public class CommunityMemberService {
         return memberRepository.save(member);
     }
 
-    // Reactivates a LEFT/KICKED membership and determines the role based on the current Owner.
+    // Reactivates a LEFT/KICKED membership and determines the role based on the
+    // current Owner.
     private void reactivateMembership(CommunityMember member) {
         member.setRole(determineRoleForJoining(member.getCommunity(), member.getUser()));
         member.setStatus(MembershipStatus.ACTIVE);
@@ -380,13 +393,13 @@ public class CommunityMemberService {
         memberRepository.save(member);
     }
 
-    // The joining user becomes Owner if the community has no ACTIVE Owner; otherwise Member.
+    // The joining user becomes Owner if the community has no ACTIVE Owner;
+    // otherwise Member.
     private CommunityRole determineRoleForJoining(Community community, User user) {
         boolean hasActiveOwner = memberRepository.existsByCommunityAndRoleAndStatus(
                 community,
                 CommunityRole.OWNER,
-                MembershipStatus.ACTIVE
-        );
+                MembershipStatus.ACTIVE);
 
         if (!hasActiveOwner) {
             community.setOwner(user);
@@ -402,7 +415,8 @@ public class CommunityMemberService {
         }
     }
 
-    // Rejects leave/kick operations if the member is the Owner; the Owner is handled separately when leaving on their own.
+    // Rejects leave/kick operations if the member is the Owner; the Owner is
+    // handled separately when leaving on their own.
     private void validateCanLeave(CommunityMember member) {
         if (member.getRole() == CommunityRole.OWNER) {
             throw new CommunityException(CommunityErrorCode.OWNER_CANNOT_LEAVE);

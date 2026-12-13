@@ -1,5 +1,6 @@
 package com.discuss.discuss.service.media;
 
+import com.discuss.discuss.service.media.ImageService.StoredChatImage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Component;
@@ -28,7 +29,7 @@ public class AttachmentMediaService {
         byte[] bytes = file.getBytes();
         String contentType = detectMedia(bytes);
         if (contentType.startsWith("image/")) {
-            var image = images.storeChatImage(messageId, bytes, contentType, filename);
+            StoredChatImage image = images.storeChatImage(messageId, bytes, contentType, filename);
             return new StoredAttachment(image.objectKey(), image.filename(), image.contentType());
         }
 
@@ -38,6 +39,12 @@ public class AttachmentMediaService {
 
     public String getChatAttachmentUrl(String objectKey) {
         return storage.getPresignedUrl(objectKey, 2);
+    }
+
+    public String getChatAttachmentDownloadUrl(String objectKey, String filename) {
+        String disposition = ContentDisposition.attachment()
+                .filename(normalizeFilename(filename), StandardCharsets.UTF_8).build().toString();
+        return storage.getPresignedUrl(objectKey, 2, Map.of("response-content-disposition", disposition));
     }
 
     private String normalizeFilename(String filename) {

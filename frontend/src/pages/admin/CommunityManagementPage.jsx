@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Eye, LockKeyhole, Unlock } from 'lucide-react';
 import EntityBanner from '../../components/ui/EntityBanner';
+import { AdminColumnChart, AdminDistributionChart } from '../../components/admin/AdminActivityCharts.jsx';
+import { listAdminPosts } from '../../services/adminPostService.js';
 import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
 import { getAdminCommunityDetail, listAdminCommunities, lockAdminCommunity, searchAdminCommunities, unlockAdminCommunity } from '../../services/adminCommunityService.js';
@@ -31,6 +33,34 @@ export function CommunityDetailPage() {
   </AdminDetailPage>;
 }
 
+const postStatuses = [
+  { status: 'PUBLISHED', label: 'Đã đăng' },
+  { status: 'HIDDEN', label: 'Đã ẩn' },
+  { status: 'DELETED', label: 'Đã xóa' },
+];
+
+function CommunityActivityCharts({ name, memberCount }) {
+  const posts = useAdminResource(useCallback(
+    () => Promise.all(postStatuses.map(async ({ status, label }) => {
+      const result = await listAdminPosts({ communityName: name, status, size: 1 });
+      return { label, value: result.totalElements };
+    })),
+    [name],
+  ));
+
+  return (
+    <aside className="admin-record-stack" aria-label="Thống kê cộng đồng">
+      <AdminColumnChart title="Quy mô cộng đồng" items={[
+        { label: 'Thành viên', value: memberCount },
+        { label: 'Bài đã đăng', value: posts.data?.[0].value },
+      ]} />
+      <AdminDistributionChart title="Bài viết theo trạng thái" items={posts.data ?? []}
+        emptyMessage={posts.loading ? 'Đang tải số liệu…' : 'Chưa có số liệu'} />
+      {posts.error && <AdminErrorState error={posts.error} retry={posts.reload} />}
+    </aside>
+  );
+}
+
 function CommunityDetailContent({ communityId }) {
   const detail = useAdminResource(useCallback(() => getAdminCommunityDetail(communityId), [communityId]));
 
@@ -50,30 +80,35 @@ function CommunityDetailContent({ communityId }) {
           <AdminStatusBadge status={community.status} />
         </div>
       </header>
-      <section className="admin-community-detail-section" aria-labelledby="admin-community-information-title">
-        <h2 id="admin-community-information-title">Thông tin cộng đồng</h2>
-        <AdminFields items={[
-          ['ID cộng đồng', community.id],
-          ['Mô tả', community.description || '—'],
-          ['Nội quy', community.rules || '—'],
-          ['ID danh mục', community.categoryId],
-          ['Quyền hiển thị', community.visibility === 'PUBLIC' ? 'Công khai' : community.visibility === 'PRIVATE' ? 'Riêng tư' : '—'],
-          ['Thành viên', adminNumber(community.memberCount)],
-          ['Ngày tạo', adminDate(community.createdAt)],
-        ]} />
-      </section>
+      <div className="admin-record-columns">
+        <div className="admin-record-stack">
+          <section className="admin-community-detail-section" aria-labelledby="admin-community-information-title">
+            <h2 id="admin-community-information-title">Thông tin cộng đồng</h2>
+            <AdminFields items={[
+              ['ID cộng đồng', community.id],
+              ['Mô tả', community.description || '—'],
+              ['Nội quy', community.rules || '—'],
+              ['ID danh mục', community.categoryId],
+              ['Quyền hiển thị', community.visibility === 'PUBLIC' ? 'Công khai' : community.visibility === 'PRIVATE' ? 'Riêng tư' : '—'],
+              ['Thành viên', adminNumber(community.memberCount)],
+              ['Ngày tạo', adminDate(community.createdAt)],
+            ]} />
+          </section>
 
-      <section className="admin-community-detail-section" aria-labelledby="admin-community-owner-title">
-        <h2 id="admin-community-owner-title">Chủ cộng đồng</h2>
-        <div className="admin-community-owner-profile">
-          <AdminAvatar name={owner.displayName || owner.username || 'Chủ cộng đồng'} src={owner.avatarUrl} />
-          <AdminFields items={[
-            ['ID người dùng', owner.userId],
-            ['Tên người dùng', owner.username ? `@${owner.username}` : '—'],
-            ['Tên hiển thị', owner.displayName],
-          ]} />
+          <section className="admin-community-detail-section" aria-labelledby="admin-community-owner-title">
+            <h2 id="admin-community-owner-title">Chủ cộng đồng</h2>
+            <div className="admin-community-owner-profile">
+              <AdminAvatar name={owner.displayName || owner.username || 'Chủ cộng đồng'} src={owner.avatarUrl} />
+              <AdminFields items={[
+                ['ID người dùng', owner.userId],
+                ['Tên người dùng', owner.username ? `@${owner.username}` : '—'],
+                ['Tên hiển thị', owner.displayName],
+              ]} />
+            </div>
+          </section>
         </div>
-      </section>
+        <CommunityActivityCharts name={community.name} memberCount={community.memberCount} />
+      </div>
     </div>
   );
 }
