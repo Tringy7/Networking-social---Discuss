@@ -5,6 +5,8 @@ import com.discuss.discuss.entity.CommunityMember;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.enums.CommunityRole;
 import com.discuss.discuss.enums.MembershipStatus;
+import com.discuss.discuss.enums.CommunityStatus;
+import com.discuss.discuss.enums.CommunityVisibility;
 import com.discuss.discuss.enums.UserStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +19,33 @@ import java.util.List;
 import java.util.Optional;
 
 public interface CommunityMemberRepository extends JpaRepository<CommunityMember, Long> {
+
+    interface PublicProfileCommunity {
+        String getName();
+        CommunityRole getRole();
+        long getMemberCount();
+    }
+
+    @Query("""
+            select c.name as name,
+                   cm.role as role,
+                   (select count(activeMember.id) from CommunityMember activeMember
+                    where activeMember.community = c and activeMember.status = :activeStatus) as memberCount
+            from CommunityMember cm
+            join cm.community c
+            where cm.user.id = :userId
+              and cm.status = :activeStatus
+              and c.status = :communityStatus
+              and c.visibility = :visibility
+            order by cm.joinedAt desc
+            """)
+    List<PublicProfileCommunity> findPublicProfileCommunities(
+            @Param("userId") Long userId,
+            @Param("activeStatus") MembershipStatus activeStatus,
+            @Param("communityStatus") CommunityStatus communityStatus,
+            @Param("visibility") CommunityVisibility visibility,
+            Pageable pageable
+    );
 
     long countByCommunityAndStatus(Community community, MembershipStatus status);
 

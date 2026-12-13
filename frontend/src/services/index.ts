@@ -24,10 +24,20 @@ interface UserResponse {
     location?: string | null;
     dateOfBirth?: string | null;
     gender?: string;
+    website?: string | null;
+    occupation?: string | null;
+    interests?: string | null;
   };
   privacySettings?: {
     showDateOfBirth?: boolean;
     showLocation?: boolean;
+    showBio?: boolean;
+    showEmail?: boolean;
+    showGender?: boolean;
+    showWebsite?: boolean;
+    showOccupation?: boolean;
+    showInterests?: boolean;
+    showCommunities?: boolean;
   };
 }
 
@@ -35,6 +45,7 @@ interface PublicUserProfileResponse {
   userId: string | number;
   username: string;
   joinedAt: string;
+  email?: string | null;
   profile: {
     displayName?: string | null;
     bio?: string | null;
@@ -43,7 +54,11 @@ interface PublicUserProfileResponse {
     dateOfBirth?: string | null;
     gender?: string | null;
     location?: string | null;
+    website?: string | null;
+    occupation?: string | null;
+    interests?: string | null;
   } | null;
+  communities?: NonNullable<User['communities']>;
   reputation?: User['reputation'];
   role: User['role'];
 }
@@ -172,16 +187,27 @@ export const userService = {
       id: String(response.userId),
       username: response.username,
       displayName: profile?.displayName || response.username,
-      email: '',
+      email: response.email || '',
       avatarUrl: profile?.avatar || '',
       bannerUrl: profile?.banner || '',
       bio: profile?.bio || '',
       location: profile?.location || undefined,
       dateOfBirth: profile?.dateOfBirth || undefined,
       gender: profile?.gender || undefined,
+      website: profile?.website || undefined,
+      occupation: profile?.occupation || undefined,
+      interests: profile?.interests || undefined,
+      communities: response.communities || [],
       privacy: {
         showDateOfBirth: Boolean(profile?.dateOfBirth),
         showLocation: Boolean(profile?.location),
+        showBio: Boolean(profile?.bio),
+        showEmail: Boolean(response.email),
+        showGender: Boolean(profile?.gender),
+        showWebsite: Boolean(profile?.website),
+        showOccupation: Boolean(profile?.occupation),
+        showInterests: Boolean(profile?.interests),
+        showCommunities: Boolean(response.communities?.length),
       },
       role: response.role,
       status: 'ACTIVE',
@@ -196,17 +222,17 @@ export const userService = {
       displayName: data.displayName,
       bio: data.bio,
       location: data.location,
+      website: data.website,
+      occupation: data.occupation,
+      interests: data.interests,
       dateOfBirth: data.dateOfBirth || null,
       gender: data.gender ? API_GENDERS[data.gender] || data.gender : undefined,
       showDateOfBirth: data.privacy?.showDateOfBirth,
       showLocation: data.privacy?.showLocation,
     }),
 
-  updatePrivacy: (privacy: Partial<Pick<User['privacy'], 'showDateOfBirth' | 'showLocation'>>) =>
-    apiClient.patch<Pick<User['privacy'], 'showDateOfBirth' | 'showLocation'>>('/users/me/settings/privacy', {
-      showDateOfBirth: privacy.showDateOfBirth,
-      showLocation: privacy.showLocation,
-    }),
+  updatePrivacy: (privacy: Partial<User['privacy']>) =>
+    apiClient.patch<Partial<User['privacy']>>('/users/me/settings/privacy', privacy),
 
   uploadAvatar: (file: File) => {
     const formData = new FormData();

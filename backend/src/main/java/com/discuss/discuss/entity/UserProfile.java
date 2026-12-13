@@ -52,6 +52,15 @@ public class UserProfile {
     @Column(length = 100)
     private String location;
 
+    @Column(length = 255)
+    private String website;
+
+    @Column(length = 100)
+    private String occupation;
+
+    @Column(length = 300)
+    private String interests;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

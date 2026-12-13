@@ -36,7 +36,10 @@ public class UserMapper {
                     this.minioService.buildFileUrl(profile.getBanner()),
                     profile.getDateOfBirth(),
                     profile.getGender(),
-                    profile.getLocation()
+                    profile.getLocation(),
+                    profile.getWebsite(),
+                    profile.getOccupation(),
+                    profile.getInterests()
             );
         }
 
@@ -45,7 +48,14 @@ public class UserMapper {
         if (privacySettings != null) {
             privacySettingsDTO = new UserInfoResponseDTO.PrivacySettings(
                     privacySettings.isShowDateOfBirth(),
-                    privacySettings.isShowLocation()
+                    privacySettings.isShowLocation(),
+                    privacySettings.isShowBio(),
+                    privacySettings.isShowEmail(),
+                    privacySettings.isShowGender(),
+                    privacySettings.isShowWebsite(),
+                    privacySettings.isShowOccupation(),
+                    privacySettings.isShowInterests(),
+                    privacySettings.isShowCommunities()
             );
         }
 
@@ -71,8 +81,14 @@ public class UserMapper {
     public PublicUserProfileResponseDTO toPublicUserProfileResponse(
             User user,
             UserProfile profile,
+            String email,
+            String bio,
             String dateOfBirth,
+            com.discuss.discuss.enums.Gender gender,
             String location,
+            String website,
+            String occupation,
+            String interests,
             UserReputationDTO reputation
     ) {
         PublicUserProfileResponseDTO.Profile profileDTO = null;
@@ -80,12 +96,15 @@ public class UserMapper {
         if (profile != null) {
             profileDTO = new PublicUserProfileResponseDTO.Profile(
                     profile.getDisplayName(),
-                    profile.getBio(),
+                    bio,
                     profile.getAvatar(),
                     profile.getBanner(),
                     dateOfBirth,
-                    profile.getGender(),
-                    location
+                    gender,
+                    location,
+                    website,
+                    occupation,
+                    interests
             );
         }
 
@@ -93,8 +112,11 @@ public class UserMapper {
                 user.getId(),
                 user.getUsername(),
                 user.getCreatedAt(),
+                email,
+                user.getRole(),
                 profileDTO,
-                reputation
+                reputation,
+                java.util.List.of()
         );
     }
 }

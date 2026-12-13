@@ -5,6 +5,13 @@ export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'PENDING' | 'LOC
 export interface PrivacySettings {
   showDateOfBirth: boolean;
   showLocation: boolean;
+  showBio: boolean;
+  showEmail: boolean;
+  showGender: boolean;
+  showWebsite: boolean;
+  showOccupation: boolean;
+  showInterests: boolean;
+  showCommunities: boolean;
 }
 
 export interface AppearanceSettings {
@@ -31,6 +38,10 @@ export interface User {
   location?: string;
   dateOfBirth?: string;
   gender?: string;
+  website?: string;
+  occupation?: string;
+  interests?: string;
+  communities?: { name: string; memberCount: number; role: 'OWNER' | 'MODERATOR' | 'MEMBER' }[];
   privacy: PrivacySettings;
   role: UserRole;
   status: AccountStatus;

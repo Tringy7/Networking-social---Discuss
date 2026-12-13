@@ -17,7 +17,17 @@ public class UserPrivacyService {
     private final UserService userService;
 
     @Transactional
-    public UserInfoResponseDTO.PrivacySettings updateMyPrivacy(Boolean showDateOfBirth, Boolean showLocation) {
+    public UserInfoResponseDTO.PrivacySettings updateMyPrivacy(
+            Boolean showDateOfBirth,
+            Boolean showLocation,
+            Boolean showBio,
+            Boolean showEmail,
+            Boolean showGender,
+            Boolean showWebsite,
+            Boolean showOccupation,
+            Boolean showInterests,
+            Boolean showCommunities
+    ) {
         User user = userService.getCurrentUser();
         UserPrivacySettings settings = privacyRepository.findByUser(user)
                 .orElseGet(() -> UserPrivacySettings.builder()
@@ -32,12 +42,27 @@ public class UserPrivacyService {
         if (showLocation != null) {
             settings.setShowLocation(showLocation);
         }
-        if (showDateOfBirth != null || showLocation != null) {
+        if (showBio != null) settings.setShowBio(showBio);
+        if (showEmail != null) settings.setShowEmail(showEmail);
+        if (showGender != null) settings.setShowGender(showGender);
+        if (showWebsite != null) settings.setShowWebsite(showWebsite);
+        if (showOccupation != null) settings.setShowOccupation(showOccupation);
+        if (showInterests != null) settings.setShowInterests(showInterests);
+        if (showCommunities != null) settings.setShowCommunities(showCommunities);
+        if (showDateOfBirth != null || showLocation != null || showBio != null || showEmail != null
+                || showGender != null || showWebsite != null || showOccupation != null
+                || showInterests != null || showCommunities != null) {
             privacyRepository.save(settings);
         }
 
         return new UserInfoResponseDTO.PrivacySettings(
-                settings.isShowDateOfBirth(), settings.isShowLocation());
+                settings.isShowDateOfBirth(), settings.isShowLocation(), settings.isShowBio(),
+                settings.isShowEmail(), settings.isShowGender(), settings.isShowWebsite(),
+                settings.isShowOccupation(), settings.isShowInterests(), settings.isShowCommunities());
+    }
+
+    public UserInfoResponseDTO.PrivacySettings updateMyPrivacy(Boolean showDateOfBirth, Boolean showLocation) {
+        return updateMyPrivacy(showDateOfBirth, showLocation, null, null, null, null, null, null, null);
     }
 
     @Transactional
