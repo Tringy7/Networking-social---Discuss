@@ -10,6 +10,7 @@ import com.discuss.discuss.service.post.PostSupport;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,16 +34,19 @@ public class NotificationOutboxWorker {
     private final EntityManager entities;
     private final PostSupport postSupport;
     private final TransactionTemplate transaction;
+    private final ApplicationEventPublisher publisher;
 
     public NotificationOutboxWorker(OutboxEventRepository events, NotificationRepository notifications,
                                     CommunityMemberRepository memberships, EntityManager entities,
-                                    PostSupport postSupport, PlatformTransactionManager transactionManager) {
+                                    PostSupport postSupport, PlatformTransactionManager transactionManager,
+                                    ApplicationEventPublisher publisher) {
         this.events = events;
         this.notifications = notifications;
         this.memberships = memberships;
         this.entities = entities;
         this.postSupport = postSupport;
         this.transaction = new TransactionTemplate(transactionManager);
+        this.publisher = publisher;
     }
 
     Optional<LocalDateTime> processDueNotificationEvents() {
@@ -79,6 +83,12 @@ public class NotificationOutboxWorker {
                     saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.COMMUNITY_LOCKED, community.getName());
                 }
             }
+            case COMMUNITY_UNLOCKED -> {
+                Community community = entities.find(Community.class, event.getCommunityId());
+                if (community != null) {
+                    saveRecipientNotification(event, event.getWarningRecipientId(), NotificationType.COMMUNITY_UNLOCKED, community.getName());
+                }
+            }
             case COMMUNITY_JOINED -> notifyMembershipDecision(event,
                     NotificationType.COMMUNITY_JOIN_CONFIRMED, NotificationType.COMMUNITY_MEMBER_JOINED);
             case COMMUNITY_JOIN_REQUESTED -> notifyMembershipDecision(event,
@@ -86,6 +96,7 @@ public class NotificationOutboxWorker {
             case COMMUNITY_JOIN_APPROVED -> notifyMembershipDecision(event,
                     NotificationType.COMMUNITY_JOIN_APPROVED, NotificationType.COMMUNITY_MEMBER_JOINED);
             case COMMUNITY_JOIN_REJECTED -> notifyMembershipDecision(event, NotificationType.COMMUNITY_JOIN_REJECTED, null);
+            case USER_FOLLOWED -> notifyNewFollower(event);
         }
         event.setStatus(OutboxStatus.COMPLETED);
         event.setProcessedAt(LocalDateTime.now());
@@ -159,13 +170,31 @@ public class NotificationOutboxWorker {
                 community == null ? null : community.getName());
     }
 
+    private void notifyNewFollower(OutboxEvent event) {
+        User recipient = entities.find(User.class, event.getTargetUserId());
+        User actor = entities.find(User.class, event.getActorId());
+        if (recipient == null || actor == null || recipient.getStatus() != UserStatus.ACTIVE
+                || actor.getStatus() != UserStatus.ACTIVE || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        List<Boolean> preferences = entities.createQuery("""
+                select preference.newFollowerEnabled from UserNotificationPreference preference
+                where preference.user.id = :userId
+                """, Boolean.class).setParameter("userId", recipient.getId()).getResultList();
+        if (!preferences.isEmpty() && !preferences.get(0)) {
+            return;
+        }
+        saveRecipientNotification(event, recipient.getId(), NotificationType.NEW_FOLLOWER, null);
+    }
+
     private void saveRecipientNotification(OutboxEvent event, Long recipient, NotificationType type, String communityName) {
-        notifications.save(Notification.builder()
+        Notification notification = notifications.save(Notification.builder()
                 .eventId(event.getId()).recipientId(recipient)
                 .actor(entities.getReference(User.class, event.getActorId())).type(type)
                 .postId(event.getPostId()).commentId(event.getCommentId()).communityName(communityName)
                 .reportId(event.getReportId()).reportTargetType(event.getReportTargetType())
                 .reportStatus(event.getReportStatus()).build());
+        publisher.publishEvent(new NotificationPublisher.Changed(recipient, notification.getId()));
     }
 
     private boolean isPostPublishedInActiveCommunity(Post post) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
+import VideoPlayer from '../common/VideoPlayer';
 import './postContent.css';
 
 function LightboxImage({ url, alt }: { url: string; alt: string }) {
@@ -15,7 +16,7 @@ function LightboxImage({ url, alt }: { url: string; alt: string }) {
 }
 
 export default function ImageLightbox({ images, index, onChange, onClose }: {
-  images: { url: string; alt?: string; downloadUrl?: string }[];
+  images: { url: string; alt?: string; downloadUrl?: string; type?: 'image' | 'video' }[];
   index: number; onChange: (index: number) => void; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -38,7 +39,9 @@ export default function ImageLightbox({ images, index, onChange, onClose }: {
     }}>
     <button autoFocus type="button" className="post-lightbox-close" aria-label="Đóng ảnh" onClick={onClose}><X /></button>
     {current.downloadUrl && <a className="post-lightbox-download" href={current.downloadUrl} download aria-label="Tải ảnh xuống"><Download /></a>}
-    <LightboxImage key={current.url} url={current.url} alt={current.alt || `Ảnh ${index + 1}`} />
+    {current.type === 'video'
+      ? <div className="post-lightbox-video"><VideoPlayer compact key={current.url} src={current.url} label={current.alt || `Video ${index + 1}`} /></div>
+      : <LightboxImage key={current.url} url={current.url} alt={current.alt || `Ảnh ${index + 1}`} />}
     {images.length > 1 && <>
       <button type="button" className="post-lightbox-prev" aria-label="Ảnh trước" onClick={() => move(-1)}><ChevronLeft /></button>
       <button type="button" className="post-lightbox-next" aria-label="Ảnh tiếp" onClick={() => move(1)}><ChevronRight /></button>

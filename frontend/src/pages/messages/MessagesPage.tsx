@@ -5,6 +5,9 @@ import { chatService, type ChatEntry, type ChatThread } from '../../services/cha
 import { useChatStore } from '../../store/useChatStore';
 import ReportModal from '../../components/post/ReportModal';
 import ImageLightbox from '../../components/post/ImageLightbox';
+import { followService } from '../../services';
+import { useAuthStore } from '../../store/useAuthStore';
+import type { FollowUser } from '../../types';
 import './messages.css';
 
 function createChatClientId(): number {
@@ -76,6 +79,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
   onNavigate?: () => void;
 }) {
   const peer = target.to?.trim() ?? '';
+  const currentUserId = useAuthStore(state => state.user?.id);
   const threads = useChatStore(state => state.threads);
   const refreshConversations = useChatStore(state => state.refreshConversations);
   const id = Number(target.id) || threads.find(item => item.peer.toLowerCase() === peer.toLowerCase())?.id || 0;
@@ -86,8 +90,12 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
   const composer = useRef<HTMLTextAreaElement>(null);
   const thread = threads.find(item => item.id === id);
   const [query, setQuery] = useState('');
+  const [showFollowSuggestions, setShowFollowSuggestions] = useState(false);
   const [composing, setComposing] = useState(false);
   const [recipient, setRecipient] = useState('');
+  const [followedUsers, setFollowedUsers] = useState<FollowUser[]>([]);
+  const [followedUsersLoading, setFollowedUsersLoading] = useState(false);
+  const [followedUsersError, setFollowedUsersError] = useState(false);
   const [tab, setTab] = useState<'chat' | 'hidden'>('chat');
   const [history, setHistory] = useState<{ id: number; entries: ChatEntry[]; hasMore: boolean }>({ id: 0, entries: [], hasMore: false });
   const [draft, setDraft] = useState('');
@@ -283,6 +291,10 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
   const peerUsername = thread?.peer || peer;
   const peerName = thread?.peerDisplayName?.trim() || peerUsername;
   const choosingRecipient = composing && !id && !peer;
+  const followedSearchMatches = followedUsers.filter(user =>
+    `${user.displayName} ${user.username}`.toLocaleLowerCase('vi-VN')
+      .includes(query.trim().toLocaleLowerCase('vi-VN'))
+  ).slice(0, 5);
   const displayedEntries = entries.filter(entry => entry.text !== null || entry.recalled || entry.attachments.length > 0);
   const viewingEntry = lightbox?.conversationId === id
     ? displayedEntries.find(entry => entry.id === lightbox.messageId && !entry.recalled)
@@ -296,6 +308,23 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
   const peerStatus = thread?.blocked ? 'Đã chặn nhắn tin'
     : thread?.online ? 'Đang trực tuyến'
     : thread ? 'Tin nhắn riêng' : 'Tin nhắn mới';
+
+  useEffect(() => {
+    if (!showFollowSuggestions || !currentUserId) {
+      setFollowedUsers([]);
+      setFollowedUsersLoading(false);
+      setFollowedUsersError(false);
+      return;
+    }
+    let active = true;
+    setFollowedUsersLoading(true);
+    setFollowedUsersError(false);
+    followService.listFollowing(String(currentUserId), 0, 100)
+      .then(page => { if (active) setFollowedUsers(page.content); })
+      .catch(() => { if (active) setFollowedUsersError(true); })
+      .finally(() => { if (active) setFollowedUsersLoading(false); });
+    return () => { active = false; };
+  }, [showFollowSuggestions, currentUserId]);
 
   function selectThread(next: Record<string, string>) {
     clearFileDrag();
@@ -355,10 +384,37 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
               <button type="button" data-tip="Tin nhắn mới" aria-label="Tin nhắn mới" onClick={openComposer} disabled={busy}><Plus size={19} /></button>
             </>}
           </nav>
-          <label className="chat-search">
-            <Search size={16} aria-hidden="true" />
-            <input type="search" aria-label="Tìm cuộc trò chuyện" placeholder="Tìm theo tên người dùng" value={query} onChange={event => setQuery(event.target.value)} />
-          </label>
+          <div className="chat-search-wrap" onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShowFollowSuggestions(false);
+          }}>
+            <label className="chat-search">
+              <Search size={16} aria-hidden="true" />
+              <input type="search" aria-label="Tìm cuộc trò chuyện" placeholder="Tìm theo tên người dùng" value={query}
+                onFocus={() => { setShowFollowSuggestions(true); setFollowedUsersLoading(true); }}
+                onChange={event => { setQuery(event.target.value); setShowFollowSuggestions(true); }}
+                onKeyDown={event => { if (event.key === 'Escape') setShowFollowSuggestions(false); }} />
+            </label>
+            {showFollowSuggestions && <div className="chat-follow-suggestions" aria-label="Gợi ý người bạn đang theo dõi">
+              <strong className="chat-follow-suggestions-title">Gợi ý</strong>
+              {followedUsersLoading && <p role="status">Đang tải người bạn theo dõi…</p>}
+              {followedUsersError && <p role="status">Không tải được danh sách đang theo dõi.</p>}
+              {!followedUsersLoading && !followedUsersError && followedSearchMatches.map(user =>
+                <button type="button" key={user.id} onMouseDown={event => event.preventDefault()} onClick={() => {
+                  setShowFollowSuggestions(false);
+                  setComposing(false);
+                  setTab('chat');
+                  selectThread({ to: user.username });
+                }}>
+                  <ChatAvatar name={user.displayName || user.username} />
+                  <span><strong>{user.displayName || user.username}</strong><small>@{user.username}</small></span>
+                </button>
+              )}
+              {!followedUsersLoading && !followedUsersError && followedUsers.length === 0
+                && <p>Chưa có người bạn đang theo dõi.</p>}
+              {!followedUsersLoading && !followedUsersError && followedUsers.length > 0
+                && followedSearchMatches.length === 0 && <p>Không tìm thấy người đang theo dõi phù hợp.</p>}
+            </div>}
+          </div>
         </div>
         <div className="chat-thread-list">
           {loading && <><span className="sr-only" role="status">Đang tải hộp thư…</span>
@@ -407,7 +463,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
             setComposing(false);
           }}>
             <label htmlFor="chat-recipient">Tên người nhận</label>
-            <input id="chat-recipient" autoFocus autoComplete="off" maxLength={100} placeholder="Nhập tên người dùng" value={recipient}
+            <input id="chat-recipient" autoFocus autoComplete="off" maxLength={100} placeholder="Nhập username người nhận" value={recipient}
               onChange={event => setRecipient(event.target.value)} required />
             <div><button type="button" className="chat-control" onClick={() => setComposing(false)}>Hủy</button>
               <button type="submit" className="chat-primary" disabled={!recipient.trim()}>Tiếp tục</button></div>

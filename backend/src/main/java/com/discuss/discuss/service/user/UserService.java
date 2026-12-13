@@ -35,6 +35,15 @@ public class UserService {
                 .orElseThrow(() -> new AuthException(AuthErrorCode.USER_NOT_FOUND));
     }
 
+    /** Returns the active viewer for public reads, or null when the request is anonymous. */
+    @Transactional(readOnly = true)
+    public User getCurrentUserOrNull() {
+        return jwtService.getCurrentUserLogin()
+                .flatMap(userRepository::findByUsername)
+                .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+                .orElse(null);
+    }
+
     @Transactional(readOnly = true)
     public User getById(Long userId) {
         return userRepository.findById(userId)
@@ -50,6 +59,13 @@ public class UserService {
     @Transactional(readOnly = true)
     public User getActiveByUsername(String username) {
         User user = getByUsername(username);
+        requireStatus(user, UserStatus.ACTIVE);
+        return user;
+    }
+
+    @Transactional(readOnly = true)
+    public User getActiveById(Long id) {
+        User user = getById(id);
         requireStatus(user, UserStatus.ACTIVE);
         return user;
     }

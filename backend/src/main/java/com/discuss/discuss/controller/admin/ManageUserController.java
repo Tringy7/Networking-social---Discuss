@@ -33,7 +33,7 @@ public class ManageUserController {
     public ResponseEntity<PageResponseDTO<AdminResponse.UserItem>> getUsers(
             @RequestParam(required = false) @Pattern(regexp = "ACTIVE|SUSPENDED") String status,
             @RequestParam(required = false) UserRole role,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminUserService.getUsers(pageable, status, role));
     }
 
@@ -42,7 +42,7 @@ public class ManageUserController {
             @Valid @ModelAttribute AdminUserSearchRequestDTO request,
             @RequestParam(required = false) @Pattern(regexp = "ACTIVE|SUSPENDED") String status,
             @RequestParam(required = false) UserRole role,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminUserService.searchUsers(pageable, request.getSearch(), status, role));
     }
 

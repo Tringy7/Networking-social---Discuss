@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Users, MessagesSquare, FileText, MessageSquare, ShieldAlert, LockKeyhole } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '../../components/ui/Card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
+import { AdminActivityPreview, AdminColumnChart } from '../../components/admin/AdminActivityCharts.jsx';
+import AdminDashboardCharts from '../../components/admin/AdminDashboardCharts.jsx';
 import { useAdminData } from '../../components/admin/AdminDataContext.jsx';
 import { AdminErrorState, AdminLoadingSkeleton, AdminPageHeader, adminNumber } from '../../components/admin/AdminUI.jsx';
 
@@ -32,6 +34,11 @@ export default function AdminDashboardPage() {
           ))}
         </section>
       )}
+      <AdminDashboardCharts stats={stats} reports={reports} metrics={metrics} />
+      <div className="admin-dashboard-grid admin-activity-grid">
+        <AdminActivityPreview />
+        <AdminColumnChart title="Khối lượng nội dung" items={metrics.slice(2)} />
+      </div>
       <div className="admin-dashboard-grid">
         <section className="admin-surface" aria-labelledby="admin-review-title">
           <header className="admin-panel-heading">

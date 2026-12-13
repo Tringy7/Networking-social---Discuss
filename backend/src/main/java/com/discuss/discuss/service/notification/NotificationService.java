@@ -12,6 +12,7 @@ import com.discuss.discuss.repository.NotificationRepository;
 import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -33,6 +34,7 @@ public class NotificationService {
     private final UserService userService;
     private final PageMapper pageMapper;
     private final MinioService minioService;
+    private final ApplicationEventPublisher publisher;
 
     @Transactional(readOnly = true)
     public PageResponseDTO<NotificationResponseDTO> getCurrentUserNotifications(boolean unreadOnly, Pageable pageable, List<NotificationType> exclude) {
@@ -55,18 +57,27 @@ public class NotificationService {
     @Transactional
     public boolean markNotificationAsRead(Long id) {
         Long recipientId = userService.getCurrentUser().getId();
-        return repository.markRead(id, recipientId, LocalDateTime.now()) > 0
-                || repository.existsByIdAndRecipientId(id, recipientId);
+        if (repository.markRead(id, recipientId, LocalDateTime.now()) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+            return true;
+        }
+        return repository.existsByIdAndRecipientId(id, recipientId);
     }
 
     @Transactional
     public void markAllNotificationsAsRead() {
-        repository.markAllRead(userService.getCurrentUser().getId(), LocalDateTime.now());
+        Long recipientId = userService.getCurrentUser().getId();
+        if (repository.markAllRead(recipientId, LocalDateTime.now()) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+        }
     }
 
     @Transactional
     public void deleteCurrentUserReadNotifications() {
-        repository.deleteReadNotifications(userService.getCurrentUser().getId());
+        Long recipientId = userService.getCurrentUser().getId();
+        if (repository.deleteReadNotifications(recipientId) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+        }
     }
 
     private List<NotificationType> excludedTypes(List<NotificationType> exclude) {

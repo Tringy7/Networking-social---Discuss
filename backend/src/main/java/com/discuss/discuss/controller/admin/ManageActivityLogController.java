@@ -25,7 +25,7 @@ public class ManageActivityLogController {
             @RequestParam(required = false) @Positive Long actorUserId,
             @RequestParam(required = false) @Size(max = 80) String action,
             @RequestParam(required = false) @Size(max = 40) String targetType,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminActivityLogService.listActivityLogs(actorUserId, action, targetType, pageable));
     }
 }

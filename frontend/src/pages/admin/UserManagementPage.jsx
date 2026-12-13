@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import EntityBanner from '../../components/ui/EntityBanner';
 import { adminService } from '../../services';
 import { useAuthStore } from '../../store/useAuthStore';
+import { AdminColumnChart, AdminDistributionChart } from '../../components/admin/AdminActivityCharts.jsx';
 import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
 import {
@@ -62,32 +63,39 @@ function UserDetailContent({ userId }) {
           <div><h2>{displayName}</h2><p>@{user.username}</p></div>
         </div>
       </header>
-      <section className="admin-user-detail-section" aria-labelledby="admin-user-basic-title">
-        <h2 id="admin-user-basic-title">Thông tin tài khoản</h2>
-        <AdminFields items={[
-          ['ID người dùng', user.userId],
-          ['Ngày tham gia', adminDate(user.joinedAt)],
-        ]} />
-      </section>
+      <div className="admin-record-columns">
+        <div className="admin-record-stack">
+          <section className="admin-user-detail-section" aria-labelledby="admin-user-basic-title">
+            <h2 id="admin-user-basic-title">Thông tin tài khoản</h2>
+            <AdminFields items={[
+              ['ID người dùng', user.userId],
+              ['Ngày tham gia', adminDate(user.joinedAt)],
+            ]} />
+          </section>
 
-      <section className="admin-user-detail-section" aria-labelledby="admin-user-profile-title">
-        <h2 id="admin-user-profile-title">Giới thiệu</h2>
-        <AdminFields items={[
-          ['Tiểu sử', profile.bio || '—'],
-          ['Ngày sinh', profile.dateOfBirth ? adminDate(profile.dateOfBirth) : '—'],
-          ['Giới tính', profile.gender],
-          ['Địa điểm', profile.location],
-        ]} />
-      </section>
+          <section className="admin-user-detail-section" aria-labelledby="admin-user-profile-title">
+            <h2 id="admin-user-profile-title">Giới thiệu</h2>
+            <AdminFields items={[
+              ['Tiểu sử', profile.bio || '—'],
+              ['Ngày sinh', profile.dateOfBirth ? adminDate(profile.dateOfBirth) : '—'],
+              ['Giới tính', profile.gender],
+              ['Địa điểm', profile.location],
+            ]} />
+          </section>
 
-      <section className="admin-user-detail-section" aria-labelledby="admin-user-statistics-title">
-        <h2 id="admin-user-statistics-title">Hoạt động</h2>
-        <div className="admin-user-stat-grid">
-          <div><span>Bài viết</span><strong>{adminNumber(statistics.postCount)}</strong></div>
-          <div><span>Bình luận</span><strong>{adminNumber(statistics.commentCount)}</strong></div>
-          <div><span>Cộng đồng</span><strong>{adminNumber(statistics.communityCount)}</strong></div>
         </div>
-      </section>
+        <aside className="admin-record-stack" aria-label="Thống kê người dùng">
+          <AdminColumnChart title="Thống kê hoạt động" items={[
+            { label: 'Bài viết', value: statistics.postCount },
+            { label: 'Bình luận', value: statistics.commentCount },
+            { label: 'Cộng đồng', value: statistics.communityCount },
+          ]} />
+          <AdminDistributionChart title="Tỷ trọng bài viết và bình luận" items={[
+            { label: 'Bài viết', value: statistics.postCount },
+            { label: 'Bình luận', value: statistics.commentCount },
+          ]} />
+        </aside>
+      </div>
     </div>
   );
 }

@@ -7,15 +7,13 @@ const messagesByCode = {
   USERNAME_ALREADY_EXISTS: 'Tên người dùng đã được sử dụng.',
   EMAIL_ALREADY_EXISTS: 'Email đã được sử dụng.',
   ACCOUNT_ALREADY_EXISTS: 'Tài khoản đã tồn tại.',
+  ACCOUNT_ALREADY_ACTIVATED: 'Tài khoản đã được kích hoạt. Bạn có thể đăng nhập.',
   INVALID_VERIFICATION_CODE: 'Mã xác minh không chính xác hoặc đã hết hạn.',
   PASSWORD_RESET_NOT_SUPPORTED: 'Tài khoản này sử dụng Google để đăng nhập. Vui lòng đăng nhập bằng Google.',
   UNSUPPORTED_PROVIDER: 'Nhà cung cấp đăng nhập không được hỗ trợ.',
   PASSWORD_UNCHANGED: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
-  INVALID_REFRESH_TOKEN: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   INVALID_RESET_TOKEN: 'Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
-  REFRESH_TOKEN_EXPIRED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   REFRESH_TOKEN_REUSED: 'Phiên đăng nhập đã bị thu hồi vì lý do bảo mật. Vui lòng đăng nhập lại.',
-  REFRESH_TOKEN_MISSING: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   SOCIAL_VERIFICATION_FAILED: 'Không thể xác minh thông tin đăng nhập mạng xã hội. Vui lòng thử lại.',
   OTP_COOLDOWN: 'Vui lòng chờ trước khi yêu cầu gửi mã mới.',
   OTP_TOO_MANY_ATTEMPTS: 'Bạn đã nhập sai quá nhiều lần. Vui lòng yêu cầu mã mới.',
@@ -38,7 +36,7 @@ const messagesByCode = {
   OWNER_REQUIRED: 'Thao tác này yêu cầu quyền Chủ sở hữu.',
   JOIN_REQUEST_NOT_FOUND: 'Không tìm thấy yêu cầu tham gia.',
   JOIN_REQUEST_ALREADY_REVIEWED: 'Yêu cầu này đã được xử lý.',
-  JOIN_REQUESTS_PRIVATE_ONLY: 'Hàng đợi yêu cầu tham gia chỉ có ở cộng đồng riêng tư.',
+  JOIN_REQUESTS_PRIVATE_ONLY: 'Cộng đồng này không bật duyệt yêu cầu tham gia.',
   COMMUNITY_PRIVATE: 'Cộng đồng này đang ở chế độ riêng tư.',
   MEMBER_BANNED: 'Bạn đã bị cấm khỏi cộng đồng này.',
   MEMBER_KICKED: 'Bạn đã bị mời khỏi cộng đồng này và không thể tham gia lại.',
@@ -187,7 +185,7 @@ const statusMessages = {
 };
 
 function looksEnglish(message) {
-  return /^[\x00-\x7F]*$/.test(message) && /[a-z]/i.test(message);
+  return Array.from(message).every(character => character.charCodeAt(0) <= 0x7F) && /[a-z]/i.test(message);
 }
 
 export function translateValidationMessage(message) {

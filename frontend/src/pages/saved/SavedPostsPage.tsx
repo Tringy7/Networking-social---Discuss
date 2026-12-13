@@ -6,6 +6,7 @@ import { useToastStore } from '../../store/useToastStore';
 import type { Post } from '../../types';
 import ContextPanel from '../../components/layout/ContextPanel';
 import PostCard from '../../components/post/PostCardView';
+import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import PageHeader from '../../components/ui/PageHeader';
@@ -30,19 +31,29 @@ export function SavedPostsPage({ embedded = false }: { embedded?: boolean }) {
   const query = (params.get('q') ?? '').trim().slice(0, 200);
   const [draft, setDraft] = useState(query);
   const savedPosts = usePostStore(state => state.savedPosts);
+  const savedMeta = usePostStore(state => state.savedMeta);
   const hydrateSaved = usePostStore(state => state.hydrateSaved);
   const addToast = useToastStore(state => state.addToast);
-  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasCachedSaved = savedMeta?.query === query;
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(() => hasCachedSaved ? query : null);
+  const [loading, setLoading] = useState(() => !hasCachedSaved);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(() => hasCachedSaved ? savedMeta.page : 0);
+  const [hasMore, setHasMore] = useState(() => hasCachedSaved ? savedMeta.hasMore : false);
   const request = useRef(0);
   const groups = useMemo(() => groupBySavedDate(savedPosts), [savedPosts]);
 
   useEffect(() => setDraft(query), [query]);
   useEffect(() => {
+    const cached = usePostStore.getState().savedMeta;
+    if (retry === 0 && cached?.query === query) {
+      setLoadedQuery(query);
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true); setError(''); setLoadedQuery(null);
     hydrateSaved(0, query).then(more => {
@@ -77,7 +88,7 @@ export function SavedPostsPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <section className={`profile-library${embedded ? ' is-embedded' : ''}`} aria-label="Bài viết đã lưu" aria-busy={loading}>
-      {!embedded && <PageHeader title="Bài viết đã lưu" />}
+      {!embedded && <PageHeader icon={<Bookmark size={18} />} title="Bài viết đã lưu" />}
       <div className="workspace-columns"><div className="workspace-primary">
       <form className="library-toolbar saved-search" role="search" onSubmit={(event: FormEvent) => {
         event.preventDefault(); changeSearch(draft);
@@ -101,7 +112,12 @@ export function SavedPostsPage({ embedded = false }: { embedded?: boolean }) {
         {query ? <Button size="sm" variant="outline" onClick={() => changeSearch('')}>Xóa tìm kiếm</Button>
           : <Link className="library-link" to="/explore">Khám phá cộng đồng</Link>}
       </div>}
-      {loadedQuery === query && hasMore && !error && <Button variant="secondary" isLoading={loading} onClick={() => void loadMore()}>Xem thêm bài đã lưu</Button>}
+      <InfiniteScrollSentinel
+        hasMore={loadedQuery === query && hasMore && !error}
+        loading={loading && savedPosts.length > 0}
+        onLoadMore={loadMore}
+        label="Đang tải thêm bài đã lưu…"
+      />
       </div>
       <ContextPanel title="Thư viện đã lưu" items={[
         { label: query ? 'Kết quả đã tải' : 'Bài đã tải', value: loadedQuery === query ? savedPosts.length : undefined },
