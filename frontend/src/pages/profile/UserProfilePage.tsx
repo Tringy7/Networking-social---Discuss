@@ -3,6 +3,7 @@ import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useChatStore } from '../../store/useChatStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { usePostStore } from '../../store/usePostStore';
+import { useCommunityStore } from '../../store/useCommunityStore';
 import { useToastStore } from '../../store/useToastStore';
 import { followService, userService } from '../../services';
 import { User } from '../../types';
@@ -27,7 +28,6 @@ import {
   Share2,
   FileText,
   MessageSquare,
-  Award,
   BadgeCheck,
   Mail,
   UserRound,
@@ -35,12 +35,18 @@ import {
   Flag,
   Users,
   UserPlus,
+  Globe,
+  BriefcaseBusiness,
+  Heart,
+  ExternalLink,
+  Settings,
 } from 'lucide-react';
 
 const genderLabels: Record<string, string> = {
   MALE: 'Nam',
   FEMALE: 'Nữ',
   OTHER: 'Khác',
+  PREFER_NOT_TO_SAY: 'Không muốn tiết lộ',
 };
 
 const reputationRankLabels = {
@@ -55,6 +61,8 @@ export const UserProfilePage: React.FC = () => {
   const { username } = useParams<{ username: string }>();
   const { user: currentUser, authStatus, uploadAvatar, uploadBanner } = useAuthStore();
   const { posts, loadUserPosts } = usePostStore();
+  const myCommunities = useCommunityStore(state => state.myCommunities);
+  const hydrateMine = useCommunityStore(state => state.hydrateMine);
   const { addToast } = useToastStore();
 
   const [isAvatarEditorOpen, setIsAvatarEditorOpen] = useState(false);
@@ -65,6 +73,9 @@ export const UserProfilePage: React.FC = () => {
   const [profileLoading, setProfileLoading] = useState(true);
   const [followSummary, setFollowSummary] = useState<{ following: boolean; followersCount: number; followingCount: number } | null>(null);
   const [followSaving, setFollowSaving] = useState(false);
+  const [myCommunitiesLoading, setMyCommunitiesLoading] = useState(false);
+  const [myCommunitiesFailed, setMyCommunitiesFailed] = useState(false);
+  const [communityRetry, setCommunityRetry] = useState(0);
 
   const [postTotal, setPostTotal] = useState<number>();
   const [postPage, setPostPage] = useState(0);
@@ -81,6 +92,25 @@ export const UserProfilePage: React.FC = () => {
   }, [username, currentUser?.username, loadUserPosts, addToast]);
 
   const isMe = Boolean(currentUser && currentUser.username === username);
+  useEffect(() => {
+    if (!isMe || !currentUser?.id) {
+      setMyCommunitiesLoading(false);
+      setMyCommunitiesFailed(false);
+      return;
+    }
+    let active = true;
+    setMyCommunitiesLoading(true);
+    setMyCommunitiesFailed(false);
+    hydrateMine().catch((error: unknown) => {
+      if (!active) return;
+      setMyCommunitiesFailed(true);
+      addToast(error instanceof Error ? error.message : 'Không thể tải cộng đồng của bạn.', 'error');
+    }).finally(() => {
+      if (active) setMyCommunitiesLoading(false);
+    });
+    return () => { active = false; };
+  }, [addToast, communityRetry, currentUser?.id, hydrateMine, isMe]);
+
   const requestedTab = params.get('tab');
   const profileTab = requestedTab === 'about' || requestedTab === 'followers' || requestedTab === 'following'
     || (isMe && (requestedTab === 'saved' || requestedTab === 'reports'))
@@ -112,9 +142,19 @@ export const UserProfilePage: React.FC = () => {
           location: response.profile?.location || undefined,
           dateOfBirth: response.profile?.dateOfBirth || undefined,
           gender: response.profile?.gender || undefined,
+          website: response.profile?.website || undefined,
+          occupation: response.profile?.occupation || undefined,
+          interests: response.profile?.interests || undefined,
           privacy: {
             showDateOfBirth: response.privacySettings?.showDateOfBirth ?? false,
             showLocation: response.privacySettings?.showLocation ?? false,
+            showBio: response.privacySettings?.showBio ?? true,
+            showEmail: response.privacySettings?.showEmail ?? false,
+            showGender: response.privacySettings?.showGender ?? true,
+            showWebsite: response.privacySettings?.showWebsite ?? true,
+            showOccupation: response.privacySettings?.showOccupation ?? true,
+            showInterests: response.privacySettings?.showInterests ?? true,
+            showCommunities: response.privacySettings?.showCommunities ?? true,
           },
           role: response.role,
           status: response.status,
@@ -137,6 +177,21 @@ export const UserProfilePage: React.FC = () => {
       active = false;
     };
   }, [addToast, authStatus, currentUser, isMe, username]);
+
+  useEffect(() => {
+    if (!isMe || !profileUser || profileUser.username !== username) return;
+    const communities = myCommunities.map(community => ({
+      name: community.name,
+      memberCount: community.memberCount,
+      role: community.currentUserRole === 'OWNER' || community.currentUserRole === 'MODERATOR'
+        ? community.currentUserRole : 'MEMBER',
+    }));
+    setProfileUser(current => {
+      if (!current || current.username !== username
+          || JSON.stringify(current.communities) === JSON.stringify(communities)) return current;
+      return { ...current, communities };
+    });
+  }, [isMe, myCommunities, profileUser?.id, username]);
 
   useEffect(() => {
     if (!profileUser) return;
@@ -184,11 +239,26 @@ export const UserProfilePage: React.FC = () => {
   const birthDate = profileUser.dateOfBirth?.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1');
   const profileFacts = [
     { label: 'Tham gia từ', value: joinedLabel, icon: Calendar },
-    { label: 'Giới tính', value: genderLabel, icon: UserRound },
-    { label: 'Địa điểm', value: (isMe || profileUser.privacy.showLocation) && profileUser.location, icon: MapPin },
-    { label: 'Ngày sinh', value: (isMe || profileUser.privacy.showDateOfBirth) && birthDate, icon: Cake },
-    { label: 'Email · Chỉ mình bạn', value: isMe && profileUser.email, icon: Mail },
+    { label: 'Giới tính', value: profileUser.privacy.showGender ? genderLabel : undefined, icon: UserRound },
+    { label: 'Địa điểm', value: profileUser.privacy.showLocation ? profileUser.location : undefined, icon: MapPin },
+    { label: 'Ngày sinh', value: profileUser.privacy.showDateOfBirth ? birthDate : undefined, icon: Cake },
+    { label: 'Email', value: profileUser.privacy.showEmail ? profileUser.email : undefined, icon: Mail },
+    { label: 'Website', value: profileUser.privacy.showWebsite ? profileUser.website : undefined, icon: Globe },
+    { label: 'Nghề nghiệp / chuyên môn', value: profileUser.privacy.showOccupation ? profileUser.occupation : undefined, icon: BriefcaseBusiness },
+    { label: 'Sở thích', value: profileUser.privacy.showInterests ? profileUser.interests : undefined, icon: Heart },
   ];
+  const visibleCommunities = profileUser.privacy.showCommunities
+    ? profileUser.communities ?? []
+    : [];
+  const visibleBio = profileUser.privacy.showBio ? profileUser.bio.trim() : '';
+  const websiteHref = (profileUser.privacy.showWebsite) ? (() => {
+    try {
+      const website = new URL(profileUser.website ?? '');
+      return website.protocol === 'http:' || website.protocol === 'https:' ? website.href : undefined;
+    } catch {
+      return undefined;
+    }
+  })() : undefined;
 
   const handleShareProfile = () => {
     navigator.clipboard?.writeText(`${window.location.origin}/u/${encodeURIComponent(profileUser.username)}`);
@@ -281,7 +351,7 @@ export const UserProfilePage: React.FC = () => {
           {isMe && <TabsTrigger value="saved"><Bookmark size={16} /> Đã lưu</TabsTrigger>}
           {isMe && <TabsTrigger value="reports"><Flag size={16} /> Báo cáo của tôi</TabsTrigger>}
         </TabsList>
-        <TabsContent value="posts"><div className="workspace-columns">
+        <TabsContent value="posts"><div className="workspace-columns profile-workspace-columns">
         <section className="profile-activity min-w-0" aria-label="Bài viết">
           <div className="discussion-list discussion-cards">
             {userPosts.length > 0 ? (
@@ -305,49 +375,141 @@ export const UserProfilePage: React.FC = () => {
             finally { setPostsLoading(false); }
           }}>Xem thêm bài viết</Button>}
         </section>
-        <ContextPanel title="Tổng quan hồ sơ" subtitle={`@${profileUser.username}`} items={[
-          { label: 'Bài viết', value: postTotal },
-          { label: 'Điểm uy tín', value: reputation?.score },
-          { label: 'Tham gia từ', value: joinedLabel },
-        ]}>
-          {profileUser.bio.trim() && <p className="workspace-context-bio">{profileUser.bio}</p>}
-          {isMe && <Link to="/settings/profile">Chỉnh sửa hồ sơ</Link>}
+        <ContextPanel title="Tổng quan hồ sơ" subtitle={`@${profileUser.username}`} items={[]}>
+          {visibleBio && <p className="workspace-context-bio profile-ov-bio">{visibleBio}</p>}
+          <ul className="profile-ov-stats" aria-label="Thống kê hồ sơ">
+            <li><strong>{postTotal.toLocaleString('vi-VN')}</strong><span>Bài viết</span></li>
+            <li><strong>{(reputation?.score ?? profileUser.karma ?? 0).toLocaleString('vi-VN')}</strong><span>Điểm uy tín</span></li>
+            <li><Link to={`/u/${encodeURIComponent(profileUser.username)}?tab=followers`}><strong>{followSummary?.followersCount.toLocaleString('vi-VN') ?? '—'}</strong><span>Người theo dõi</span></Link></li>
+            <li><Link to={`/u/${encodeURIComponent(profileUser.username)}?tab=following`}><strong>{followSummary?.followingCount.toLocaleString('vi-VN') ?? '—'}</strong><span>Đang theo dõi</span></Link></li>
+          </ul>
+          <div className="profile-ov-rank">
+            <BadgeCheck size={16} aria-hidden="true" />
+            <span>{reputationRankLabels[reputation?.rank ?? 'MEMBER']}</span>
+            {reputation?.hasReputationBadge && <small>Huy hiệu uy tín</small>}
+          </div>
+          <ul className="profile-ov-facts">
+            {profileFacts.map(({ label, value, icon: Icon }) => value && (
+              <li key={label} title={`${label}: ${value}`}>
+                <Icon size={15} aria-hidden="true" />
+                <span className="sr-only">{label}: </span>
+                {label === 'Website' && websiteHref ? (
+                  <a href={websiteHref} target="_blank" rel="noreferrer noopener">{value}</a>
+                ) : <span>{label === 'Tham gia từ' ? `Tham gia ${value}` : label === 'Ngày sinh' ? `Sinh ngày ${value}` : value}</span>}
+              </li>
+            ))}
+          </ul>
+          {profileUser.privacy.showCommunities && <section className="profile-ov-communities" aria-labelledby="profile-community-heading">
+            <h3 id="profile-community-heading">Cộng đồng <span>{visibleCommunities.length}</span></h3>
+            {visibleCommunities.length ? (
+              <ul>
+                {visibleCommunities.map(community => (
+                  <li key={community.name}>
+                    <Link to={`/c/${encodeURIComponent(community.name)}`}>
+                      <span className="profile-ov-avatar" aria-hidden="true">{community.name.charAt(0).toUpperCase()}</span>
+                      <span><strong>c/{community.name}</strong><small>{community.memberCount.toLocaleString('vi-VN')} thành viên{community.role !== 'MEMBER' ? ` · ${community.role === 'OWNER' ? 'Chủ cộng đồng' : 'Điều hành viên'}` : ''}</small></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{isMe ? 'Tham gia cộng đồng để chúng xuất hiện ở đây.' : 'Chưa hiển thị cộng đồng nào.'}</p>
+            )}
+          </section>}
+          {isMe && (
+            <div className="profile-ov-actions">
+              <Link to="/settings/profile"><Settings size={14} aria-hidden="true" />Chỉnh sửa hồ sơ</Link>
+              <Link to="/settings/privacy">Quyền riêng tư</Link>
+            </div>
+          )}
         </ContextPanel>
         </div></TabsContent>
         <TabsContent value="followers"><UserFollowList userId={profileUser.id} relation="followers" /></TabsContent>
         <TabsContent value="following"><UserFollowList userId={profileUser.id} relation="following" /></TabsContent>
         <TabsContent value="about">
         <aside className="profile-about" aria-label="Giới thiệu người dùng">
-          <section className="profile-about-content">
-            <h2 className="font-semibold text-[var(--text-primary)]">Giới thiệu</h2>
-            {profileUser.bio.trim() ? (
-              <p className="entity-about-description whitespace-pre-wrap break-words">{profileUser.bio}</p>
-            ) : isMe && (
-              <Link to="/settings/profile" className="text-sm text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]">
-                Thêm tiểu sử
-              </Link>
-            )}
-            {reputation && (
-              <div className="profile-reputation">
-                <Award className="h-5 w-5 shrink-0 text-[var(--color-orange-ink)]" aria-hidden="true" />
-                <div>
-                  <strong>{reputation.score.toLocaleString('vi-VN')} điểm uy tín</strong>
-                  <span>{reputationRankLabels[reputation.rank]}</span>
-                </div>
-              </div>
-            )}
-            <dl className="profile-facts">
+          <div className="pa-head">
+            <h2>Giới thiệu</h2>
+            {isMe && <Link to="/settings/profile" className="pa-edit"><Settings size={14} aria-hidden="true" />Chỉnh sửa</Link>}
+          </div>
+          {visibleBio ? (
+            <p className="pa-bio">{visibleBio}</p>
+          ) : isMe && profileUser.privacy.showBio && (
+            <Link to="/settings/profile" className="pa-bio-empty">Thêm tiểu sử để mọi người hiểu hơn về bạn</Link>
+          )}
+
+          <section className="pa-section" aria-labelledby="pa-info-heading">
+            <h3 id="pa-info-heading">Thông tin</h3>
+            <dl className="pa-facts">
+              <div><dt><BadgeCheck size={15} aria-hidden="true" />Uy tín</dt><dd>{(reputation?.score ?? profileUser.karma ?? 0).toLocaleString('vi-VN')} điểm · {reputationRankLabels[reputation?.rank ?? 'MEMBER']}</dd></div>
               {profileFacts.map(({ label, value, icon: Icon }) => value && (
-                <div key={label} className="flex items-start gap-2.5">
-                  <Icon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
+                <div key={label}>
+                  <dt><Icon size={15} aria-hidden="true" />{label}</dt>
+                  <dd>{label === 'Website' && websiteHref ? (
+                    <a href={websiteHref} target="_blank" rel="noreferrer noopener">{value}<ExternalLink size={12} aria-hidden="true" /></a>
+                  ) : value}</dd>
                 </div>
               ))}
             </dl>
           </section>
+
+          {profileUser.privacy.showCommunities && <section className="pa-section" aria-labelledby="pa-communities-heading" aria-busy={isMe && myCommunitiesLoading}>
+            <h3 id="pa-communities-heading">
+              {isMe ? 'Cộng đồng của tôi' : 'Cộng đồng tham gia'}
+              <span>{isMe ? myCommunities.length : visibleCommunities.length}</span>
+            </h3>
+            {isMe ? (
+              <>
+                {myCommunitiesLoading && myCommunities.length === 0 && <p className="pa-note" role="status">Đang tải cộng đồng…</p>}
+                {myCommunitiesFailed && (
+                  <div className="profile-about-community-error" role="alert">
+                    <span>Không tải được cộng đồng của bạn.</span>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setCommunityRetry(retry => retry + 1)}>Thử lại</Button>
+                  </div>
+                )}
+                {!myCommunitiesLoading && !myCommunitiesFailed && myCommunities.length === 0 && (
+                  <p className="pa-note">Tham gia hoặc tạo cộng đồng để chúng xuất hiện ở đây.</p>
+                )}
+                {myCommunities.length > 0 && (
+                  <ul className="pa-communities">
+                    {myCommunities.map(community => {
+                      const role = community.currentUserRole;
+                      const roleLabel = role === 'OWNER' ? 'Chủ cộng đồng' : role === 'MODERATOR' ? 'Điều hành viên' : null;
+                      return (
+                        <li key={community.id}>
+                          <Link to={`/c/${encodeURIComponent(community.name)}`} className="pa-community">
+                            <Avatar src={community.avatarUrl} alt={community.displayName || community.name} size="sm" shape="rounded" />
+                            <span className="pa-community-text">
+                              <strong>{community.displayName || community.name}</strong>
+                              <small>c/{community.name} · {community.memberCount.toLocaleString('vi-VN')} thành viên{community.visibility === 'PRIVATE' ? ' · Riêng tư' : ''}</small>
+                            </span>
+                          </Link>
+                          {roleLabel && (
+                            <Link className="pa-role" to={`/c/${encodeURIComponent(community.name)}/${role === 'OWNER' ? 'settings' : 'moderation'}`}>{roleLabel}</Link>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            ) : visibleCommunities.length ? (
+              <ul className="pa-communities">
+                {visibleCommunities.map(community => (
+                  <li key={community.name}>
+                    <Link to={`/c/${encodeURIComponent(community.name)}`} className="pa-community">
+                      <span className="profile-ov-avatar" aria-hidden="true">{community.name.charAt(0).toUpperCase()}</span>
+                      <span className="pa-community-text">
+                        <strong>c/{community.name}</strong>
+                        <small>{community.memberCount.toLocaleString('vi-VN')} thành viên</small>
+                      </span>
+                    </Link>
+                    {community.role !== 'MEMBER' && <span className="pa-role">{community.role === 'OWNER' ? 'Chủ cộng đồng' : 'Điều hành viên'}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="pa-note">Chưa hiển thị cộng đồng nào.</p>}
+          </section>}
         </aside>
         </TabsContent>
         {isMe && <TabsContent value="saved"><SavedPostsPage embedded /></TabsContent>}
@@ -405,3 +567,7 @@ export const UserProfilePage: React.FC = () => {
 };
 
 export default UserProfilePage;
+
+
+
+

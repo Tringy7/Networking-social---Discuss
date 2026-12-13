@@ -42,6 +42,9 @@ public class UserInfoResponseDTO {
         private LocalDate dateOfBirth;
         private Gender gender;
         private String location;
+        private String website;
+        private String occupation;
+        private String interests;
     }
 
     @Data
@@ -50,5 +53,12 @@ public class UserInfoResponseDTO {
     public static class PrivacySettings {
         private boolean showDateOfBirth;
         private boolean showLocation;
+        private boolean showBio;
+        private boolean showEmail;
+        private boolean showGender;
+        private boolean showWebsite;
+        private boolean showOccupation;
+        private boolean showInterests;
+        private boolean showCommunities;
     }
 }
