@@ -27,16 +27,19 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isLoading = false,
 }) => {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} maxWidth="sm" title={title} description={message} closeDisabled={isLoading}>
-      <div className="flex flex-col items-start gap-4">
-        <div
-          className={`w-12 h-12 rounded-full flex items-center justify-center ${
-          variant === 'danger'
-            ? 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]'
-            : 'bg-[var(--color-orange-soft)] text-[var(--color-orange-ink)]'
-          }`}
-        >
-          <AlertTriangle className="w-6 h-6" aria-hidden="true" />
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="sm" title={title} closeDisabled={isLoading}>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start gap-3.5">
+          <div
+            className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+              variant === 'danger'
+                ? 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]'
+                : 'bg-[var(--color-orange-soft)] text-[var(--color-orange-ink)]'
+            }`}
+          >
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{message}</p>
         </div>
         <div className="flex w-full flex-wrap items-center justify-end gap-2 border-t border-[var(--border-color)] pt-4">
           <Button type="button" variant="secondary" size="md" onClick={onClose} disabled={isLoading}>

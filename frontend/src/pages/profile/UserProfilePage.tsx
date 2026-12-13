@@ -9,6 +9,7 @@ import { followService, userService } from '../../services';
 import { User } from '../../types';
 import ContextPanel from '../../components/layout/ContextPanel';
 import PostCard from '../../components/post/PostCardView';
+import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
 import Avatar from '../../components/ui/Avatar';
 import EntityBanner from '../../components/ui/EntityBanner';
 import Button from '../../components/ui/Button';
@@ -368,20 +369,32 @@ export const UserProfilePage: React.FC = () => {
             )}
           </div>
 
-          {hasMorePosts && <Button disabled={postsLoading} variant="secondary" onClick={async () => {
-            setPostsLoading(true);
-            try { const result = await loadUserPosts(profileUser.username, postPage + 1); setHasMorePosts(!result.last); setPostTotal(result.totalElements); setPostPage(postPage + 1); }
-            catch (error) { addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'); }
-            finally { setPostsLoading(false); }
-          }}>Xem thêm bài viết</Button>}
+          <InfiniteScrollSentinel
+            hasMore={hasMorePosts}
+            loading={postsLoading}
+            onLoadMore={async () => {
+              setPostsLoading(true);
+              try {
+                const result = await loadUserPosts(profileUser.username, postPage + 1);
+                setHasMorePosts(!result.last);
+                setPostTotal(result.totalElements);
+                setPostPage((prev) => prev + 1);
+              } catch (error) {
+                addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error');
+                throw error;
+              } finally {
+                setPostsLoading(false);
+              }
+            }}
+          />
         </section>
         <ContextPanel title="Tổng quan hồ sơ" subtitle={`@${profileUser.username}`} items={[]}>
           {visibleBio && <p className="workspace-context-bio profile-ov-bio">{visibleBio}</p>}
           <ul className="profile-ov-stats" aria-label="Thống kê hồ sơ">
-            <li><strong>{postTotal.toLocaleString('vi-VN')}</strong><span>Bài viết</span></li>
+            <li><strong>{postTotal?.toLocaleString('vi-VN') ?? '—'}</strong><span>Bài viết</span></li>
             <li><strong>{(reputation?.score ?? profileUser.karma ?? 0).toLocaleString('vi-VN')}</strong><span>Điểm uy tín</span></li>
-            <li><Link to={`/u/${encodeURIComponent(profileUser.username)}?tab=followers`}><strong>{followSummary?.followersCount.toLocaleString('vi-VN') ?? '—'}</strong><span>Người theo dõi</span></Link></li>
-            <li><Link to={`/u/${encodeURIComponent(profileUser.username)}?tab=following`}><strong>{followSummary?.followingCount.toLocaleString('vi-VN') ?? '—'}</strong><span>Đang theo dõi</span></Link></li>
+            <li><Link to={`/u/${encodeURIComponent(profileUser.username)}?tab=followers`}><strong>{followSummary?.followersCount?.toLocaleString('vi-VN') ?? '—'}</strong><span>Người theo dõi</span></Link></li>
+            <li><Link to={`/u/${encodeURIComponent(profileUser.username)}?tab=following`}><strong>{followSummary?.followingCount?.toLocaleString('vi-VN') ?? '—'}</strong><span>Đang theo dõi</span></Link></li>
           </ul>
           <div className="profile-ov-rank">
             <BadgeCheck size={16} aria-hidden="true" />

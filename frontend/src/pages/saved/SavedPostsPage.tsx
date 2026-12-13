@@ -6,6 +6,7 @@ import { useToastStore } from '../../store/useToastStore';
 import type { Post } from '../../types';
 import ContextPanel from '../../components/layout/ContextPanel';
 import PostCard from '../../components/post/PostCardView';
+import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import PageHeader from '../../components/ui/PageHeader';
@@ -101,7 +102,12 @@ export function SavedPostsPage({ embedded = false }: { embedded?: boolean }) {
         {query ? <Button size="sm" variant="outline" onClick={() => changeSearch('')}>Xóa tìm kiếm</Button>
           : <Link className="library-link" to="/explore">Khám phá cộng đồng</Link>}
       </div>}
-      {loadedQuery === query && hasMore && !error && <Button variant="secondary" isLoading={loading} onClick={() => void loadMore()}>Xem thêm bài đã lưu</Button>}
+      <InfiniteScrollSentinel
+        hasMore={loadedQuery === query && hasMore && !error}
+        loading={loading && savedPosts.length > 0}
+        onLoadMore={loadMore}
+        label="Đang tải thêm bài đã lưu…"
+      />
       </div>
       <ContextPanel title="Thư viện đã lưu" items={[
         { label: query ? 'Kết quả đã tải' : 'Bài đã tải', value: loadedQuery === query ? savedPosts.length : undefined },

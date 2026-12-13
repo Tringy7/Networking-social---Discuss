@@ -117,6 +117,9 @@ public class PostQueryService {
             for (Post post : visibleFill.getContent()) if (selectedIds.add(post.getId())) selected.add(post);
         }
 
+        // Mix the 3-2-5 batch so newly created posts are interspersed rather than always pinned to the top.
+        java.util.Collections.shuffle(selected, new java.util.Random(seed ^ (page * 31L)));
+
         List<PostResponseDTO> content = selected.stream().map(post -> postSupport.toResponse(post, user)).toList();
         long total = postRepository.count(postSpecifications.buildFeedSpecification(user, null, null, "latest", null));
         int totalPages = (int) Math.ceil(total / 10.0);
