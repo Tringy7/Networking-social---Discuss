@@ -52,7 +52,6 @@ public class UserFollowService {
                 followRepository.saveAndFlush(follow);
                 notificationEvents.enqueueUserFollowedNotification(follower.getId(), followed.getId());
             } catch (DataIntegrityViolationException exception) {
-                // A concurrent request may have created this relation after the existence check.
                 if (!followRepository.existsByFollower_IdAndFollowed_Id(follower.getId(), followed.getId())) {
                     throw exception;
                 }
@@ -118,8 +117,8 @@ public class UserFollowService {
         var profile = user.getProfile();
         String displayName = profile == null || profile.getDisplayName() == null
                 || profile.getDisplayName().isBlank()
-                ? user.getUsername()
-                : profile.getDisplayName();
+                        ? user.getUsername()
+                        : profile.getDisplayName();
         String avatarUrl = profile == null ? null : minioService.buildFileUrl(profile.getAvatar());
 
         return new FollowUserResponseDTO(user.getId(), user.getUsername(), displayName, avatarUrl);

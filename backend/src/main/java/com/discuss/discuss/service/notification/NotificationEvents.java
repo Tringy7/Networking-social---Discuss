@@ -19,8 +19,11 @@ public class NotificationEvents {
     private final OutboxEventRepository repository;
     private final ApplicationEventPublisher publisher;
 
-    record Queued() {}
-    public record CommunityPostCreated(String communityName, Long postId) {}
+    record Queued() {
+    }
+
+    public record CommunityPostCreated(String communityName, Long postId) {
+    }
 
     public void enqueuePostCreatedNotification(Post post) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.POST_CREATED, post.getUser().getId())
@@ -33,12 +36,14 @@ public class NotificationEvents {
                 .postId(comment.getPost().getId()).commentId(comment.getId()).build());
     }
 
-    public void enqueueReportSubmittedNotification(Long actorId, Long reportId, ReportTargetType type, Long communityId) {
+    public void enqueueReportSubmittedNotification(Long actorId, Long reportId, ReportTargetType type,
+            Long communityId) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.REPORT_SUBMITTED, actorId)
                 .reportId(reportId).reportTargetType(type).communityId(communityId).build());
     }
 
-    public void enqueueReportReviewedNotification(Long actorId, Long reportId, ReportTargetType type, Long reporterId, ReportStatus status) {
+    public void enqueueReportReviewedNotification(Long actorId, Long reportId, ReportTargetType type, Long reporterId,
+            ReportStatus status) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.REPORT_REVIEWED, actorId)
                 .reportId(reportId).reportTargetType(type).reporterId(reporterId).reportStatus(status).build());
     }
@@ -69,7 +74,7 @@ public class NotificationEvents {
     }
 
     public void enqueueReportWarningNotification(Long adminId, Long reportId, ReportTargetType type, Long recipientId,
-                              Long postId, Long communityId) {
+            Long postId, Long communityId) {
         saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.REPORT_WARNING, adminId)
                 .reportId(reportId).reportTargetType(type).reportStatus(ReportStatus.RESOLVED)
                 .warningRecipientId(recipientId).postId(postId).communityId(communityId).build());

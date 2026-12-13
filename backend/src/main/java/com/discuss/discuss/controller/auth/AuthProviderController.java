@@ -24,7 +24,8 @@ public class AuthProviderController {
     private final AuthMapper authMapper;
     private final GoogleAccountLinkService googleAccountLinkService;
 
-    public record LinkProviderRequest(@jakarta.validation.constraints.NotBlank String token) {}
+    public record LinkProviderRequest(@jakarta.validation.constraints.NotBlank String token) {
+    }
 
     @PostMapping("/google/link")
     public ResponseEntity<AuthResponseDTO> linkGoogle(@AuthenticationPrincipal Jwt jwt,

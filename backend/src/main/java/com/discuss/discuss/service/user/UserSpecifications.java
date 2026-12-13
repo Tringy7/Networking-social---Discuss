@@ -18,8 +18,7 @@ public class UserSpecifications {
             Expression<String> keyword = cb.lower(cb.literal(search));
             return cb.or(
                     cb.greaterThan(cb.locate(cb.lower(root.get("username")), keyword), 0),
-                    cb.greaterThan(cb.locate(cb.lower(profile.get("displayName")), keyword), 0)
-            );
+                    cb.greaterThan(cb.locate(cb.lower(profile.get("displayName")), keyword), 0));
         };
     }
 
@@ -40,8 +39,7 @@ public class UserSpecifications {
             Expression<String> keyword = cb.lower(cb.literal(search.trim()));
             return cb.or(
                     cb.greaterThan(cb.locate(cb.lower(root.get("username")), keyword), 0),
-                    cb.greaterThan(cb.locate(cb.lower(root.get("email")), keyword), 0)
-            );
+                    cb.greaterThan(cb.locate(cb.lower(root.get("email")), keyword), 0));
         };
     }
 }

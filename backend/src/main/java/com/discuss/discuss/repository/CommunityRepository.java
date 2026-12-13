@@ -17,39 +17,37 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface CommunityRepository extends
-        JpaRepository<Community, Long>,
-        JpaSpecificationExecutor<Community> {
+                JpaRepository<Community, Long>,
+                JpaSpecificationExecutor<Community> {
 
-    boolean existsByName(String name);
-    long countByStatus(CommunityStatus status);
+        boolean existsByName(String name);
 
-    Optional<Community> findByName(String name);
+        long countByStatus(CommunityStatus status);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT c FROM Community c WHERE c.name = :name")
-    Optional<Community> findByNameForUpdate(@Param("name") String name);
+        Optional<Community> findByName(String name);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT c FROM Community c WHERE c.id = :id")
-    Optional<Community> findByIdForUpdate(@Param("id") Long id);
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT c FROM Community c WHERE c.name = :name")
+        Optional<Community> findByNameForUpdate(@Param("name") String name);
 
-    Page<Community> findByOwner(User owner, Pageable pageable);
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT c FROM Community c WHERE c.id = :id")
+        Optional<Community> findByIdForUpdate(@Param("id") Long id);
 
-    Page<Community> findAllByStatus(
-            CommunityStatus status,
-            Pageable pageable
-    );
+        Page<Community> findByOwner(User owner, Pageable pageable);
 
-    @Override
-    @EntityGraph(attributePaths = {"info", "info.category"})
-    Page<Community> findAll(
-            Specification<Community> spec,
-            Pageable pageable
-    );
+        Page<Community> findAllByStatus(
+                        CommunityStatus status,
+                        Pageable pageable);
 
-    Page<Community> findAllByInfo_Category_SlugAndStatus(
-            String slug,
-            CommunityStatus status,
-            Pageable pageable
-    );
+        @Override
+        @EntityGraph(attributePaths = { "info", "info.category" })
+        Page<Community> findAll(
+                        Specification<Community> spec,
+                        Pageable pageable);
+
+        Page<Community> findAllByInfo_Category_SlugAndStatus(
+                        String slug,
+                        CommunityStatus status,
+                        Pageable pageable);
 }
