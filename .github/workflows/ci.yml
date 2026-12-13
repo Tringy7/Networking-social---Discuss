@@ -1,4 +1,4 @@
-name: Discuss CI
+﻿name: Discuss CI
 
 on:
   push:
@@ -75,15 +75,6 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build MinIO test image
-        run: |
-          mkdir -p tools/minio-test-image
-          curl --fail --location --retry 3 \
-            https://dl.min.io/server/minio/release/linux-amd64/minio \
-            --output tools/minio-test-image/minio
-          chmod +x tools/minio-test-image/minio
-          docker build -t discuss-minio:local tools/minio-test-image
-
       - name: Unit, integration and E2E tests
         working-directory: backend
         run: mvn -B clean verify -Pall-tests
@@ -153,15 +144,6 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build MinIO test image
-        run: |
-          mkdir -p tools/minio-test-image
-          curl --fail --location --retry 3 \
-            https://dl.min.io/server/minio/release/linux-amd64/minio \
-            --output tools/minio-test-image/minio
-          chmod +x tools/minio-test-image/minio
-          docker build -t discuss-minio:local tools/minio-test-image
-
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
@@ -209,3 +191,4 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '0'
+

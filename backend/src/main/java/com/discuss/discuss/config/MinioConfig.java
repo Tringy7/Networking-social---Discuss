@@ -1,4 +1,4 @@
-package com.discuss.discuss.config;
+﻿package com.discuss.discuss.config;
 
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "minio.enabled", havingValue = "true", matchIfMissing = true)
 @Slf4j
 public class MinioConfig {
 
@@ -78,3 +79,4 @@ public class MinioConfig {
         return client;
     }
 }
+

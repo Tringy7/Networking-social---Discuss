@@ -1,4 +1,4 @@
-package com.discuss.discuss.support;
+﻿package com.discuss.discuss.support;
 
 import com.discuss.discuss.DiscussApplication;
 import com.discuss.discuss.entity.User;
@@ -24,14 +24,13 @@ public class BrowserTestApplication extends FullStackEnvironment {
         properties.put("spring.data.redis.host", REDIS.getHost());
         properties.put("spring.data.redis.port", REDIS.getMappedPort(6379));
         properties.put("spring.data.redis.password", "");
-        properties.put("minio.endpoint", "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
-        properties.put("minio.access-key", "discuss-test");
-        properties.put("minio.secret-key", "discuss-test-secret");
-        properties.put("minio.bucket", "discuss-test");
+        properties.put("minio.enabled", "false");
         properties.put("spring.mail.host", MAIL.getHost());
         properties.put("spring.mail.port", MAIL.getMappedPort(1025));
         properties.put("jwt.secret", "ZGlzY3Vzcy10ZXN0LW9ubHkta2V5LTMyaHl0ZXMtbG9uZy1zZWNyZXQ=");
         var application = new SpringApplication(DiscussApplication.class);
+        application.addInitializers(ctx -> ((org.springframework.context.support.GenericApplicationContext) ctx)
+                .registerBean("minioClient", io.minio.MinioClient.class, () -> org.mockito.Mockito.mock(io.minio.MinioClient.class)));
         // Command-line properties outrank inherited host environment configuration.
         var context = application.run(properties.entrySet().stream()
                 .map(entry -> "--" + entry.getKey() + "=" + entry.getValue()).toArray(String[]::new));
@@ -48,3 +47,4 @@ public class BrowserTestApplication extends FullStackEnvironment {
         System.out.println("DISCUSS_BROWSER_TEST_READY");
     }
 }
+
