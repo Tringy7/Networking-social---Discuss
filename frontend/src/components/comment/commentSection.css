@@ -1,5 +1,4 @@
-.comment-detail-layout { --layout-rail:clamp(280px,24vw,360px); }
-.app-canvas > .route-content:has(> .comment-detail-layout) { max-width:1380px; }
+.comment-detail-layout { --layout-rail:clamp(280px,24vw,340px); }
 .post-discussion-surface {
   background:var(--bg-surface);
   border:1px solid var(--social-line,var(--border-color));
@@ -65,9 +64,6 @@
 .comment-menu { min-width:148px; padding:4px; border-radius:8px; }
 .comment-empty { margin-block:10px; color:var(--text-secondary); font-size:13px; }
 .comment-login { display:inline-block; margin-top:10px; font-size:13px; text-decoration:underline; }
-@media (max-width:1100px) {
-  .app-canvas > .route-content:has(> .comment-detail-layout) { max-width:820px; }
-}
 .comment-composer {
   display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start;
   gap:8px; margin-top:10px;

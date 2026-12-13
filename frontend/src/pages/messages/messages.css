@@ -1,9 +1,10 @@
 .chat-page {
   --chat-accent: var(--color-orange-ink);
   --chat-tint: color-mix(in srgb, var(--color-orange) 10%, var(--bg-surface));
-  max-width: 1320px;
-  margin-inline: auto;
-  padding: clamp(14px, 2.8vw, 34px);
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
   color: var(--text-primary);
 }
 .chat-heading, .chat-heading-actions, .chat-peer, .chat-request, .chat-request-actions, .chat-error {

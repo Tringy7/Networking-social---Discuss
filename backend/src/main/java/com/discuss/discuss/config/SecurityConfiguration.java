@@ -85,7 +85,8 @@ public class SecurityConfiguration {
                                         "/explore", "/explore/**", "/categories",
                                         "/communities", "/communities/*", "/communities/*/members",
                                         "/communities/*/posts", "/categories/*/communities",
-                                        "/posts", "/posts/*", "/posts/*/comments", "/users/*/posts")
+                                        "/posts", "/posts/*", "/posts/*/comments", "/users/*/posts",
+                                        "/notifications/events")
                                         .permitAll()
                                 .requestMatchers("/auth/**").permitAll()
                                 .anyRequest().authenticated())

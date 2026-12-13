@@ -10,6 +10,7 @@ import { User } from '../../types';
 import ContextPanel from '../../components/layout/ContextPanel';
 import PostCard from '../../components/post/PostCardView';
 import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
+import { PostFeedSkeleton } from '../../components/common/LoadingSkeletons';
 import Avatar from '../../components/ui/Avatar';
 import EntityBanner from '../../components/ui/EntityBanner';
 import Button from '../../components/ui/Button';
@@ -57,33 +58,52 @@ const reputationRankLabels = {
   HIGHLY_TRUSTED: 'Uy tín cao',
 };
 
+interface CachedProfileSnapshot {
+  viewerKey: string;
+  user: User;
+  followSummary: { following: boolean; followersCount: number; followingCount: number } | null;
+}
+const profileCache = new Map<string, CachedProfileSnapshot>();
+
 export const UserProfilePage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const { username } = useParams<{ username: string }>();
   const { user: currentUser, authStatus, uploadAvatar, uploadBanner } = useAuthStore();
-  const { posts, loadUserPosts } = usePostStore();
+  const { posts, userFeedMeta, loadUserPosts } = usePostStore();
   const myCommunities = useCommunityStore(state => state.myCommunities);
   const hydrateMine = useCommunityStore(state => state.hydrateMine);
   const { addToast } = useToastStore();
+
+  const viewerKey = currentUser?.username ?? '';
+  const cachedProfile = username ? profileCache.get(`${viewerKey}:${username}`) : undefined;
+  const cachedFeedMeta = username ? userFeedMeta[username] : undefined;
 
   const [isAvatarEditorOpen, setIsAvatarEditorOpen] = useState(false);
   const [isSavingAvatar, setIsSavingAvatar] = useState(false);
   const [isBannerEditorOpen, setIsBannerEditorOpen] = useState(false);
   const [isSavingBanner, setIsSavingBanner] = useState(false);
-  const [profileUser, setProfileUser] = useState<User | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
-  const [followSummary, setFollowSummary] = useState<{ following: boolean; followersCount: number; followingCount: number } | null>(null);
+  const [profileUser, setProfileUser] = useState<User | null>(() => cachedProfile?.user ?? null);
+  const [profileLoading, setProfileLoading] = useState(() => !cachedProfile);
+  const [followSummary, setFollowSummary] = useState<{ following: boolean; followersCount: number; followingCount: number } | null>(() => cachedProfile?.followSummary ?? null);
   const [followSaving, setFollowSaving] = useState(false);
   const [myCommunitiesLoading, setMyCommunitiesLoading] = useState(false);
   const [myCommunitiesFailed, setMyCommunitiesFailed] = useState(false);
   const [communityRetry, setCommunityRetry] = useState(0);
 
-  const [postTotal, setPostTotal] = useState<number>();
-  const [postPage, setPostPage] = useState(0);
-  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const [postTotal, setPostTotal] = useState<number | undefined>(() => cachedFeedMeta?.total);
+  const [postPage, setPostPage] = useState(() => cachedFeedMeta?.page ?? 0);
+  const [hasMorePosts, setHasMorePosts] = useState(() => cachedFeedMeta?.hasMore ?? false);
   const [postsLoading, setPostsLoading] = useState(false);
   useEffect(() => {
     if (!username) return;
+    const meta = usePostStore.getState().userFeedMeta[username];
+    if (meta) {
+      setPostPage(meta.page);
+      setHasMorePosts(meta.hasMore);
+      setPostTotal(meta.total);
+      setPostsLoading(false);
+      return;
+    }
     let active = true;
     setPostPage(0); setPostsLoading(true); setPostTotal(undefined);
     loadUserPosts(username).then(result => { if (active) { setHasMorePosts(!result.last); setPostTotal(result.totalElements); } })
@@ -126,8 +146,16 @@ export const UserProfilePage: React.FC = () => {
       setProfileLoading(false);
       return;
     }
+    const cacheKey = `${viewerKey}:${username}`;
+    const existing = profileCache.get(cacheKey);
     let active = true;
-    setProfileLoading(true);
+    if (existing) {
+      setProfileUser(existing.user);
+      setFollowSummary(existing.followSummary);
+      setProfileLoading(false);
+    } else {
+      setProfileLoading(true);
+    }
     // The URL contains a username for shareable profile links, but the signed-in
     // user's profile must come from the authenticated endpoint. This also keeps
     // the page fresh after profile edits in another tab/session.
@@ -165,10 +193,22 @@ export const UserProfilePage: React.FC = () => {
         }))
       : userService.getPublicProfile(username);
     request.then((profile) => {
-      if (active) setProfileUser(profile);
+      if (active) {
+        setProfileUser((prev) => {
+          const next = prev && prev.username === profile.username && prev.communities && !profile.communities
+            ? { ...profile, communities: prev.communities }
+            : profile;
+          profileCache.set(cacheKey, {
+            viewerKey,
+            user: next,
+            followSummary: profileCache.get(cacheKey)?.followSummary ?? null,
+          });
+          return next;
+        });
+      }
     }).catch((error: unknown) => {
       if (active) {
-        setProfileUser(null);
+        if (!existing) setProfileUser(null);
         addToast(error instanceof Error ? error.message : 'Không thể tải hồ sơ người dùng.', 'error');
       }
     }).finally(() => {
@@ -177,7 +217,7 @@ export const UserProfilePage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [addToast, authStatus, currentUser, isMe, username]);
+  }, [addToast, authStatus, currentUser, isMe, username, viewerKey]);
 
   useEffect(() => {
     if (!isMe || !profileUser || profileUser.username !== username) return;
@@ -190,21 +230,29 @@ export const UserProfilePage: React.FC = () => {
     setProfileUser(current => {
       if (!current || current.username !== username
           || JSON.stringify(current.communities) === JSON.stringify(communities)) return current;
-      return { ...current, communities };
+      const next = { ...current, communities };
+      const cacheKey = `${viewerKey}:${username}`;
+      const entry = profileCache.get(cacheKey);
+      if (entry) profileCache.set(cacheKey, { ...entry, user: next });
+      return next;
     });
-  }, [isMe, myCommunities, profileUser?.id, username]);
+  }, [isMe, myCommunities, profileUser?.id, username, viewerKey]);
 
   useEffect(() => {
     if (!profileUser) return;
+    const cacheKey = `${viewerKey}:${profileUser.username}`;
     let active = true;
-    setFollowSummary(null);
     followService.getSummary(profileUser.id).then(summary => {
-      if (active) setFollowSummary(summary);
+      if (active) {
+        setFollowSummary(summary);
+        const entry = profileCache.get(cacheKey);
+        if (entry) profileCache.set(cacheKey, { ...entry, followSummary: summary });
+      }
     }).catch((error: unknown) => {
       if (active) addToast(error instanceof Error ? error.message : 'Không thể tải thông tin theo dõi.', 'error');
     });
     return () => { active = false; };
-  }, [addToast, profileUser]);
+  }, [addToast, profileUser?.id, profileUser?.username, viewerKey]);
 
   const toggleFollow = async () => {
     if (!profileUser || !followSummary || followSaving) return;
@@ -354,20 +402,22 @@ export const UserProfilePage: React.FC = () => {
         </TabsList>
         <TabsContent value="posts"><div className="workspace-columns profile-workspace-columns">
         <section className="profile-activity min-w-0" aria-label="Bài viết">
-          <div className="discussion-list discussion-cards">
-            {userPosts.length > 0 ? (
-              userPosts.map((p) => <PostCard key={p.id} post={p} />)
-            ) : postsLoading ? (
-              <p className="profile-empty" role="status">Đang tải bài viết…</p>
-            ) : (
-              <div className="profile-empty" role="status">
-                <FileText size={24} aria-hidden="true" />
-                <h2>Chưa có bài viết</h2>
-                <p>Bài viết chia sẻ trong cộng đồng sẽ xuất hiện ở đây.</p>
-                {isMe && <Link to="/explore" className="profile-empty-action">Khám phá cộng đồng</Link>}
-              </div>
-            )}
-          </div>
+          {postsLoading && userPosts.length === 0 ? (
+            <PostFeedSkeleton count={3} />
+          ) : (
+            <div className="discussion-list discussion-cards">
+              {userPosts.length > 0 ? (
+                userPosts.map((p) => <PostCard key={p.id} post={p} />)
+              ) : (
+                <div className="profile-empty" role="status">
+                  <FileText size={24} aria-hidden="true" />
+                  <h2>Chưa có bài viết</h2>
+                  <p>Bài viết chia sẻ trong cộng đồng sẽ xuất hiện ở đây.</p>
+                  {isMe && <Link to="/explore" className="profile-empty-action">Khám phá cộng đồng</Link>}
+                </div>
+              )}
+            </div>
+          )}
 
           <InfiniteScrollSentinel
             hasMore={hasMorePosts}

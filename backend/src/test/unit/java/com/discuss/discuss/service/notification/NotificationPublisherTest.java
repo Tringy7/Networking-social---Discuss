@@ -1,10 +1,13 @@
 package com.discuss.discuss.service.notification;
 
 import com.discuss.discuss.entity.Community;
+import com.discuss.discuss.entity.Post;
 import com.discuss.discuss.enums.CommunityStatus;
 import com.discuss.discuss.enums.CommunityVisibility;
+import com.discuss.discuss.enums.PostStatus;
 import com.discuss.discuss.repository.CommunityMemberRepository;
 import com.discuss.discuss.repository.CommunityRepository;
+import com.discuss.discuss.repository.PostRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -24,8 +27,9 @@ class NotificationPublisherTest {
     private final JwtDecoder decoder = mock(JwtDecoder.class);
     private final CommunityRepository communities = mock(CommunityRepository.class);
     private final CommunityMemberRepository memberships = mock(CommunityMemberRepository.class);
+    private final PostRepository posts = mock(PostRepository.class);
     private final NotificationPublisher publisher = new NotificationPublisher(decoder, JsonMapper.builder().build(),
-            communities, memberships);
+            communities, memberships, posts);
 
     @Test
     void sendsOnlyToRegisteredSessionsOfTheRecipient() throws Exception {
@@ -82,6 +86,54 @@ class NotificationPublisherTest {
         verify(session).sendMessage(message.capture());
         assertThat(message.getValue().getPayload()).contains("community.subscription.denied");
         verify(memberships).existsByCommunity_IdAndUser_IdAndStatus(any(), any(), any());
+    }
+
+    @Test
+    void deliversPostAndCommentRealtimeEventsToPostSubscribersIncludingGuestsForPublicPosts() throws Exception {
+        WebSocketSession guest = connectGuest("guest-1");
+        Community community = Community.builder().name("java").status(CommunityStatus.ACTIVE)
+                .visibility(CommunityVisibility.PUBLIC).build();
+        Post post = Post.builder().id(99L).community(community).status(PostStatus.PUBLISHED).build();
+        when(posts.findById(99L)).thenReturn(Optional.of(post));
+        when(communities.findByName("java")).thenReturn(Optional.of(community));
+
+        publisher.handleTextMessage(guest, new TextMessage("{\"type\":\"post.subscribe\",\"postId\":\"99\"}"));
+        clearInvocations(guest);
+
+        publisher.onPostVoted(new NotificationEvents.PostVoted(99L, "java", 15L));
+        publisher.onCommentVoted(new NotificationEvents.CommentVoted(99L, "java", 501L, 7L));
+
+        var messages = org.mockito.ArgumentCaptor.forClass(TextMessage.class);
+        verify(guest, times(2)).sendMessage(messages.capture());
+        assertThat(messages.getAllValues().get(0).getPayload())
+                .contains("\"type\":\"post.voted\"").contains("\"postId\":\"99\"").contains("\"voteScore\":15");
+        assertThat(messages.getAllValues().get(1).getPayload())
+                .contains("\"type\":\"comment.voted\"").contains("\"commentId\":\"501\"").contains("\"voteScore\":7");
+    }
+
+    @Test
+    void deniesGuestPostSubscriptionForPrivateCommunities() throws Exception {
+        WebSocketSession guest = connectGuest("guest-private");
+        Community community = Community.builder().name("secret").status(CommunityStatus.ACTIVE)
+                .visibility(CommunityVisibility.PRIVATE).build();
+        Post post = Post.builder().id(100L).community(community).status(PostStatus.PUBLISHED).build();
+        when(posts.findById(100L)).thenReturn(Optional.of(post));
+
+        publisher.handleTextMessage(guest, new TextMessage("{\"type\":\"post.subscribe\",\"postId\":\"100\"}"));
+
+        var message = org.mockito.ArgumentCaptor.forClass(TextMessage.class);
+        verify(guest).sendMessage(message.capture());
+        assertThat(message.getValue().getPayload()).contains("post.subscription.denied");
+    }
+
+    private WebSocketSession connectGuest(String id) throws Exception {
+        WebSocketSession session = mock(WebSocketSession.class);
+        when(session.getId()).thenReturn(id);
+        when(session.getAttributes()).thenReturn(Map.of(NotificationPublisher.GUEST, Boolean.TRUE));
+        publisher.afterConnectionEstablished(session);
+        verify(session).sendMessage(new TextMessage("{\"type\":\"ready\"}"));
+        clearInvocations(session);
+        return session;
     }
 
     private WebSocketSession connect(String id, long userId) throws Exception {

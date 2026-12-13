@@ -13,6 +13,14 @@ import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentin
 import { userService, communityService, USER_SEARCH_AVAILABLE, type UserSearchResult } from '../../services';
 import { Search, ChevronRight } from 'lucide-react';
 
+interface SearchSnapshot {
+  cacheKey: string;
+  postResults: { query: string; ids: string[]; total: number; page: number; last: boolean } | null;
+  communityResults: { query: string; items: Community[] } | null;
+  matchingPeople: UserSearchResult[];
+}
+let lastSearchSnapshot: SearchSnapshot | null = null;
+
 export const SearchResultsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -22,13 +30,16 @@ export const SearchResultsPage: React.FC = () => {
 
   const { posts, searchPosts } = usePostStore();
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const [matchingPeople, setMatchingPeople] = useState<UserSearchResult[]>([]);
+  const cacheKey = `${isAuthenticated ? 'auth' : 'guest'}:${activeTab}:${query}`;
+  const cachedSnapshot = lastSearchSnapshot?.cacheKey === cacheKey ? lastSearchSnapshot : null;
+
+  const [matchingPeople, setMatchingPeople] = useState<UserSearchResult[]>(() => cachedSnapshot?.matchingPeople ?? []);
   const [isPeopleSearchLoading, setIsPeopleSearchLoading] = useState(false);
   const [peopleSearchFailed, setPeopleSearchFailed] = useState(false);
   const [searchRetry, setSearchRetry] = useState(0);
 
-  const [postResults, setPostResults] = useState<{ query: string; ids: string[]; total: number; page: number; last: boolean } | null>(null);
-  const [communityResults, setCommunityResults] = useState<{ query: string; items: Community[] } | null>(null);
+  const [postResults, setPostResults] = useState<{ query: string; ids: string[]; total: number; page: number; last: boolean } | null>(() => cachedSnapshot?.postResults ?? null);
+  const [communityResults, setCommunityResults] = useState<{ query: string; items: Community[] } | null>(() => cachedSnapshot?.communityResults ?? null);
   const [postsLoading, setPostsLoading] = useState(false);
   const [postSearchFailed, setPostSearchFailed] = useState(false);
   const [communitiesLoading, setCommunitiesLoading] = useState(false);
@@ -36,6 +47,25 @@ export const SearchResultsPage: React.FC = () => {
   const searchGeneration = useRef(0);
 
   useEffect(() => {
+    if (!query.trim()) {
+      lastSearchSnapshot = null;
+      return;
+    }
+    if (!postsLoading && !communitiesLoading && !isPeopleSearchLoading) {
+      lastSearchSnapshot = { cacheKey, postResults, communityResults, matchingPeople };
+    }
+  }, [cacheKey, query, postResults, communityResults, matchingPeople, postsLoading, communitiesLoading, isPeopleSearchLoading]);
+
+  useEffect(() => {
+    if (searchRetry === 0 && lastSearchSnapshot?.cacheKey === cacheKey) {
+      setPostResults(lastSearchSnapshot.postResults);
+      setCommunityResults(lastSearchSnapshot.communityResults);
+      setMatchingPeople(lastSearchSnapshot.matchingPeople);
+      setPostsLoading(false);
+      setCommunitiesLoading(false);
+      setIsPeopleSearchLoading(false);
+      return;
+    }
     const generation = ++searchGeneration.current;
     let active = true;
     setPostResults(null); setCommunityResults(null); setMatchingPeople([]);
@@ -62,7 +92,7 @@ export const SearchResultsPage: React.FC = () => {
       }
     }, 250);
     return () => { active = false; clearTimeout(timer); if (searchGeneration.current === generation) searchGeneration.current++; };
-  }, [query, activeTab, isAuthenticated, searchPosts, searchRetry]);
+  }, [cacheKey, query, activeTab, isAuthenticated, searchPosts, searchRetry]);
 
   const currentPosts = postResults?.query === query ? postResults : null;
   const matchingPosts = (currentPosts?.ids || []).map(id => posts.find(post => post.id === id)).filter((post): post is Post => !!post);

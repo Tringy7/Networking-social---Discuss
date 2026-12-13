@@ -1,5 +1,7 @@
 package com.discuss.discuss.service.notification;
 
+import com.discuss.discuss.dto.comment.CommentResponseDTO;
+import com.discuss.discuss.dto.post.PostResponseDTO;
 import com.discuss.discuss.entity.Comment;
 import com.discuss.discuss.entity.OutboxEvent;
 import com.discuss.discuss.entity.Post;
@@ -23,6 +25,69 @@ public class NotificationEvents {
     }
 
     public record CommunityPostCreated(String communityName, Long postId) {
+    }
+
+    public record PostVoted(Long postId, String communityName, long voteScore) {
+    }
+
+    public record PostUpdated(Long postId, String communityName, PostResponseDTO post) {
+    }
+
+    public record PostPinned(Long postId, String communityName, boolean pinned) {
+    }
+
+    public record PostDeleted(Long postId, String communityName) {
+    }
+
+    public record PostRestored(Long postId, String communityName, PostResponseDTO post) {
+    }
+
+    public record CommentUpserted(String eventType, Long postId, String communityName, long commentCount,
+            CommentResponseDTO comment) {
+    }
+
+    public record CommentVoted(Long postId, String communityName, Long commentId, long voteScore) {
+    }
+
+    public record CommentDeleted(Long postId, String communityName, Long commentId, long commentCount) {
+    }
+
+    public void publishPostVoted(Post post, long voteScore) {
+        publisher.publishEvent(new PostVoted(post.getId(), post.getCommunity().getName(), voteScore));
+    }
+
+    public void publishPostUpdated(Post post, PostResponseDTO sanitizedPost) {
+        publisher.publishEvent(new PostUpdated(post.getId(), post.getCommunity().getName(), sanitizedPost));
+    }
+
+    public void publishPostPinned(Post post, boolean pinned) {
+        publisher.publishEvent(new PostPinned(post.getId(), post.getCommunity().getName(), pinned));
+    }
+
+    public void publishPostDeleted(Post post) {
+        publisher.publishEvent(new PostDeleted(post.getId(), post.getCommunity().getName()));
+    }
+
+    public void publishPostRestored(Post post, PostResponseDTO sanitizedPost) {
+        publisher.publishEvent(new PostRestored(post.getId(), post.getCommunity().getName(), sanitizedPost));
+    }
+
+    public void publishCommentCreated(Post post, long commentCount, CommentResponseDTO sanitizedComment) {
+        publisher.publishEvent(new CommentUpserted("comment.created", post.getId(), post.getCommunity().getName(),
+                commentCount, sanitizedComment));
+    }
+
+    public void publishCommentUpdated(Post post, long commentCount, CommentResponseDTO sanitizedComment) {
+        publisher.publishEvent(new CommentUpserted("comment.updated", post.getId(), post.getCommunity().getName(),
+                commentCount, sanitizedComment));
+    }
+
+    public void publishCommentVoted(Post post, Long commentId, long voteScore) {
+        publisher.publishEvent(new CommentVoted(post.getId(), post.getCommunity().getName(), commentId, voteScore));
+    }
+
+    public void publishCommentDeleted(Post post, Long commentId, long commentCount) {
+        publisher.publishEvent(new CommentDeleted(post.getId(), post.getCommunity().getName(), commentId, commentCount));
     }
 
     public void enqueuePostCreatedNotification(Post post) {

@@ -71,7 +71,12 @@ public class CommentService {
         commentRepository.saveAndFlush(comment);
         attachmentService.store(comment, files);
         notificationEvents.enqueueCommentCreatedNotification(comment);
-        return commentSupport.toResponse(comment, user);
+        CommentResponseDTO response = commentSupport.toResponse(comment, user);
+        if (response != null) {
+            long commentCount = postRepository.countComments(post.getId());
+            notificationEvents.publishCommentCreated(post, commentCount, sanitizeForBroadcast(response));
+        }
+        return response;
     }
     public CommentResponseDTO updateComment(Long id, UpdateCommentRequestDTO request) {
         User user = userService.getCurrentUser();
@@ -85,7 +90,12 @@ public class CommentService {
 
         comment.setContent(request.content().strip());
         commentRepository.flush();
-        return commentSupport.toResponse(comment, user);
+        CommentResponseDTO response = commentSupport.toResponse(comment, user);
+        if (response != null) {
+            long commentCount = postRepository.countComments(comment.getPost().getId());
+            notificationEvents.publishCommentUpdated(comment.getPost(), commentCount, sanitizeForBroadcast(response));
+        }
+        return response;
     }
     /** Serializes vote changes on the comment, keeping PUT and DELETE idempotent. */
     public CommentResponseDTO vote(Long id, VoteType type) {
@@ -103,7 +113,11 @@ public class CommentService {
             existing.setVoteType(type);
         }
         voteRepository.flush();
-        return commentSupport.toResponse(comment, user);
+        CommentResponseDTO response = commentSupport.toResponse(comment, user);
+        if (response != null) {
+            notificationEvents.publishCommentVoted(comment.getPost(), comment.getId(), response.getVoteScore());
+        }
+        return response;
     }
 
     public void deleteComment(Long id) {
@@ -128,6 +142,16 @@ public class CommentService {
         comment.setStatus(CommentStatus.DELETED);
         comment.setContent("[deleted]");
         comment.setDeletedAt(LocalDateTime.now());
+        commentRepository.flush();
+        long commentCount = postRepository.countComments(comment.getPost().getId());
+        notificationEvents.publishCommentDeleted(comment.getPost(), comment.getId(), commentCount);
+    }
+
+    private CommentResponseDTO sanitizeForBroadcast(CommentResponseDTO response) {
+        return new CommentResponseDTO(
+                response.getId(), response.getPostId(), response.getAuthorId(), response.getParentId(),
+                response.getContent(), response.getStatus(), response.getCreatedAt(), response.getUpdatedAt(),
+                response.getAuthor(), response.getAttachments(), response.getVoteScore(), null);
     }
 
 

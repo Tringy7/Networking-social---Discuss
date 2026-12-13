@@ -31,19 +31,29 @@ export function SavedPostsPage({ embedded = false }: { embedded?: boolean }) {
   const query = (params.get('q') ?? '').trim().slice(0, 200);
   const [draft, setDraft] = useState(query);
   const savedPosts = usePostStore(state => state.savedPosts);
+  const savedMeta = usePostStore(state => state.savedMeta);
   const hydrateSaved = usePostStore(state => state.hydrateSaved);
   const addToast = useToastStore(state => state.addToast);
-  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasCachedSaved = savedMeta?.query === query;
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(() => hasCachedSaved ? query : null);
+  const [loading, setLoading] = useState(() => !hasCachedSaved);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(() => hasCachedSaved ? savedMeta.page : 0);
+  const [hasMore, setHasMore] = useState(() => hasCachedSaved ? savedMeta.hasMore : false);
   const request = useRef(0);
   const groups = useMemo(() => groupBySavedDate(savedPosts), [savedPosts]);
 
   useEffect(() => setDraft(query), [query]);
   useEffect(() => {
+    const cached = usePostStore.getState().savedMeta;
+    if (retry === 0 && cached?.query === query) {
+      setLoadedQuery(query);
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true); setError(''); setLoadedQuery(null);
     hydrateSaved(0, query).then(more => {

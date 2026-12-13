@@ -53,7 +53,7 @@
 .search-results-empty { padding:48px 0; color:var(--text-secondary); }
 .search-results-empty h2 { margin-top:16px; color:var(--text-primary); font-size:18px; font-weight:600; }
 .search-results-empty p { margin-top:8px; font-size:14px; }
-.route-content > .search-results-page:not(:has(.search-community-sidebar)) { max-width:880px; margin-inline:auto; }
+.route-content > .search-results-page:not(:has(.search-community-sidebar)) { max-width:880px; margin-inline:0; }
 .search-results-layout:not(:has(.search-community-sidebar)) { grid-template-columns:minmax(0,1fr); }
 .search-results-layout .search-results-empty { padding-block:24px; }
 .search-load-more { margin-top:20px; }

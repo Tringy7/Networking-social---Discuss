@@ -96,15 +96,18 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
     const previous = get().communities;
     const communities = await communityService.listByCategory(slug);
     if (revision !== membershipRevision) return;
-    set((state) => ({
-      communities: communities.map((community) => {
+    set((state) => {
+      const updated = communities.map((community) => {
         const existing = state.communities.find((item) => item.id === community.id);
         const preview = preserveNewerMedia(mergeCommunityPreview(community, existing), existing, previous.find((item) => item.id === community.id));
         return existing && existing.currentUserRole !== 'NONE'
           ? { ...preview, currentUserRole: existing.currentUserRole }
           : preview;
-      }),
-    }));
+      });
+      const updatedIds = new Set(updated.map((item) => item.id));
+      const kept = state.communities.filter((item) => !updatedIds.has(item.id));
+      return { communities: [...updated, ...kept] };
+    });
   },
 
   hydrateSearch: async (query) => {

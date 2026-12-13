@@ -15,7 +15,7 @@ import { useCommunityStore } from '../../store/useCommunityStore';
 import { usePostStore } from '../../store/usePostStore';
 import { useToastStore } from '../../store/useToastStore';
 import { notificationSyncKey, useNotificationStore } from '../../store/useNotificationStore';
-import { connectNotificationEvents } from '../../utils/connectNotificationEvents';
+import { addPostRealtimeListener, connectNotificationEvents } from '../../utils/connectNotificationEvents';
 import { listenForNotificationSoundPermission } from '../../utils/notificationSound';
 import {
   Search,
@@ -84,8 +84,17 @@ export const Navbar: React.FC = () => {
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const unsubscribePostEvents = addPostRealtimeListener((event) => {
+      usePostStore.getState().applyRealtimeEvent(event);
+    });
     clear();
-    if (!isAuthenticated || !user?.id) return;
+    if (!isAuthenticated || !user?.id) {
+      const guestSocket = connectNotificationEvents(() => Promise.resolve());
+      return () => {
+        unsubscribePostEvents();
+        guestSocket.close();
+      };
+    }
     hydrateNotifications().catch((error: unknown) => {
       addToast(error instanceof Error ? error.message : 'Không thể tải thông báo.', 'error');
     });
@@ -114,6 +123,7 @@ export const Navbar: React.FC = () => {
     window.addEventListener('storage', syncFromOtherTab);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
+      unsubscribePostEvents();
       stopListeningForSoundPermission();
       window.clearInterval(timer);
       notificationSocket.close();

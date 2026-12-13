@@ -4,9 +4,12 @@ import { useCommunityStore } from '../../store/useCommunityStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import CommunityCard from '../../components/community/CommunityCard.tsx';
+import { CommunityGridSkeleton } from '../../components/common/LoadingSkeletons';
+import { motion, useReducedMotion } from 'framer-motion';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
-import { Search, SlidersHorizontal, RotateCcw, Loader2, Sparkles, Compass } from 'lucide-react';
+import { Search, SlidersHorizontal, RotateCcw, Sparkles, Compass } from 'lucide-react';
 import { categoryService } from '../../services';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -23,8 +26,12 @@ export const ExplorePage: React.FC = () => {
   const navigate = useNavigate();
   const { communities, hydrate, hydrateByCategory, hydrateSearch, hydrateMine } = useCommunityStore();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const reduced = useReducedMotion();
+  const animationIntensity = useSettingsStore((state) => state.settings.animationIntensity);
+  const quiet = reduced || animationIntensity !== 'full';
   const { addToast } = useToastStore();
   const [isLoadingCommunities, setIsLoadingCommunities] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -77,7 +84,10 @@ export const ExplorePage: React.FC = () => {
         }
       })
       .finally(() => {
-        if (active) setIsLoadingCommunities(false);
+        if (active) {
+          setIsLoadingCommunities(false);
+          setHasLoadedOnce(true);
+        }
       });
     return () => { active = false; };
   }, [addToast, debouncedSearch, hydrate, hydrateByCategory, hydrateMine, hydrateSearch, isAuthenticated, retryCount, slug]);
@@ -148,7 +158,7 @@ export const ExplorePage: React.FC = () => {
 
   const handleResetFilters = () => {
     setSearchQuery('');
-    navigate('/explore');
+    navigate('/explore', { preventScrollReset: true });
     setSortBy('all');
   };
 
@@ -202,15 +212,24 @@ export const ExplorePage: React.FC = () => {
           {[{ id: 0, name: 'Tất cả', slug: '' }, ...categories].map((cat) => {
             const presentation = communityCategoryPresentation(cat.name);
             const CategoryIcon = presentation.icon;
+            const isSelected = selectedCategory === cat.slug;
             return <button
                 key={cat.id}
                 type="button"
-                aria-pressed={selectedCategory === cat.slug}
-                onClick={() => navigate(cat.slug ? `/explore/${encodeURIComponent(cat.slug)}` : '/explore')}
-                className={`directory-category-filter directory-category-filter--${presentation.tone} ${selectedCategory === cat.slug ? 'is-selected' : ''}`}
+                aria-pressed={isSelected}
+                onClick={() => navigate(cat.slug ? `/explore/${encodeURIComponent(cat.slug)}` : '/explore', { preventScrollReset: true })}
+                className={`directory-category-filter directory-category-filter--${presentation.tone} ${isSelected ? 'is-selected' : ''}`}
               >
-                {cat.slug && <CategoryIcon size={14} aria-hidden="true" />}
-                {cat.name}
+                {isSelected && !quiet && (
+                  <motion.span
+                    layoutId="explore-category-pill"
+                    aria-hidden="true"
+                    className="explore-category-pill"
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
+                {cat.slug && <CategoryIcon size={14} aria-hidden="true" className="relative z-[1]" />}
+                <span className="relative z-[1]">{cat.name}</span>
               </button>;
           })}
         </div>
@@ -233,11 +252,8 @@ export const ExplorePage: React.FC = () => {
           )}
         </div>
 
-        {isLoadingCommunities ? (
-          <div role="status" className="community-empty">
-            <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin text-[var(--color-orange)] motion-reduce:animate-none" />
-            <span>Đang tải danh sách cộng đồng...</span>
-          </div>
+        {isLoadingCommunities && !hasLoadedOnce ? (
+          <CommunityGridSkeleton count={6} />
         ) : loadFailed ? (
           <div role="alert" className="community-empty">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">Không tải được danh sách cộng đồng</h2>
@@ -245,7 +261,7 @@ export const ExplorePage: React.FC = () => {
             <Button variant="secondary" size="sm" onClick={() => setRetryCount((count) => count + 1)}>Thử lại</Button>
           </div>
         ) : discoveryCommunities.length > 0 ? (
-          <div className="directory-groups">
+          <div key={selectedCategory || 'all'} className={`directory-groups discuss-tab-panel transition-opacity duration-150 ${isLoadingCommunities ? 'opacity-65' : 'opacity-100'}`}>
             {isAllView ? (
               <>
                 <section className="directory-group" aria-labelledby="recommended-communities-title">
@@ -288,6 +304,8 @@ export const ExplorePage: React.FC = () => {
               </section>
             )}
           </div>
+        ) : isLoadingCommunities ? (
+          <CommunityGridSkeleton count={3} />
         ) : (
           <div className="community-empty">
             <Search size={24} aria-hidden="true" />

@@ -1,7 +1,7 @@
 import ReportModal from '../../components/post/ReportModal';
 import CommunityRulesContent from '../../components/community/CommunityRulesContent';
 import React, { useState } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams, useNavigationType } from 'react-router-dom';
 import { useCommunityStore } from '../../store/useCommunityStore';
 import { usePostStore } from '../../store/usePostStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -11,6 +11,7 @@ import { subscribeToCommunityRealtime } from '../../utils/connectNotificationEve
 import EditorialTabs from '../../components/ui/EditorialTabs';
 import PostCard from '../../components/post/PostCardView';
 import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
+import { PostFeedSkeleton } from '../../components/common/LoadingSkeletons';
 import Avatar from '../../components/ui/Avatar';
 import Badge from '../../components/ui/Badge';
 import { ApiError } from '../../services/apiClient';
@@ -42,25 +43,34 @@ export const CommunityDetailPage: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
   const createPostPath = '/posts/create?community=' + encodeURIComponent(communityName || '');
 
   const { communities, hydrateCommunity } = useCommunityStore();
-  const { posts, loadCommunityPosts, setPinned } = usePostStore();
+  const { posts, communityFeedMeta, setCommunityFeedTab, loadCommunityPosts, setPinned } = usePostStore();
   const { isAuthenticated, user } = useAuthStore();
   const { addToast } = useToastStore();
 
-  const [postPage, setPostPage] = useState(0);
-  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const cachedMeta = communityName ? communityFeedMeta[communityName] : undefined;
+  const hasCachedCommunity = Boolean(communityName && communities.some((c) => c.name === communityName));
+
+  const [postPage, setPostPage] = useState(() => cachedMeta?.page ?? 0);
+  const [hasMorePosts, setHasMorePosts] = useState(() => cachedMeta?.hasMore ?? false);
   const [postsLoading, setPostsLoading] = useState(false);
   const [postListRevision, setPostListRevision] = useState(0);
   const [hasRealtimeUpdates, setHasRealtimeUpdates] = useState(false);
   const [pinPending, setPinPending] = useState(false);
-  const [tab, setTab] = useState<'latest' | 'popular'>('latest');
-  const [isCommunityLoading, setIsCommunityLoading] = useState(true);
+  const [tab, setTabState] = useState<'latest' | 'popular'>(() => cachedMeta?.tab ?? 'latest');
+  const [isCommunityLoading, setIsCommunityLoading] = useState(() => !hasCachedCommunity);
   const [lockedCommunity, setLockedCommunity] = useState<string>();
   const [communityLoadFailed, setCommunityLoadFailed] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [mediaKind, setMediaKind] = useState<ProfileImageKind | null>(null);
+
+  const setTab = React.useCallback((nextTab: 'latest' | 'popular') => {
+    setTabState(nextTab);
+    if (communityName) setCommunityFeedTab(communityName, nextTab);
+  }, [communityName, setCommunityFeedTab]);
 
   React.useEffect(() => {
     const onContentChange = (event: Event) => {
@@ -75,7 +85,8 @@ export const CommunityDetailPage: React.FC = () => {
   React.useEffect(() => {
     if (!communityName) return;
     let active = true;
-    setIsCommunityLoading(true);
+    const alreadyCached = useCommunityStore.getState().communities.some((c) => c.name === communityName);
+    if (!alreadyCached) setIsCommunityLoading(true);
     setCommunityLoadFailed(false);
     setLockedCommunity(undefined);
     hydrateCommunity(communityName)
@@ -85,7 +96,7 @@ export const CommunityDetailPage: React.FC = () => {
           setLockedCommunity(communityName);
           return;
         }
-        setCommunityLoadFailed(true);
+        if (!alreadyCached) setCommunityLoadFailed(true);
         addToast(error instanceof Error ? error.message : 'Không thể tải cộng đồng.', 'error');
       })
       .finally(() => {
@@ -107,6 +118,14 @@ export const CommunityDetailPage: React.FC = () => {
 
   React.useEffect(() => {
     if (!communityName || !canLoadPosts) return;
+    const meta = usePostStore.getState().communityFeedMeta[communityName];
+    if (meta && postListRevision === 0) {
+      setPostPage(meta.page);
+      setHasMorePosts(meta.hasMore);
+      setTabState(meta.tab);
+      setPostsLoading(false);
+      return;
+    }
     let active = true;
     setPostPage(0); setPostsLoading(true);
     loadCommunityPosts(communityName).then((more) => { if (active) setHasMorePosts(more); })
@@ -263,10 +282,13 @@ export const CommunityDetailPage: React.FC = () => {
               setPostListRevision((revision) => revision + 1);
             }}>Có cập nhật mới · Làm mới bài viết</button>}
             {!POSTS_AVAILABLE && <p className="feed-notice">Bài viết mẫu · Tương tác được lưu trong phiên hiện tại.</p>}
-            {postsLoading && <p role="status" className="feed-notice">Đang tải bài viết…</p>}
-            <div className="discussion-list discussion-cards">{sortedPosts.map((post) => <PostCard key={post.id} post={post} showCommunity={false} showPinned
-              onTogglePin={canPinPosts ? () => { void changePin(post.id, !post.pinned); } : undefined}
-              pinDisabled={pinPending || postsLoading} />)}</div>
+            {postsLoading && !sortedPosts.length ? (
+              <PostFeedSkeleton count={3} />
+            ) : (
+              <div key={tab} className={`discussion-list discussion-cards${navigationType === 'POP' ? '' : ' discuss-tab-panel'}`}>{sortedPosts.map((post) => <PostCard key={post.id} post={post} showCommunity={false} showPinned
+                onTogglePin={canPinPosts ? () => { void changePin(post.id, !post.pinned); } : undefined}
+                pinDisabled={pinPending || postsLoading} />)}</div>
+            )}
             <InfiniteScrollSentinel
               hasMore={hasMorePosts}
               loading={postsLoading || pinPending}

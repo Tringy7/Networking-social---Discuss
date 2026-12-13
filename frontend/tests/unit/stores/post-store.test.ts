@@ -118,4 +118,77 @@ describe('usePostStore feed and post actions', () => {
     await expect(usePostStore.getState().addComment('1', 'hello')).rejects.toThrow('Vui lòng đăng nhập.');
     expect(services.commentCreate).not.toHaveBeenCalled();
   });
+
+  it('preserves hydrated feed and entity pagination metadata until reset', async () => {
+    services.list.mockResolvedValueOnce(page([post('1')], 0, false));
+    services.listCommunity.mockResolvedValueOnce(page([post('c1', { communityName: 'java' })], 2, true));
+    services.listUser.mockResolvedValueOnce(page([post('u1', { author: { id: 'u2', username: 'bob', displayName: 'Bob', avatarUrl: '' } })], 1, false));
+    services.saved.mockResolvedValueOnce(page([post('s1', { isSaved: true })], 1, false));
+
+    await usePostStore.getState().hydrate('latest');
+    usePostStore.getState().setFeedDisplayCount(20);
+    await usePostStore.getState().loadCommunityPosts('java', 2);
+    usePostStore.getState().setCommunityFeedTab('java', 'popular');
+    await usePostStore.getState().loadUserPosts('bob', 1);
+    await usePostStore.getState().hydrateSaved(1, 'spring');
+
+    expect(usePostStore.getState()).toMatchObject({
+      feedHydratedTab: 'latest',
+      feedDisplayCount: 20,
+      communityFeedMeta: { java: { page: 2, hasMore: false, tab: 'popular' } },
+      userFeedMeta: { bob: { page: 1, hasMore: true, total: 1 } },
+      savedMeta: { query: 'spring', page: 1, hasMore: true },
+    });
+
+    usePostStore.getState().reset();
+    expect(usePostStore.getState()).toMatchObject({
+      feedHydratedTab: null,
+      feedDisplayCount: 10,
+      communityFeedMeta: {},
+      userFeedMeta: {},
+      savedMeta: null,
+    });
+  });
+
+  it('merges realtime post and comment events while preserving current user vote and saved state', () => {
+    const existing = post('1', { voteScore: 2, userVote: 'UP', isSaved: true, commentCount: 0 });
+    usePostStore.setState({ posts: [existing], savedPosts: [existing], comments: { '1': [] } });
+
+    usePostStore.getState().applyRealtimeEvent({
+      type: 'post.voted',
+      postId: '1',
+      voteScore: 9,
+    });
+    expect(usePostStore.getState().posts[0]).toMatchObject({ voteScore: 9, userVote: 'UP', isSaved: true });
+
+    usePostStore.getState().applyRealtimeEvent({
+      type: 'comment.created',
+      postId: '1',
+      commentCount: 1,
+      comment: {
+        id: 10,
+        postId: 1,
+        authorId: 2,
+        parentId: null,
+        content: 'Bình luận realtime',
+        status: 'VISIBLE',
+        createdAt: '2026-01-01T00:01:00Z',
+        author: { id: 2, username: 'bob', displayName: 'Bob', avatarUrl: '' },
+        attachments: [],
+        voteScore: 0,
+        userVote: null,
+      },
+    });
+    expect(usePostStore.getState().posts[0].commentCount).toBe(1);
+    expect(usePostStore.getState().comments['1']).toHaveLength(1);
+    expect(usePostStore.getState().comments['1'][0].content).toBe('Bình luận realtime');
+
+    usePostStore.getState().applyRealtimeEvent({
+      type: 'comment.voted',
+      postId: '1',
+      commentId: '10',
+      voteScore: 4,
+    });
+    expect(usePostStore.getState().comments['1'][0].voteScore).toBe(4);
+  });
 });

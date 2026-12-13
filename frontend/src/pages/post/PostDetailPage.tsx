@@ -1,4 +1,5 @@
 import { postPath } from '../../utils/postPath';
+import { subscribeToPostRealtime } from '../../utils/connectNotificationEvents';
 import PostVotes from '../../components/post/PostVotes';
 import CommentSection from '../../components/comment/CommentSection';
 import PostActionsMenu from '../../components/post/PostActionsMenu';
@@ -9,6 +10,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { POSTS_AVAILABLE, POST_INTERACTIONS_AVAILABLE, postService, type TrashedPost } from '../../services';
 import PostBody from '../../components/post/PostBody';
+import { PostDetailSkeleton } from '../../components/common/LoadingSkeletons';
 import ContextPanel from '../../components/layout/ContextPanel';
 import RightSidebar from '../../components/layout/RightSidebar';
 import Avatar from '../../components/ui/Avatar';
@@ -52,6 +54,11 @@ export const PostDetailPage: React.FC = () => {
   }, [postId, location.hash]);
 
   useEffect(() => {
+    if (!postId || isDeletedView) return;
+    return subscribeToPostRealtime(postId);
+  }, [isDeletedView, postId]);
+
+  useEffect(() => {
     if (!postId || isDeletedView) {
       setIsPostLoading(false);
       return;
@@ -76,7 +83,13 @@ export const PostDetailPage: React.FC = () => {
 
   if (!post) {
     if (isPostLoading) {
-      return <div role="status" className="py-12 text-center text-sm text-[var(--text-secondary)]">Đang tải bài viết...</div>;
+      return (
+        <div className="feed-layout comment-detail-layout">
+          <div className="post-reading-page space-y-4 text-left">
+            <PostDetailSkeleton />
+          </div>
+        </div>
+      );
     }
     return (
       <div className="py-12 text-center space-y-4">
