@@ -108,6 +108,13 @@ public class ImageService {
         return storage.storeCommentImage(commentId, file, this::deleteUncommittedImage);
     }
 
+    public record StoredChatImage(String objectKey, String filename, String contentType) {}
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public StoredChatImage storeChatImage(long messageId, byte[] bytes, String detectedType, String filename) {
+        return storage.storeChatImage(messageId, bytes, detectedType, filename, this::deleteUncommittedImage);
+    }
+
     private void deleteUncommittedImage(String key) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -135,7 +142,6 @@ public class ImageService {
         StoredImageDTO stored = storage.store(kind, ownerId, file);
         String newKey = stored.getObjectKey();
 
-        // Đăng ký NGAY sau khi store: mọi lỗi phía sau (setter/save/commit) đều rollback và xóa ảnh mới.
         deleteOnRollback(newKey);
 
         setter.accept(entity, newKey);

@@ -6,11 +6,13 @@ import com.discuss.discuss.enums.UserStatus;
 import com.discuss.discuss.exception.auth.*;
 import com.discuss.discuss.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.*;
+
 import java.time.*;
 import java.util.*;
 
@@ -143,13 +145,13 @@ public class TokenService {
     }
 
     private Jwt currentJwt() {
-        var auth = SecurityContextHolder.getContext().getAuthentication();
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt)) throw new AuthException(AuthErrorCode.INVALID_CREDENTIALS);
         return jwt;
     }
 
     private String deviceName() {
-        var attributes = RequestContextHolder.getRequestAttributes();
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
         String ua = attributes instanceof ServletRequestAttributes servlet
                 ? servlet.getRequest().getHeader("User-Agent") : null;
         if (ua == null || ua.isBlank()) return "  No device";

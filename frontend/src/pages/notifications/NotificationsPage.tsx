@@ -4,6 +4,7 @@ import { useToastStore } from '../../store/useToastStore';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import EditorialTabs from '../../components/ui/EditorialTabs';
 import { NotificationIcon, NotificationMessage } from '../../components/layout/NotificationIdentity';
+import ContextPanel from '../../components/layout/ContextPanel';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { CheckCheck, Trash2 } from 'lucide-react';
@@ -85,21 +86,28 @@ export const NotificationsPage: React.FC = () => {
             leftIcon={<Trash2 size={16} />}>Xóa đã đọc</Button>
         </div>
       </header>
+      <div className="workspace-columns"><div className="workspace-primary">
       <EditorialTabs label="Lọc thông báo" value={tab} onChange={setTab} options={[{id:'all',label:'Tất cả'},{id:'unread',label:`Chưa đọc (${unreadCount})`}]} />
       {!!filtered.length && <div className="notification-list">{filtered.map((item) => <Link key={item.id}
         to={item.targetUrl} data-notification-type={item.type}
-        onClick={() => { if (!item.isRead) void markAsRead(item.id); }} className={`notification-row ${item.isRead ? '' : 'is-unread'}`}>
+        onClick={() => { if (!item.isRead) void markAsRead(item.id); }} className={`notification-panel-item ${item.isRead ? '' : 'is-unread'}`}>
         <NotificationIcon item={item} />
-        <div className="min-w-0 flex-1">
+        <div className="notification-panel-copy">
           <NotificationMessage item={item} />
           <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString('vi-VN', {day:'numeric',month:'short'})}</time>
         </div>
-        {!item.isRead && <><span className="unread-dot" aria-hidden="true" /><span className="sr-only">Chưa đọc</span></>}
+        {!item.isRead && <><span className="notification-panel-dot" aria-hidden="true" /><span className="sr-only">Chưa đọc</span></>}
       </Link>)}</div>}
       {hasMore && <Button variant="secondary" size="sm" isLoading={loadingMore} onClick={() => void showMore()}>Xem thêm</Button>}
       {!filtered.length && !hasMore && <section className="editorial-empty">
         <h2>{tab === 'unread' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo'}</h2>
       </section>}
+      </div>
+      <ContextPanel title="Tổng quan thông báo" items={[
+        { label: 'Chưa đọc', value: unreadCount },
+        { label: 'Đang hiển thị', value: filtered.length },
+      ]}><Link to="/settings/notifications">Cài đặt thông báo</Link></ContextPanel>
+      </div>
       {confirmClear && <Modal isOpen title="Xóa thông báo đã đọc?"
         description="Thao tác này sẽ xóa tất cả thông báo đã đọc, kể cả ở các trang chưa mở."
         closeDisabled={clearingRead} onClose={() => { if (!clearPending.current) setConfirmClear(false); }}>

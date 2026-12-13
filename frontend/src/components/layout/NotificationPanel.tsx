@@ -37,7 +37,8 @@ export default function NotificationPanel({ onClose, onDismiss }: {
 
   return <section id="navbar-notifications" className="notification-panel" aria-labelledby="notification-panel-title">
     <header className="notification-panel-heading">
-      <div><h2 id="notification-panel-title">Thông báo</h2><p aria-live="polite">{unread ? `Bạn có ${unread} thông báo chưa đọc` : 'Bạn đã xem hết thông báo'}</p></div>
+      <h2 id="notification-panel-title">Thông báo</h2>
+      <span className="sr-only" aria-live="polite">{unread} thông báo chưa đọc</span>
       <button type="button" className="notification-panel-close" aria-label="Đóng bảng thông báo" onClick={onDismiss}><X size={18} /></button>
     </header>
     <div className="notification-panel-toolbar">
@@ -73,7 +74,7 @@ export default function NotificationPanel({ onClose, onDismiss }: {
           {!item.isRead && <><span className="notification-panel-dot" aria-hidden="true" /><span className="sr-only">Chưa đọc</span></>}
         </Link>
       </li>)}</ul> : <div className="notification-panel-empty" role="status">
-        <Bell size={28} strokeWidth={1.5} aria-hidden="true" />
+        <span className="notification-empty-icon"><Bell size={19} strokeWidth={1.5} aria-hidden="true" /></span>
         <h3>{filter === 'unread'
           ? unread ? 'Thông báo chưa đọc nằm ở các trang sau' : 'Bạn đã đọc hết thông báo'
           : 'Chưa có thông báo'}</h3>

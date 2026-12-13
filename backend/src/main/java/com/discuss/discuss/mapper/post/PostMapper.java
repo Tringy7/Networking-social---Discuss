@@ -23,7 +23,7 @@ public class PostMapper {
             long voteScore,
             long comments,
             VoteType userVote,
-            boolean isSaved
+            PostSave save
     ) {
         User user = post.getUser();
         UserProfile profile = user.getProfile();
@@ -79,12 +79,13 @@ public class PostMapper {
                 voteScore,
                 comments,
                 userVote,
-                isSaved,
+                save != null,
                 Boolean.TRUE.equals(post.getIsPinned()),
                 post.getStatus(),
                 post.getCreatedAt(),
                 post.getUpdatedAt(),
-                post.isModerationRemoval()
+                post.isModerationRemoval(),
+                save == null ? null : save.getCreatedAt()
         );
     }
 

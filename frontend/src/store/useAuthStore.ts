@@ -50,7 +50,7 @@ interface AuthState {
   resendOtp: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
-  updatePrivacy: (privacy: Partial<Pick<PrivacySettings, 'showDateOfBirth' | 'showLocation'>>) => Promise<void>;
+  updatePrivacy: (privacy: Partial<PrivacySettings>) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
   uploadBanner: (file: File) => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
@@ -76,10 +76,11 @@ function mapUser(
     : currentUser?.gender;
 
   return {
-    id: String(response.id ?? currentUser?.id ?? response.username),
+    id: String(response.id),
     username: response.username,
     displayName: profile?.displayName || currentUser?.displayName || response.username,
     email: response.email,
+    googleEmail: response.googleEmail ?? currentUser?.googleEmail,
     provider: response.provider ?? currentUser?.provider,
     avatarUrl: profile?.avatar || currentUser?.avatarUrl || '',
     bannerUrl: profile?.banner || currentUser?.bannerUrl || '',
@@ -89,10 +90,19 @@ function mapUser(
     dateOfBirth:
       profile?.dateOfBirth === null ? undefined : profile?.dateOfBirth ?? currentUser?.dateOfBirth,
     gender,
+    website: profile?.website ?? currentUser?.website,
+    occupation: profile?.occupation ?? currentUser?.occupation,
+    interests: profile?.interests ?? currentUser?.interests,
     privacy: {
       showDateOfBirth: privacy?.showDateOfBirth ?? currentUser?.privacy.showDateOfBirth ?? false,
       showLocation: privacy?.showLocation ?? currentUser?.privacy.showLocation ?? false,
-      showPostsOnProfile: privacy?.showPostsOnProfile ?? currentUser?.privacy.showPostsOnProfile ?? true,
+      showBio: privacy?.showBio ?? currentUser?.privacy.showBio ?? true,
+      showEmail: privacy?.showEmail ?? currentUser?.privacy.showEmail ?? false,
+      showGender: privacy?.showGender ?? currentUser?.privacy.showGender ?? true,
+      showWebsite: privacy?.showWebsite ?? currentUser?.privacy.showWebsite ?? true,
+      showOccupation: privacy?.showOccupation ?? currentUser?.privacy.showOccupation ?? true,
+      showInterests: privacy?.showInterests ?? currentUser?.privacy.showInterests ?? true,
+      showCommunities: privacy?.showCommunities ?? currentUser?.privacy.showCommunities ?? true,
     },
     role: response.role,
     status: response.status,

@@ -22,6 +22,7 @@ export const CreateCommunityPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [requiresJoinApproval, setRequiresJoinApproval] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [rules, setRules] = useState('');
@@ -73,6 +74,7 @@ export const CreateCommunityPage: React.FC = () => {
         rules,
         categoryId: selectedCategory.id,
         visibility,
+        requiresJoinApproval,
       });
       setCreatedName(created.name);
       setStep(4);
@@ -103,16 +105,19 @@ export const CreateCommunityPage: React.FC = () => {
         <div className="grid sm:grid-cols-2 gap-4">
           {(['PUBLIC', 'PRIVATE'] as const).map((value) => <button key={value} type="button" onClick={() => setVisibility(value)} aria-pressed={visibility === value} className={`rounded-[var(--radius-card)] border p-5 text-left transition-colors ${visibility === value ? 'border-[var(--color-orange)] bg-[var(--color-orange-soft)]' : 'border-[var(--border-color)] bg-[var(--bg-main)] hover:border-[var(--color-orange-border)]'}`}>
             <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">{value === 'PUBLIC' ? <Globe className="w-4 h-4 text-[var(--color-orange)]" /> : <Lock className="w-4 h-4 text-[var(--color-orange)]" />}{value === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</span>
-            <span className="mt-2 block text-xs text-[var(--text-secondary)]">{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy và tham gia cộng đồng.' : 'Yêu cầu tham gia cần được chủ cộng đồng hoặc người điều hành duyệt.'}</span>
+            <span className="mt-2 block text-xs text-[var(--text-secondary)]">{value === 'PUBLIC' ? 'Mọi người có thể tìm thấy cộng đồng.' : 'Chỉ thành viên mới xem được nội dung; yêu cầu tham gia luôn cần duyệt.'}</span>
           </button>)}
         </div>
+        <label className={`flex items-start gap-3 rounded-xl border border-[var(--border-color)] p-4 ${visibility === 'PRIVATE' ? 'opacity-70' : ''}`}>
+          <input type="checkbox" checked={visibility === 'PRIVATE' || requiresJoinApproval} disabled={visibility === 'PRIVATE'} onChange={(event) => setRequiresJoinApproval(event.target.checked)} className="mt-0.5 accent-[var(--color-purple)]" />
+          <span><strong className="block text-sm text-[var(--text-primary)]">Duyệt thành viên mới</strong><span className="mt-1 block text-xs text-[var(--text-secondary)]">{visibility === 'PRIVATE' ? 'Cộng đồng riêng tư luôn yêu cầu chủ sở hữu hoặc kiểm duyệt viên duyệt.' : 'Bật để duyệt yêu cầu tham gia; tắt để mọi người tham gia ngay.'}</span></span>
+        </label>
       </div>}
 
-      {step === 3 && <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-5"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-[var(--color-orange-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-orange)]">{selectedCategory?.name}</span><span className="rounded-full bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">{visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</span></div>
+      {step === 3 && <div className="grid gap-6">
+        <div className="space-y-5"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-[var(--color-orange-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-orange)]">{selectedCategory?.name}</span><span className="rounded-full bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">{visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</span><span className="rounded-full bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)]">{visibility === 'PRIVATE' || requiresJoinApproval ? 'Cần duyệt' : 'Tham gia tự do'}</span></div>
         <label className="block space-y-1.5"><span className="text-xs font-semibold text-[var(--text-secondary)]">Tên cộng đồng</span><input value={name} onChange={(event) => { setName(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')); setError(''); }} placeholder="lap_trinh_rust" maxLength={21} className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--color-orange)]" /><span className="text-xs text-[var(--text-muted)]">Từ 3 đến 21 ký tự, chỉ gồm chữ thường, số và dấu gạch dưới · discuss.vn/c/{cleanName || 'ten_cong_dong'}</span>{cleanName && !nameAvailable && <span className="block text-xs text-red-500">Tên này đã được sử dụng.</span>}</label>
         <label className="block space-y-1.5"><span className="text-xs font-semibold text-[var(--text-secondary)]">Mô tả</span><textarea rows={5} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} placeholder="Cộng đồng này dành cho chủ đề gì?" className="w-full resize-y rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--color-orange)]" /><span className="text-xs text-[var(--text-muted)]">{description.length}/500 ký tự</span></label><CommunityRulesEditor value={rules} onChange={setRules} disabled={isLoading} /></div>
-        <aside className="self-start rounded-[var(--radius-card)] border border-[var(--border-color)] bg-[var(--bg-elevated)] p-5"><h3 className="text-sm font-semibold text-[var(--text-primary)]">Trước khi tạo</h3><p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">Tên cộng đồng sẽ là địa chỉ cố định. Mô tả và danh mục giúp thành viên biết đây có phải là nơi phù hợp với họ.</p><div className="mt-4 space-y-2 border-t border-[var(--border-color)] pt-4 text-xs text-[var(--text-secondary)]"><div className="flex justify-between gap-3"><span>Danh mục</span><span className="font-semibold text-[var(--text-primary)]">{selectedCategory?.name}</span></div><div className="flex justify-between gap-3"><span>Quyền riêng tư</span><span className="font-semibold text-[var(--text-primary)]">{visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}</span></div></div></aside>
       </div>}
 
       {step === 4 && <div className="min-h-[270px] flex flex-col items-center justify-center space-y-4 text-center"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-orange-soft)] text-[var(--color-orange)]"><Check className="h-7 w-7" /></span><div><h2 className="text-xl font-semibold text-[var(--text-primary)]">Tạo cộng đồng thành công!</h2><p className="mt-2 text-sm text-[var(--text-secondary)]">c/{createdName} đã sẵn sàng. Bạn là chủ sở hữu cộng đồng.</p></div></div>}

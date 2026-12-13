@@ -1,18 +1,19 @@
 package com.discuss.discuss.controller.community;
 
 import com.discuss.discuss.dto.common.ApiResponse;
-import com.discuss.discuss.enums.CommunityRole;
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.community.CommunityJoinRequestDTO;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
+import com.discuss.discuss.enums.CommunityRole;
+import com.discuss.discuss.service.community.CommunityMemberService.JoinResult;
 import com.discuss.discuss.service.community.CommunityMemberService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -52,11 +53,17 @@ public class CommunityMemberController {
         return communityMemberService.reviewJoinRequest(name, id, request.approved());
     }
 
+    @DeleteMapping("/{name}/join-requests/me")
+    public ResponseEntity<ApiResponse> withdrawJoinRequest(@PathVariable String name) {
+        communityMemberService.withdrawJoinRequest(name);
+        return ResponseEntity.ok(new ApiResponse("Join request withdrawn successfully"));
+    }
+
     @PostMapping("/{name}/members")
     public ResponseEntity<JoinCommunityResponse> joinCommunity(
             @PathVariable String name
     ) {
-        var membership = communityMemberService.joinCommunity(name);
+        JoinResult membership = communityMemberService.joinCommunity(name);
 
         if (membership.pending()) {
             return ResponseEntity.accepted().body(new JoinCommunityResponse("Join request pending", null, true));

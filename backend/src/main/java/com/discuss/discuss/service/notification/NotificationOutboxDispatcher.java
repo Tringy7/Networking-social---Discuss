@@ -1,12 +1,9 @@
 package com.discuss.discuss.service.notification;
 
 import com.discuss.discuss.config.logging.NotificationSqlLogFilter;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.util.concurrent.ScheduledFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC.MDCCloseable;
 import org.slf4j.MDC;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -16,6 +13,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.concurrent.ScheduledFuture;
 
 @Component
 @RequiredArgsConstructor
@@ -30,18 +32,18 @@ class NotificationOutboxDispatcher {
     private boolean running;
 
     @TransactionalEventListener(classes = NotificationEvents.Queued.class, phase = TransactionPhase.AFTER_COMMIT)
-    public void onQueued() {
-        schedule(Instant.now());
+    public void scheduleOnOutboxEventCommitted() {
+        scheduleOutboxDispatch(Instant.now());
     }
 
     @EventListener(ApplicationReadyEvent.class)
     @Scheduled(initialDelayString = "${app.notifications.recovery-delay-ms:300000}",
             fixedDelayString = "${app.notifications.recovery-delay-ms:300000}")
-    public void recoverPending() {
-        schedule(Instant.now());
+    public void recoverPendingNotificationEvents() {
+        scheduleOutboxDispatch(Instant.now());
     }
 
-    private synchronized void schedule(Instant at) {
+    private synchronized void scheduleOutboxDispatch(Instant at) {
         if (scheduledAt != null && !at.isBefore(scheduledAt)) {
             return;
         }
@@ -54,7 +56,7 @@ class NotificationOutboxDispatcher {
         }
         long ticket = ++generation;
         try {
-            scheduled = scheduler.schedule(() -> dispatch(ticket), at);
+            scheduled = scheduler.schedule(() -> dispatchDueNotificationEvents(ticket), at);
             scheduledAt = at;
         } catch (TaskRejectedException rejected) {
             scheduled = null;
@@ -63,7 +65,7 @@ class NotificationOutboxDispatcher {
         }
     }
 
-    private void dispatch(long ticket) {
+    private void dispatchDueNotificationEvents(long ticket) {
         synchronized (this) {
             if (ticket != generation) {
                 return;
@@ -72,10 +74,10 @@ class NotificationOutboxDispatcher {
             scheduledAt = null;
             running = true;
         }
-        try (var ignored = MDC.putCloseable(NotificationSqlLogFilter.WORKER_CONTEXT, "true")) {
-            worker.processDueEvents().ifPresent(next -> {
+        try (MDCCloseable ignored = MDC.putCloseable(NotificationSqlLogFilter.WORKER_CONTEXT, "true")) {
+            worker.processDueNotificationEvents().ifPresent(next -> {
                 Duration wait = Duration.between(LocalDateTime.now(), next);
-                schedule(Instant.now().plus(wait.isNegative() ? Duration.ZERO : wait));
+                scheduleOutboxDispatch(Instant.now().plus(wait.isNegative() ? Duration.ZERO : wait));
             });
         } catch (RuntimeException failure) {
             log.warn("Notification dispatch failed; pending events will be recovered", failure);
@@ -85,7 +87,7 @@ class NotificationOutboxDispatcher {
                 Instant next = scheduledAt;
                 scheduledAt = null;
                 if (next != null) {
-                    schedule(next);
+                    scheduleOutboxDispatch(next);
                 }
             }
         }

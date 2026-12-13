@@ -80,11 +80,24 @@ public class UserController {
     }
 
 
-    public record UpdatePrivacyRequest(Boolean showDateOfBirth, Boolean showLocation) {}
+    public record UpdatePrivacyRequest(
+            Boolean showDateOfBirth,
+            Boolean showLocation,
+            Boolean showBio,
+            Boolean showEmail,
+            Boolean showGender,
+            Boolean showWebsite,
+            Boolean showOccupation,
+            Boolean showInterests,
+            Boolean showCommunities
+    ) {}
 
     @PatchMapping("/users/me/settings/privacy")
     public UserInfoResponseDTO.PrivacySettings updatePrivacy(@RequestBody UpdatePrivacyRequest request) {
-        return userPrivacyService.updateMyPrivacy(request.showDateOfBirth(), request.showLocation());
+        return userPrivacyService.updateMyPrivacy(
+                request.showDateOfBirth(), request.showLocation(), request.showBio(), request.showEmail(),
+                request.showGender(), request.showWebsite(), request.showOccupation(),
+                request.showInterests(), request.showCommunities());
     }
 
     @PatchMapping({"/users/me/profile", "/user/me/profile"})

@@ -57,9 +57,9 @@ function Player({ src, label = 'Video', onError, onLoaded }: PlayerProps) {
   }, []);
 
   useEffect(() => {
-    const sync = () => setFullscreen(document.fullscreenElement === frame.current);
-    document.addEventListener('fullscreenchange', sync);
-    return () => document.removeEventListener('fullscreenchange', sync);
+    const syncFullscreenState = () => setFullscreen(document.fullscreenElement === frame.current);
+    document.addEventListener('fullscreenchange', syncFullscreenState);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreenState);
   }, []);
 
   async function startCaptions() {

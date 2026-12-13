@@ -25,6 +25,21 @@ public enum AuthErrorCode {
             "Account already exists"
     ),
 
+    ACCOUNT_ALREADY_ACTIVATED(
+            HttpStatus.CONFLICT,
+            "This account has already been activated. You can sign in."
+    ),
+
+    GOOGLE_ACCOUNT_NOT_LINKED(
+            HttpStatus.CONFLICT,
+            "This Google account is not linked to the current DISCUSS account."
+    ),
+
+    GOOGLE_LINK_REQUIRED_FOR_LOGIN(
+            HttpStatus.BAD_REQUEST,
+            "Set a password before unlinking Google because it is the only sign-in method for this account."
+    ),
+
     // =========================
     // 400 - Bad Request
     // =========================

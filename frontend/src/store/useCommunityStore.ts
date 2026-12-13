@@ -10,6 +10,7 @@ interface CommunityInput {
   description: string;
   categoryId: number;
   visibility: 'PUBLIC' | 'PRIVATE';
+  requiresJoinApproval: boolean;
   avatarFile?: File;
   bannerFile?: File;
 }
@@ -25,6 +26,7 @@ interface CommunityState {
   hydrateMine: () => Promise<void>;
   hydrateMembers: (communityName: string) => Promise<void>;
   joinCommunity: (communityName: string) => Promise<boolean>;
+  withdrawJoinRequest: (communityName: string) => Promise<void>;
   leaveCommunity: (communityName: string) => Promise<void>;
   uploadAvatar: (communityName: string, file: File) => Promise<void>;
   uploadBanner: (communityName: string, file: File) => Promise<void>;
@@ -186,6 +188,17 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
     return membership.joinRequestPending;
   },
 
+  withdrawJoinRequest: async (communityName) => {
+    await communityService.withdrawJoinRequest(communityName);
+    membershipRevision += 1;
+    set((state) => ({
+      communities: state.communities.map((community) => community.name === communityName
+        ? { ...community, joinRequestPending: false }
+        : community),
+    }));
+    void get().hydrateCommunity(communityName).catch(() => undefined);
+  },
+
   leaveCommunity: async (communityName) => {
     await communityService.leave(communityName);
     membershipRevision += 1;
@@ -230,6 +243,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
       description: data.description,
       categoryId: data.categoryId,
       visibility: data.visibility,
+      requiresJoinApproval: data.requiresJoinApproval,
     });
     if (data.avatarFile) await communityService.uploadAvatar(created.name, data.avatarFile);
     if (data.bannerFile) await communityService.uploadBanner(created.name, data.bannerFile);

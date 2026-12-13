@@ -29,6 +29,10 @@ public interface CommunityRepository extends
     @Query("SELECT c FROM Community c WHERE c.name = :name")
     Optional<Community> findByNameForUpdate(@Param("name") String name);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Community c WHERE c.id = :id")
+    Optional<Community> findByIdForUpdate(@Param("id") Long id);
+
     Page<Community> findByOwner(User owner, Pageable pageable);
 
     Page<Community> findAllByStatus(
@@ -43,17 +47,9 @@ public interface CommunityRepository extends
             Pageable pageable
     );
 
-    @Query("""
-        SELECT c
-        FROM Community c
-        JOIN c.info i
-        JOIN i.category cat
-        WHERE cat.slug = :slug
-          AND c.status = :status
-        """)
-    Page<Community> findAllByCategorySlug(
-            @Param("slug") String slug,
-            @Param("status") CommunityStatus status,
+    Page<Community> findAllByInfo_Category_SlugAndStatus(
+            String slug,
+            CommunityStatus status,
             Pageable pageable
     );
 }

@@ -3,14 +3,20 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useToastStore } from '../store/useToastStore';
 import { useCommunityStore } from '../store/useCommunityStore';
 import { usePostStore } from '../store/usePostStore';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Sidebar from '../components/layout/Sidebar';
 import PostComposerModal from '../components/post/PostComposerModal';
 import MobileNavigation from '../components/layout/MobileNavigation';
 import PageTransition from '../components/layout/PageTransition';
 
+const FloatingChat = React.lazy(() => import('../pages/messages/FloatingChat'));
+
 export const AppLayout: React.FC = () => {
+  const { pathname } = useLocation();
+  const isComposer = pathname === '/posts/create';
+  const isSettings = pathname === '/settings' || pathname.startsWith('/settings/');
+  const isExploreRoute = pathname === '/explore' || pathname.startsWith('/explore/');
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const account = useAuthStore((state) => state.user?.username);
   const hydrateCommunities = useCommunityStore((state) => state.hydrate);
@@ -52,11 +58,12 @@ export const AppLayout: React.FC = () => {
       <Navbar />
       <div className="app-frame">
         <Sidebar />
-        <main id="main-content" tabIndex={-1} className="app-canvas">
-          <PageTransition><Outlet /></PageTransition>
+        <main id="main-content" tabIndex={-1} className={`app-canvas${isExploreRoute ? ' app-canvas--wide' : ''}`}>
+          <PageTransition routeKey={isSettings ? '/settings' : pathname}><Outlet /></PageTransition>
         </main>
       </div>
       <MobileNavigation />
+      {isAuthenticated && pathname !== '/messages' && !isComposer && <React.Suspense fallback={null}><FloatingChat /></React.Suspense>}
       <PostComposerModal />
     </div>
   );
