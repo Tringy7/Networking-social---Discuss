@@ -63,11 +63,12 @@
 .post-markdown blockquote { border-left: 3px solid var(--border-color); padding: 4px 16px; color: var(--text-secondary); }
 .post-markdown hr { border: 0; border-top: 1px solid var(--border-color); }
 .post-markdown img { max-width: 100%; max-height: 640px; height: auto; object-fit: contain; border-radius: var(--radius-control); }
-.post-markdown :not(pre) > code { background: var(--bg-elevated); padding: 2px 5px; border-radius: 3px; font-size: .88em; }
-.post-code-block { position: relative; min-width: 0; max-width: 100%; background: var(--bg-code); border: 1px solid var(--border-color); border-radius: var(--radius-control); }
-.post-code-block button { display: block; margin: 5px 8px 0 auto; padding: 4px 7px; font-size: 11px; color: var(--text-secondary); min-height: 28px; }
-.post-code-block pre { overflow-x: auto; padding: 10px 16px 16px; font-size: 13px; line-height: 1.65; white-space: pre; }
-.post-code-block code { font-family: var(--font-code, monospace); }
+.post-markdown :not(pre) > code { font-family: var(--ds-font-mono); background: var(--ds-code-bg); border: 1px solid var(--ds-code-border); padding: 1px 5px; border-radius: var(--ds-radius-sm); font-size: .86em; }
+.post-code-block { position: relative; min-width: 0; max-width: 100%; background: var(--ds-code-bg); border: 1px solid var(--ds-code-border); border-radius: var(--ds-radius-lg); overflow: hidden; }
+.post-code-block button { display: block; margin: 6px 10px 0 auto; padding: 3px 8px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-sm); background: var(--ds-surface); font-size: 11px; font-weight: 500; color: var(--ds-text-secondary); min-height: 26px; transition: color 120ms, background-color 120ms; }
+.post-code-block button:hover { background: var(--ds-surface-hover); color: var(--ds-text-primary); }
+.post-code-block pre { overflow-x: auto; padding: 10px 16px 14px; font-size: 13px; line-height: 1.65; white-space: pre; }
+.post-code-block code { font-family: var(--ds-font-mono); }
 .post-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .post-markdown :is(th,td) { border: 1px solid var(--border-color); padding: 6px 10px; }
 .hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #b64e68; }
@@ -122,9 +123,9 @@
   position: relative;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  background: #0d0f12;
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  background: #0d1117;
 }
 .post-media-stage {
   position: relative;

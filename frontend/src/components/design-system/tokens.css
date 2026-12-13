@@ -1,0 +1,121 @@
+:root {
+  /* ========================================
+     DISCUSS — ACADEMIC DESIGN SYSTEM
+     Light theme (SO 35% · Reddit 30% · Linear 20% · GH Discussions 15%)
+  ======================================== */
+
+  /* Surfaces */
+  --ds-canvas: #F8F9FB;
+  --ds-surface: #FFFFFF;
+  --ds-surface-secondary: #F3F4F6;
+  --ds-surface-hover: #ECEFF3;
+
+  /* Borders */
+  --ds-border: #E5E7EB;
+  --ds-border-strong: #CBD5E1;
+
+  /* Text */
+  --ds-text-primary: #1F2937;
+  --ds-text-secondary: #475569;
+  --ds-text-muted: #64748B;
+  --ds-text-disabled: #94A3B8;
+
+  /* Brand / Academic Slate-Blue Accent */
+  --ds-accent: #3B5B8C;
+  --ds-accent-hover: #2E4A75;
+  --ds-accent-ink: #2C4A76;
+  --ds-accent-soft: #EEF3F9;
+  --ds-accent-border: #C9D8EB;
+  --ds-accent-on: #FFFFFF;
+
+  /* Semantic States */
+  --ds-success: #15803D;
+  --ds-warning: #A16207;
+  --ds-danger: #B42318;
+  --ds-danger-on: #FFFFFF;
+  --ds-info: #0369A1;
+  --ds-vote-up: #C2410C;
+  --ds-vote-down: #2563EB;
+
+  /* Code Surfaces */
+  --ds-code-bg: #F3F5F8;
+  --ds-code-border: #E2E8F0;
+
+  /* Typography */
+  --ds-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ds-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Font Scale */
+  --ds-text-xs: 0.75rem;
+  --ds-text-sm: 0.8125rem;
+  --ds-text-base: 0.9375rem;
+  --ds-text-lg: 1.0625rem;
+  --ds-text-xl: 1.25rem;
+  --ds-text-2xl: 1.5rem;
+
+  /* Spacing */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+
+  /* Restrained Radii */
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 6px;
+  --ds-radius-lg: 8px;
+  --ds-radius-xl: 12px;
+  --ds-radius-full: 9999px;
+
+  /* Elevation */
+  --ds-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.04);
+  --ds-shadow-md: 0 4px 12px rgb(15 23 42 / 0.06);
+
+  /* Layout */
+  --ds-header-height: 58px;
+  --ds-sidebar-width: 244px;
+  --ds-content-max-width: 1440px;
+
+  /* Motion */
+  --ds-transition-fast: 120ms ease;
+  --ds-transition-normal: 180ms ease;
+}
+
+.dark {
+  /* GitHub-grade neutral dark surfaces */
+  --ds-canvas: #0D1117;
+  --ds-surface: #161B22;
+  --ds-surface-secondary: #1C2128;
+  --ds-surface-hover: #252C35;
+
+  --ds-border: #30363D;
+  --ds-border-strong: #484F58;
+
+  --ds-text-primary: #E6EDF3;
+  --ds-text-secondary: #9EAAB8;
+  --ds-text-muted: #7D8590;
+  --ds-text-disabled: #6E7681;
+
+  --ds-accent: #5882BE;
+  --ds-accent-hover: #6E95CC;
+  --ds-accent-ink: #8CB4E8;
+  --ds-accent-soft: #1C2838;
+  --ds-accent-border: #304561;
+  --ds-accent-on: #FFFFFF;
+
+  --ds-success: #3FB950;
+  --ds-warning: #D29922;
+  --ds-danger: #F85149;
+  --ds-danger-on: #FFFFFF;
+  --ds-info: #58A6FF;
+  --ds-vote-up: #FB923C;
+  --ds-vote-down: #79B8FF;
+
+  --ds-code-bg: #161B22;
+  --ds-code-border: #30363D;
+
+  --ds-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25);
+  --ds-shadow-md: 0 6px 18px rgb(0 0 0 / 0.35);
+}

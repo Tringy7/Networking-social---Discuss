@@ -24,7 +24,7 @@ body:has(.admin-workspace) [role="dialog"]:has(.admin-confirm, .admin-edit-form,
   --radius-card: 6px;
   --radius-control: 4px;
   color: var(--foreground);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--ds-font-sans);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -58,7 +58,7 @@ body:has(.admin-workspace) [role="dialog"]:has(.admin-confirm, .admin-edit-form,
 .admin-nav-disclosure { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 8px; text-align: left; font-size: 13px; }
 .admin-nav-disclosure > span { flex: 1; }
 .admin-nav-disclosure[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
-.admin-nav-count { margin-left: auto; padding: 0 5px; font: 11px/1.6 var(--font-mono); border: 1px solid var(--sidebar-border); border-radius: 3px; }
+.admin-nav-count { margin-left: auto; padding: 0 5px; font-size: 11px; line-height: 1.6; font-variant-numeric: tabular-nums; border: 1px solid var(--sidebar-border); border-radius: 4px; }
 [data-sidebar="sidebar"] [data-sidebar="menu-button"] { min-height: 32px; font-size: 13px; }
 [data-slot="sidebar"][data-mobile] [data-sidebar="header"] { padding-right: 44px; }
 [data-slot="sidebar"][data-mobile][data-side="left"] > [data-slot="sheet-close"] { display: inline-flex; }
@@ -92,7 +92,7 @@ body:has(.admin-workspace) [role="dialog"]:has(.admin-confirm, .admin-edit-form,
 .admin-metric-tile { position: relative; min-height: 114px; padding: 14px 16px; }
 .admin-metric-tile header,.admin-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .admin-metric-tile header,.admin-metric-tile small { color: var(--text-secondary); font-size: 12px; }
-.admin-metric-tile strong { display: block; margin-top: 5px; font: 650 clamp(22px, 2.8vw, 32px)/1.2 var(--font-mono, monospace); }
+.admin-metric-tile strong { display: block; margin-top: 5px; font-size: clamp(22px, 2.8vw, 32px); font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .admin-metric-link { position: absolute; right: 10px; bottom: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; }
 .admin-metric-link:hover { background: var(--bg-hover); }
 .admin-dashboard-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); align-items: start; gap: 12px; }
@@ -212,7 +212,7 @@ body:has(.admin-workspace) [role="dialog"]:has(.admin-confirm, .admin-edit-form,
 .admin-data-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 .admin-chart-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
-.admin-chart { --chart-fill: #3b82f6; --chart-pending: #d97706; padding: 16px; }
+.admin-chart { --chart-fill: var(--ds-accent); --chart-pending: var(--ds-warning); padding: 16px; }
 .admin-chart h2 { font-size: 14px; font-weight: 650; margin-bottom: 16px; }
 .admin-chart p { font-size: 13px; color: var(--text-secondary); }
 .admin-chart-rows { display: grid; gap: 12px; }

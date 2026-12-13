@@ -1,16 +1,16 @@
 .comment-detail-layout { --layout-rail:clamp(280px,24vw,360px); }
 .app-canvas > .route-content:has(> .comment-detail-layout) { max-width:1380px; }
 .post-discussion-surface {
-  background:var(--bg-surface);
-  border:1px solid var(--social-line,var(--border-color));
-  border-radius:16px;
+  background:var(--ds-surface);
+  border:1px solid var(--ds-border);
+  border-radius:var(--ds-radius-lg);
 }
-.post-discussion-surface > .post-reading-body { padding:clamp(14px,2vw,24px); border:0; }
+.post-discussion-surface > .post-reading-body { padding:clamp(14px,2vw,22px); border:0; }
 .compact-comments {
-  --comment-line:var(--social-line,var(--border-color));
-  --comment-accent:var(--social-accent-ink,#542BAE);
-  --comment-wash:var(--social-accent-wash,#ECE6FA);
-  padding:12px clamp(12px,2vw,24px);
+  --comment-line:var(--ds-border);
+  --comment-accent:var(--ds-accent-ink);
+  --comment-wash:var(--ds-accent-soft);
+  padding:12px clamp(12px,2vw,22px);
   border-top:1px solid var(--comment-line);
   text-align:left;
 }
@@ -85,7 +85,7 @@
 .comment-composer-input textarea:focus-visible { outline:none; }
 .comment-send {
   display:grid; place-items:center; flex:none; width:28px; height:28px;
-  border-radius:6px; color:var(--action-ink,#fff); background:var(--social-accent,#6037BF);
+  border-radius:var(--ds-radius-md); color:var(--ds-accent-on); background:var(--ds-accent);
 }
 .comment-composer-tools { display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; }
 .comment-spinner { animation:comment-spin 850ms linear infinite; }

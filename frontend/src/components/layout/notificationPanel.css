@@ -2,7 +2,7 @@
   position:absolute; top:calc(100% + 8px); right:0; z-index:50;
   --notification-gutter:12px; width:360px; max-width:calc(100vw - 32px); max-height:calc(100dvh - var(--nav-height) - 32px);
   display:flex; flex-direction:column; overflow:hidden; text-align:left;
-  background:var(--bg-surface); color:var(--text-primary); border:1px solid var(--border-color); border-radius:var(--radius-panel); box-shadow:var(--surface-shadow);
+  background:var(--ds-surface); color:var(--ds-text-primary); border:1px solid var(--ds-border); border-radius:var(--ds-radius-lg); box-shadow:var(--ds-shadow-md);
 }
 .notification-panel-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px var(--notification-gutter) 4px; }
 .notification-panel-heading h2 { margin:0; font-size:16px; line-height:24px; font-weight:700; letter-spacing:-.02em; }

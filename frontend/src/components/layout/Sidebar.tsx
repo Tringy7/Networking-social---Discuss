@@ -1,7 +1,6 @@
 import { ADMIN_AVAILABLE } from '../../services';
 import React from 'react';
 import { NavLink, Link, useLocation, matchPath } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
 import { useChatStore } from '../../store/useChatStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
@@ -14,9 +13,7 @@ export default function Sidebar() {
   const { settings, toggleSidebar } = useSettingsStore();
   const communities = useCommunityStore((state) => state.communities);
   const location = useLocation();
-  const reduced = useReducedMotion();
   const collapsed = settings.sidebarCollapsed;
-  const quiet = reduced || settings.animationIntensity !== 'full';
   const joined = communities.filter((c) => ['OWNER', 'MODERATOR', 'MEMBER'].includes(c.currentUserRole));
   const managed = joined.find((c) => ['OWNER', 'MODERATOR'].includes(c.currentUserRole));
   const moderationActive = managed
@@ -35,9 +32,8 @@ export default function Sidebar() {
       : <Link {...props} aria-current={active ? 'page' : undefined} className={`side-link ${active ? 'is-active' : ''}`}>{content}</Link>;
   };
   return (
-    <motion.aside aria-label="Điều hướng chính" className={`editorial-sidebar ${collapsed ? 'is-collapsed' : ''}`}
-      initial={false} animate={{ width: collapsed ? 72 : 256 }}
-      transition={quiet ? { duration: 0 } : { type: 'spring', stiffness: 340, damping: 36 }}>
+    <aside aria-label="Điều hướng chính" className={`editorial-sidebar ${collapsed ? 'is-collapsed' : ''}`}
+      style={{ width: collapsed ? 68 : 244 }}>
       <div className="sidebar-top">
         {!collapsed && (user && isAuthenticated ? <Link className="sidebar-profile" to={`/u/${user.username}`}>
           <Avatar src={user.avatarUrl} alt={user.displayName || user.username} size="sm" />
@@ -90,6 +86,6 @@ export default function Sidebar() {
       <div className="sidebar-bottom">
         {link('/settings', 'Cài đặt', Settings)}
       </div>
-    </motion.aside>
+    </aside>
   );
 }

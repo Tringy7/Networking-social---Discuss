@@ -7,7 +7,7 @@
 .community-settings-title p { margin-top: 6px; color: var(--text-secondary); font-size: 14px; line-height: 1.6; }
 .community-settings-view { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; min-height:38px; padding:0 12px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-surface); color:var(--text-secondary); font-size:13px; font-weight:600; transition:color 150ms,border-color 150ms,background 150ms; }
 .community-settings-view:hover { color:var(--color-orange-ink); border-color:var(--color-orange-border); background:var(--color-orange-soft); }
-.community-settings-identity { margin-bottom:24px; overflow:hidden; border:1px solid var(--border-color); border-radius:var(--radius-card); background:var(--bg-surface); box-shadow:0 2px 8px rgb(36 24 70 / .04); }
+.community-settings-identity { margin-bottom:24px; overflow:hidden; border:1px solid var(--ds-border); border-radius:var(--ds-radius-lg); background:var(--ds-surface); box-shadow:var(--ds-shadow-sm); }
 .community-settings-identity .entity-banner { height:clamp(128px, 15vw, 190px); aspect-ratio:auto; border-radius:0; }
 .community-settings-cover-empty { display: flex; align-items: center; justify-content: center; gap: 10px; height: 100%; color: var(--text-muted); font-size: 13px; }
 .community-settings-cover-action { position: absolute; right: 16px; bottom: 16px; }
@@ -19,13 +19,13 @@
 .community-settings-name p { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
 .community-settings-member-count { margin-left: auto; display: flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--text-secondary); font-size: 13px; }
 .community-settings-workspace { display:grid; grid-template-columns:220px minmax(0,1fr); align-items:start; gap:20px; }
-.community-settings-workspace .community-settings-navigation { position:sticky; top:calc(var(--nav-height) + 20px); display:flex; flex-direction:column; overflow:visible; margin:0; padding:8px; border:1px solid var(--border-color); border-radius:var(--radius-card); background:var(--bg-surface); box-shadow:0 2px 8px rgb(36 24 70 / .035); gap:4px; }
+.community-settings-workspace .community-settings-navigation { position:sticky; top:calc(var(--nav-height) + 20px); display:flex; flex-direction:column; overflow:visible; margin:0; padding:8px; border:1px solid var(--ds-border); border-radius:var(--ds-radius-lg); background:var(--ds-surface); box-shadow:var(--ds-shadow-sm); gap:4px; }
 .community-settings-navigation .community-settings-tab { display:flex; align-items:center; gap:10px; min-height:42px; padding:10px 12px; color:var(--text-secondary); border:1px solid transparent; border-radius:10px; transition:background 150ms,color 150ms,border-color 150ms; }
 .community-settings-navigation .community-settings-tab:hover { background:var(--bg-hover); color:var(--text-primary); }
 .community-settings-navigation .community-settings-tab.is-selected { border-color:var(--color-orange-border); background:var(--color-orange-soft); color:var(--color-orange-ink); font-weight:700; }
 .community-settings-tab svg { flex-shrink: 0; }
 .community-settings-dirty { width: 5px; height: 5px; border-radius: 50%; background: var(--color-orange-ink); margin-left: auto; flex-shrink: 0; }
-.community-settings-workspace .community-settings-panel { min-width:0; padding:clamp(20px,2.5vw,30px); margin:0; border:1px solid var(--border-color); border-radius:var(--radius-card); background:var(--bg-surface); box-shadow:0 2px 8px rgb(36 24 70 / .035); }
+.community-settings-workspace .community-settings-panel { min-width:0; padding:clamp(20px,2.5vw,30px); margin:0; border:1px solid var(--ds-border); border-radius:var(--ds-radius-lg); background:var(--ds-surface); box-shadow:var(--ds-shadow-sm); }
 .community-settings-section-heading { padding-bottom:18px; margin-bottom:22px; border-bottom:1px solid var(--border-color); }
 .community-settings-section-heading h2 { font-size:20px; font-weight:700; letter-spacing:-.02em; }
 .community-settings-section-heading p { margin-top: 6px; color: var(--text-secondary); font-size: 14px; line-height: 1.6; }

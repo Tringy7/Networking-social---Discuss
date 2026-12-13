@@ -77,14 +77,14 @@
 /* The three cards occupy separate rows; their content never overlaps. */
 .auth-illustration { max-width: 520px; margin: 24px 0 0; }
 .auth-community-scene { position: relative; display: grid; gap: 12px; padding: 0 16px 0 0; }
-.auth-community-scene::before { content: ''; position: absolute; z-index: 0; inset: 32px 0 24px 28px; background: var(--auth-tint); border-radius: 24px; }
-.auth-mini-community, .auth-sample-post { position: relative; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 14px; }
+.auth-community-scene::before { content: ''; position: absolute; z-index: 0; inset: 32px 0 24px 28px; background: var(--auth-tint); border-radius: var(--ds-radius-xl); }
+.auth-mini-community, .auth-sample-post { position: relative; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--ds-radius-lg); }
 .auth-mini-community { display: flex; align-items: center; gap: 12px; width: max-content; max-width: 100%; padding: 12px 16px; }
 .auth-mini-community--photo { justify-self: end; margin-right: 4px; }
 .auth-mini-community--music { margin-left: 32px; }
 .auth-mini-community strong, .auth-sample-byline strong { display: block; font-size: 14px; font-weight: 700; line-height: 1.4; }
 .auth-mini-community div > span, .auth-sample-byline div > span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
-.auth-community-avatar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; }
+.auth-community-avatar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--ds-radius-lg); }
 .auth-community-avatar--code { color: var(--color-orange-ink); background: var(--color-orange-soft); }
 .auth-community-avatar--photo { color: var(--auth-avatar-ink); background: var(--auth-avatar-bg); }
 .auth-community-avatar--music { color: var(--text-secondary); background: var(--bg-elevated); }
