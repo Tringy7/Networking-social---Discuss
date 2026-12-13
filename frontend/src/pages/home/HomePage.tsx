@@ -90,7 +90,7 @@ export default function HomePage() {
       if (loading || loadingMoreRef.current || loadFailedRef.current) return;
 
       if (visibleCount < sorted.length) {
-        setDisplayCount((count) => Math.min(count + 20, sorted.length));
+        setDisplayCount((count) => Math.min(count + 10, sorted.length));
         return;
       }
       if (!hasMore) return;

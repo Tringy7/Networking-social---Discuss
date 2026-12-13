@@ -534,14 +534,14 @@ function postFormData(input: import('../types').PostInput): FormData {
 
 export const postService = {
   saved: (page = 0, query = '') => {
-    const params = new URLSearchParams({ page: String(page), size: '20' });
+    const params = new URLSearchParams({ page: String(page), size: '10' });
     if (query.trim()) params.set('q', query.trim());
     return apiClient.get<PostPage>(`/posts/saved?${params}`);
   },
   save: (id: string, saved: boolean) => saved
     ? apiClient.put<Post>(`/posts/${id}/save`)
     : apiClient.delete<Post>(`/posts/${id}/save`),
-  trash: (page = 0) => apiClient.get<TrashPage>(`/posts/trash?page=${page}&size=20`),
+  trash: (page = 0) => apiClient.get<TrashPage>(`/posts/trash?page=${page}&size=10`),
   restore: (id: string) => apiClient.post<Post>(`/posts/${id}/restore`),
   vote: (id: string, type: 'UP' | 'DOWN' | null) => type === null
     ? apiClient.delete<Post>(`/posts/${id}/vote`)
@@ -550,7 +550,7 @@ export const postService = {
     ? apiClient.put<void>(`/posts/${id}/pin`)
     : apiClient.delete<void>(`/posts/${id}/pin`),
   list: (tab = 'for-you', page = 0, seed?: number, feedState?: PostPage['personalizedFeedState']) => {
-    const params = new URLSearchParams({ tab, page: String(page), size: String(tab === 'for-you' ? 10 : 20) });
+    const params = new URLSearchParams({ tab, page: String(page), size: '10' });
     if (seed != null) params.set('seed', String(seed));
     if (feedState) {
       params.set('feedSince', String(feedState.since));
@@ -563,12 +563,12 @@ export const postService = {
     return apiClient.get<PostPage>(`/posts?${params}`);
   },
   getById: (id: string) => apiClient.get<Post>(`/posts/${id}`),
-  search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=20`),
+  search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=10`),
   create: (input: import('../types').PostInput) => apiClient.post<Post>('/posts', postFormData(input)),
   update: (id: string, input: import('../types').PostInput) => apiClient.patch<Post>(`/posts/${id}`, postFormData(input)),
   delete: (id: string) => apiClient.delete<void>(`/posts/${id}`),
-  listCommunity: (name: string, page = 0) => apiClient.get<PostPage>(`/communities/${encodeURIComponent(name)}/posts?page=${page}&size=20`),
-  listUser: (name: string, page = 0) => apiClient.get<PostPage>(`/users/${encodeURIComponent(name)}/posts?page=${page}&size=20`),
+  listCommunity: (name: string, page = 0) => apiClient.get<PostPage>(`/communities/${encodeURIComponent(name)}/posts?page=${page}&size=10`),
+  listUser: (name: string, page = 0) => apiClient.get<PostPage>(`/users/${encodeURIComponent(name)}/posts?page=${page}&size=10`),
 };
 
 export interface CommentMutationResponse {

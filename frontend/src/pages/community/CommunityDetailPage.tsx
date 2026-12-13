@@ -10,6 +10,7 @@ import { POSTS_AVAILABLE } from '../../services';
 import { subscribeToCommunityRealtime } from '../../utils/connectNotificationEvents';
 import EditorialTabs from '../../components/ui/EditorialTabs';
 import PostCard from '../../components/post/PostCardView';
+import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
 import Avatar from '../../components/ui/Avatar';
 import Badge from '../../components/ui/Badge';
 import { ApiError } from '../../services/apiClient';
@@ -263,15 +264,25 @@ export const CommunityDetailPage: React.FC = () => {
             }}>Có cập nhật mới · Làm mới bài viết</button>}
             {!POSTS_AVAILABLE && <p className="feed-notice">Bài viết mẫu · Tương tác được lưu trong phiên hiện tại.</p>}
             {postsLoading && <p role="status" className="feed-notice">Đang tải bài viết…</p>}
-            <div className="discussion-list discussion-cards">{sortedPosts.map((post) => <PostCard key={post.id} post={post} showCommunity={false}
+            <div className="discussion-list discussion-cards">{sortedPosts.map((post) => <PostCard key={post.id} post={post} showCommunity={false} showPinned
               onTogglePin={canPinPosts ? () => { void changePin(post.id, !post.pinned); } : undefined}
               pinDisabled={pinPending || postsLoading} />)}</div>
-            {hasMorePosts && <Button className="mt-4" disabled={postsLoading || pinPending} variant="secondary" onClick={async () => {
-              setPostsLoading(true);
-              try { setHasMorePosts(await loadCommunityPosts(community.name, postPage + 1)); setPostPage(postPage + 1); }
-              catch (error) { addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error'); }
-              finally { setPostsLoading(false); }
-            }}>Xem thêm bài viết</Button>}
+            <InfiniteScrollSentinel
+              hasMore={hasMorePosts}
+              loading={postsLoading || pinPending}
+              onLoadMore={async () => {
+                setPostsLoading(true);
+                try {
+                  setHasMorePosts(await loadCommunityPosts(community.name, postPage + 1));
+                  setPostPage((prev) => prev + 1);
+                } catch (error) {
+                  addToast(error instanceof Error ? error.message : 'Không thể tải bài viết.', 'error');
+                  throw error;
+                } finally {
+                  setPostsLoading(false);
+                }
+              }}
+            />
             {!postsLoading && !sortedPosts.length && <div className="editorial-empty"><h2>Chia sẻ bài viết đầu tiên</h2><p>Chia sẻ câu hỏi hoặc góc nhìn đầu tiên cùng cộng đồng.</p>{isJoined && community.status === 'ACTIVE' && <Button size="sm" className="mt-4" onClick={() => navigate(createPostPath)}>Viết bài đầu tiên</Button>}</div>}
           </>}
         </section>

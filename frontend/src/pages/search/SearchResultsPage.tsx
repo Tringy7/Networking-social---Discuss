@@ -9,6 +9,7 @@ import CommunityMembershipButton from '../../components/community/CommunityMembe
 import './searchResults.css';
 import Avatar from '../../components/ui/Avatar';
 import Button from '../../components/ui/Button';
+import InfiniteScrollSentinel from '../../components/common/InfiniteScrollSentinel';
 import { userService, communityService, USER_SEARCH_AVAILABLE, type UserSearchResult } from '../../services';
 import { Search, ChevronRight } from 'lucide-react';
 
@@ -124,7 +125,13 @@ export const SearchResultsPage: React.FC = () => {
         {showPosts && matchingPosts.length > 0 && <section aria-label="Bài viết">
           {sectionHeading('Bài viết', 'posts')}
           <div className="search-post-list">{matchingPosts.slice(0, activeTab === 'all' ? 5 : undefined).map(post => <SearchPostResult key={post.id} post={post} />)}</div>
-          {activeTab === 'posts' && currentPosts && !currentPosts.last && <Button className="search-load-more" variant="secondary" disabled={postsLoading} onClick={() => void loadMorePosts()}>{postsLoading ? 'Đang tải…' : 'Xem thêm bài viết'}</Button>}
+          {activeTab === 'posts' && (
+            <InfiniteScrollSentinel
+              hasMore={Boolean(currentPosts && !currentPosts.last)}
+              loading={postsLoading}
+              onLoadMore={loadMorePosts}
+            />
+          )}
         </section>}
         {showCommunities && matchingCommunities.length > 0 && <section aria-label="Cộng đồng">
           {sectionHeading('Cộng đồng', 'communities')}
