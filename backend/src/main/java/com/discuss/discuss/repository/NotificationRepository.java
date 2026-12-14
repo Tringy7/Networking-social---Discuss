@@ -54,4 +54,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying
     @Query("delete from Notification n where n.recipientId = :recipientId and n.readAt is not null")
     int deleteReadNotifications(@Param("recipientId") Long recipientId);
+
+    @Modifying
+    @Query("delete from Notification n where n.id = :id and n.recipientId = :recipientId")
+    int deleteByIdAndRecipientId(@Param("id") Long id, @Param("recipientId") Long recipientId);
 }

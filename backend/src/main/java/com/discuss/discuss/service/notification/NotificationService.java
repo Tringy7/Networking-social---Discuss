@@ -80,6 +80,16 @@ public class NotificationService {
         }
     }
 
+    @Transactional
+    public boolean deleteNotification(Long id) {
+        Long recipientId = userService.getCurrentUser().getId();
+        if (repository.deleteByIdAndRecipientId(id, recipientId) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+            return true;
+        }
+        return false;
+    }
+
     private List<NotificationType> excludedTypes(List<NotificationType> exclude) {
         EnumSet<NotificationType> types = EnumSet.copyOf(LEGACY_CHAT_TYPES);
         if (exclude != null) types.addAll(exclude);

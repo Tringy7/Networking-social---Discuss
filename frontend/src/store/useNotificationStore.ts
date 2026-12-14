@@ -17,6 +17,7 @@ interface NotificationState {
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
   deleteReadNotifications: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
 }
 
 let sessionRevision = 0;
@@ -166,6 +167,19 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         notifications: state.notifications.filter(item => !item.isRead),
         page: 0,
         hasMore: false,
+      }));
+      notifyOtherTabs();
+    });
+    void get().hydrate().catch(() => {});
+  },
+
+  deleteNotification: async (id) => {
+    await enqueue(async (isCurrent) => {
+      await notificationService.deleteNotification(id);
+      if (!isCurrent()) return;
+      set(state => ({
+        notifications: state.notifications.filter(item => item.id !== id),
+        unreadCount: Math.max(0, state.unreadCount - Number(state.notifications.some(item => item.id === id && !item.isRead))),
       }));
       notifyOtherTabs();
     });

@@ -287,8 +287,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    get().clearSession();
-    await authService.logout();
+    try {
+      await authService.logout();
+    } catch {
+      // Clear local session even if the server session is already expired.
+    } finally {
+      get().clearSession();
+    }
   },
 
   updateProfile: async (data) => {

@@ -802,6 +802,7 @@ export const notificationService = {
   markNotificationAsRead: (id: string) => apiClient.put<void>(`/notifications/${encodeURIComponent(id)}/read`),
   markAllNotificationsAsRead: () => apiClient.put<void>('/notifications/read-all'),
   deleteReadNotifications: () => apiClient.delete<void>('/notifications/read'),
+  deleteNotification: (id: string) => apiClient.delete<void>(`/notifications/${encodeURIComponent(id)}`),
   getFollowPreference: () => apiClient.get<{ enabled: boolean }>('/users/me/settings/notifications/follow'),
   setFollowPreference: (enabled: boolean) => apiClient.put<{ enabled: boolean }>(
     '/users/me/settings/notifications/follow', { enabled }),
