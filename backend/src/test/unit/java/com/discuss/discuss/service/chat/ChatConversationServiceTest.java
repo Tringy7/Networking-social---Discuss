@@ -3,6 +3,7 @@ package com.discuss.discuss.service.chat;
 import com.discuss.discuss.entity.*;
 import com.discuss.discuss.mapper.chat.ChatMapper;
 import com.discuss.discuss.repository.chat.*;
+import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -19,8 +20,9 @@ class ChatConversationServiceTest {
     private final ChatUpdates updates = mock(ChatUpdates.class);
     private final ChatAccess access = mock(ChatAccess.class);
     private final ChatChangePublisher changes = mock(ChatChangePublisher.class);
+    private final MinioService minio = mock(MinioService.class);
     private final ChatConversationService service = new ChatConversationService(store, Mappers.getMapper(ChatMapper.class),
-            members, messages, blocks, users, updates, access, changes);
+            members, messages, blocks, users, updates, access, changes, minio);
     private final ConversationMember membership = new ConversationMember();
     private final ChatRequest request = new ChatRequest();
 
