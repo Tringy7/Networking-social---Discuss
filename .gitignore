@@ -81,13 +81,8 @@ backend/browser-backend.log
 # Local design inspections and browser fixtures
 .taste-skill/
 
-# Local Taste Skill installation
-/.agents/skills/design-taste-frontend/
-
-# # Local documentation and test directories
-# test/
-# Local Impeccable installation
-/.agents/skills/impeccable/
+# Local agent skills
+/.agents/skills/
 /.codex/hooks.json
 
 # docs

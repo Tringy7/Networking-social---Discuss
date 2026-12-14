@@ -2,6 +2,7 @@ package com.discuss.discuss.service.chat;
 
 import com.discuss.discuss.dto.chat.ChatMessageResponseDTO;
 import com.discuss.discuss.entity.ChatRequest;
+import com.discuss.discuss.entity.ConversationMember;
 import com.discuss.discuss.entity.Message;
 import com.discuss.discuss.entity.MessageAttachment;
 import com.discuss.discuss.entity.MessageReaction;
@@ -118,6 +119,19 @@ public class ChatMessageService {
         if (message.getHiddenFor().add(actor)) {
             changes.publishConversationChange(actor, id);
         }
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void clearHistoryForCurrentUser(long id) {
+        long actor = users.getCurrentUser().getId();
+        access.lockConversationForMember(id, actor);
+        ConversationMember membership = access.requireConversationMember(id, actor);
+        List<Message> visible = messages.findAllVisibleForActor(id, actor);
+        for (Message message : visible) {
+            message.getHiddenFor().add(actor);
+        }
+        membership.setHidden(true);
+        changes.publishConversationChange(actor, id);
     }
 
     private void validateOutgoingMessage(long conversationId, long senderId, String text,

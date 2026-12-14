@@ -132,6 +132,11 @@ public class NotificationEvents {
                 .communityId(communityId).warningRecipientId(ownerId).build());
     }
 
+    public void enqueueReputationBadgeNotification(Long userId) {
+        saveAndSignalOutboxEvent(newOutboxEvent(NotificationEventType.REPUTATION_BADGE_EARNED, userId)
+                .targetUserId(userId).build());
+    }
+
     private OutboxEvent.OutboxEventBuilder newOutboxEvent(NotificationEventType type, Long actorId) {
         LocalDateTime now = LocalDateTime.now();
         return OutboxEvent.builder().eventType(type).actorId(actorId).status(OutboxStatus.PENDING)

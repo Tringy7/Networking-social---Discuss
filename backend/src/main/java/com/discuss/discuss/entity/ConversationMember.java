@@ -7,7 +7,7 @@ import lombok.Setter;
 @Entity
 @Getter
 @Setter
-@Table(name = "chat_members", uniqueConstraints = @UniqueConstraint(columnNames = {"conversation_id", "user_id"}))
+@Table(name = "chat_members", uniqueConstraints = @UniqueConstraint(columnNames = { "conversation_id", "user_id" }))
 public class ConversationMember {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

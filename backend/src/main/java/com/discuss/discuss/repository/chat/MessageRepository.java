@@ -15,6 +15,9 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             """)
     List<Message> findVisibleForPreview(long conversationId, long actor, Pageable page);
 
+    @Query("select m from Message m where m.conversationId = :conversationId and :actor not member of m.hiddenFor")
+    List<Message> findAllVisibleForActor(long conversationId, long actor);
+
     Optional<Message> findByConversationIdAndSenderIdAndClientId(Long conversationId, Long senderId, String clientId);
     @Query("""
             select count(m) from Message m
