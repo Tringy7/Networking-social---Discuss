@@ -374,14 +374,14 @@ export const Navbar: React.FC = () => {
           </button>
           {isAuthenticated && user ? (
             <>
-              <button type="button"
-                onClick={() => useChatStore.getState().toggleWindow()}
+              <Link
+                to="/messages"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors relative cursor-pointer"
                 title="Tin nhắn riêng"
                 aria-label={unreadMessages ? `Tin nhắn riêng, ${unreadMessages} chưa đọc` : "Tin nhắn riêng"}>
                 <MessageSquare className="w-5 h-5" />
                 {unreadMessages > 0 && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--color-danger)]" />}
-              </button>
+              </Link>
 
               {/* Notifications Dropdown */}
               <div ref={notifRef} className="relative hidden sm:block">

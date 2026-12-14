@@ -278,7 +278,9 @@ export const UserProfilePage: React.FC = () => {
     return <div role="status" className="py-12 text-center text-sm text-[var(--text-secondary)]">Không tìm thấy người dùng.</div>;
   }
 
-  const userPosts = posts.filter((p) => p.author.username === profileUser.username);
+  const userPosts = posts
+    .filter((p) => p.author.username === profileUser.username)
+    .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || b.id.localeCompare(a.id, 'en', { numeric: true }));
   const reputation = profileUser.reputation;
   const joinedDate = new Date(profileUser.createdAt);
   const joinedLabel = Number.isNaN(joinedDate.getTime())
@@ -504,7 +506,6 @@ export const UserProfilePage: React.FC = () => {
           <section className="pa-section" aria-labelledby="pa-info-heading">
             <h3 id="pa-info-heading">Thông tin</h3>
             <dl className="pa-facts">
-              <div><dt><BadgeCheck size={15} aria-hidden="true" />Uy tín</dt><dd>{(reputation?.score ?? profileUser.karma ?? 0).toLocaleString('vi-VN')} điểm · {reputationRankLabels[reputation?.rank ?? 'MEMBER']}</dd></div>
               {profileFacts.map(({ label, value, icon: Icon }) => value && (
                 <div key={label}>
                   <dt><Icon size={15} aria-hidden="true" />{label}</dt>

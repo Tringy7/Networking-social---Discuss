@@ -5,6 +5,7 @@ export interface ChatThread {
   id: number;
   peer: string;
   peerDisplayName?: string | null;
+  peerAvatar?: string | null;
   status: RequestStatus;
   incoming: boolean;
   blocked: boolean;
@@ -57,6 +58,7 @@ export const chatService = {
   editMessage: (id: number, messageId: number, text: string) =>
     apiClient.patch<void>(`/chat/${id}/messages/${messageId}`, { text }),
   hideMessageForCurrentUser: (id: number, messageId: number) => apiClient.delete<void>(`/chat/${id}/messages/${messageId}`),
+  clearHistoryForCurrentUser: (id: number) => apiClient.delete<void>(`/chat/${id}/messages`),
   recallMessageForEveryone: (id: number, messageId: number) => apiClient.delete<void>(`/chat/${id}/messages/${messageId}/content`),
   markConversationAsRead: (id: number, through: number) => apiClient.put<void>(`/chat/${id}/read`, { through }),
   updateConversationPreferences: (id: number, patch: Partial<Pick<ChatThread, 'pinned' | 'hidden' | 'muted'>>) =>

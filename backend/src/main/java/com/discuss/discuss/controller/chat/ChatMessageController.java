@@ -75,6 +75,12 @@ public class ChatMessageController {
         return ResponseEntity.noContent().build();
     }
 
+    @DeleteMapping("/{id}/messages")
+    public ResponseEntity<Void> clearHistoryForCurrentUser(@PathVariable long id) {
+        chat.clearHistoryForCurrentUser(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}/messages/{messageId}")
     public ResponseEntity<Void> hideMessageForCurrentUser(@PathVariable long id, @PathVariable long messageId) {
         chat.hideMessageForCurrentUser(id, messageId);

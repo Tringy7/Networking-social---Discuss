@@ -61,6 +61,9 @@ public class UserProfile {
     @Column(length = 300)
     private String interests;
 
+    /** Set once, when the reputation badge is first earned (it triggers a single congratulation). */
+    private LocalDateTime reputationBadgeAwardedAt;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

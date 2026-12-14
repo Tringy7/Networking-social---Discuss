@@ -97,6 +97,7 @@ public class NotificationOutboxWorker {
                     NotificationType.COMMUNITY_JOIN_APPROVED, NotificationType.COMMUNITY_MEMBER_JOINED);
             case COMMUNITY_JOIN_REJECTED -> notifyMembershipDecision(event, NotificationType.COMMUNITY_JOIN_REJECTED, null);
             case USER_FOLLOWED -> notifyNewFollower(event);
+            case REPUTATION_BADGE_EARNED -> notifyReputationBadge(event);
         }
         event.setStatus(OutboxStatus.COMPLETED);
         event.setProcessedAt(LocalDateTime.now());
@@ -185,6 +186,14 @@ public class NotificationOutboxWorker {
             return;
         }
         saveRecipientNotification(event, recipient.getId(), NotificationType.NEW_FOLLOWER, null);
+    }
+
+    private void notifyReputationBadge(OutboxEvent event) {
+        User recipient = entities.find(User.class, event.getTargetUserId());
+        if (recipient == null || recipient.getStatus() != UserStatus.ACTIVE) {
+            return;
+        }
+        saveRecipientNotification(event, recipient.getId(), NotificationType.REPUTATION_BADGE_EARNED, null);
     }
 
     private void saveRecipientNotification(OutboxEvent event, Long recipient, NotificationType type, String communityName) {

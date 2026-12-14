@@ -750,7 +750,11 @@ function mapNotification(item: NotificationResponse): NotificationItem {
       ? `Cảnh cáo từ quản trị viên hệ thống: cộng đồng ${item.communityName ? `c/${item.communityName}` : 'của bạn'} được xác định có vi phạm.`
       : 'Cảnh cáo từ quản trị viên hệ thống: bài viết của bạn được xác định có vi phạm.',
     NEW_FOLLOWER: 'đang theo dõi bạn.',
+    REPUTATION_BADGE_EARNED: 'Chúc mừng! Bạn đã đạt đủ điểm uy tín và được gắn huy hiệu Uy tín trên hồ sơ.',
   };
+  if (item.type === 'REPUTATION_BADGE_EARNED' && item.actor) {
+    targetUrl = `/u/${encodeURIComponent(item.actor.username)}`;
+  }
   if (item.type === 'NEW_FOLLOWER' && item.actor) {
     targetUrl = `/u/${encodeURIComponent(item.actor.username)}`;
   }
@@ -777,7 +781,7 @@ function mapNotification(item: NotificationResponse): NotificationItem {
       ? `${communityPath}/moderation?tab=join-requests`
       : communityPath;
   }
-  const showActor = item.type !== 'COMMUNITY_LOCKED' && item.type !== 'COMMUNITY_UNLOCKED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
+  const showActor = item.type !== 'COMMUNITY_LOCKED' && item.type !== 'COMMUNITY_UNLOCKED' && item.type !== 'REPUTATION_BADGE_EARNED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
     || item.type === 'COMMUNITY_MEMBER_JOINED' || item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED');
   return {
     id: String(item.id), type: item.type,
