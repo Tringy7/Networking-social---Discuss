@@ -215,15 +215,9 @@ export const Navbar: React.FC = () => {
     <header className="editorial-navbar">
       <div className="navbar-inner">
         <Logo showTagline={false} size="md" className="header-brand" />
-        <nav className="navbar-destinations" aria-label="Trang chính">
-          <NavLink to="/" end><Home size={17} aria-hidden="true" />Trang chủ</NavLink>
-          <NavLink to="/explore"><Compass size={17} aria-hidden="true" />Khám phá</NavLink>
-          {isAuthenticated && <NavLink to="/communities/mine"><Users size={17} aria-hidden="true" />Cộng đồng</NavLink>}
-          {isAuthenticated && <NavLink to="/notifications"><Bell size={17} aria-hidden="true" />Thông báo{unreadNotifs > 0 && <span className="navbar-unread-dot" aria-label={`${unreadNotifs} chưa đọc`} />}</NavLink>}
-        </nav>
 
         {/* ZONE 2: SEARCH INPUT & AUTOCOMPLETE */}
-        <div ref={searchRef} className={`${isMobileSearchOpen ? 'absolute inset-x-0 top-full z-50 border-b border-[var(--border-color)] bg-[var(--bg-nav)] px-3 py-3 shadow-[var(--surface-shadow)] sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none' : 'hidden sm:relative'} min-w-0 sm:flex sm:flex-1 sm:max-w-xl`}>
+        <div ref={searchRef} className={`${isMobileSearchOpen ? 'absolute inset-x-0 top-full z-50 border-b border-[var(--border-color)] bg-[var(--bg-nav)] px-3 py-3 shadow-[var(--surface-shadow)] sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none' : 'hidden sm:relative'} w-full min-w-0 sm:flex sm:flex-1 sm:max-w-4xl sm:mx-auto`}>
           <form onSubmit={handleSearchSubmit} className="nav-search relative flex w-full items-center">
             <Search className="absolute left-3.5 w-4 h-4 text-[var(--text-muted)] pointer-events-none" />
             <input

@@ -187,7 +187,7 @@ public class PostSpecifications {
                 ? criteriaBuilder.conjunction() : criteriaBuilder.equal(postRoot.get("user").get("username"), username);
     }
 
-    /** Tìm trong title và nội dung Markdown. */
+    /** Tìm theo tiêu đề bài viết. */
     private Specification<Post> matchesText(String searchKeyword) {
         if (searchKeyword == null || searchKeyword.isBlank()) {
             return (root, query, cb) -> cb.conjunction();
@@ -199,8 +199,7 @@ public class PostSpecifications {
 
             contentQuery.select(contentRoot.get("id")).where(
                     criteriaBuilder.equal(contentRoot.get("post"), postRoot),
-                    criteriaBuilder.or(criteriaBuilder.like(criteriaBuilder.lower(contentRoot.get("title")), searchPattern, '!'),
-                            criteriaBuilder.like(criteriaBuilder.lower(contentRoot.get("content")), searchPattern, '!')));
+                    criteriaBuilder.like(criteriaBuilder.lower(contentRoot.get("title")), searchPattern, '!'));
             return criteriaBuilder.exists(contentQuery);
         };
     }

@@ -26,7 +26,9 @@ export const SearchResultsPage: React.FC = () => {
 
   const rawQuery = searchParams.get('q') || '';
   const { keyword: query, type: prefixedType } = parseSearchQuery(rawQuery);
-  const activeTab = prefixedType === 'posts' && searchParams.get('type') === 'all' ? 'all' : prefixedType;
+  const activeTab = prefixedType === 'posts'
+    ? (searchParams.get('type') === 'posts' ? 'posts' : 'all')
+    : prefixedType;
 
   const { posts, searchPosts } = usePostStore();
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
@@ -114,7 +116,7 @@ export const SearchResultsPage: React.FC = () => {
   const setType = (type: SearchType | 'all') => {
     const params = new URLSearchParams(searchParams);
     params.set('q', formatSearchQuery(type === 'all' ? 'posts' : type, query));
-    if (type === 'all') params.set('type', 'all'); else params.delete('type');
+    if (type === 'posts') params.set('type', 'posts'); else params.delete('type');
     setSearchParams(params);
   };
 
