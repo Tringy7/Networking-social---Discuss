@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Eye, LockKeyhole, Unlock } from 'lucide-react';
 import EntityBanner from '../../components/ui/EntityBanner';
+import CommunityRulesContent from '../../components/community/CommunityRulesContent';
 import { AdminColumnChart, AdminDistributionChart } from '../../components/admin/AdminActivityCharts.jsx';
 import { listAdminPosts } from '../../services/adminPostService.js';
 import useAdminQuery from '../../hooks/useAdminQuery';
@@ -86,15 +87,32 @@ function CommunityDetailContent({ communityId }) {
             <h2 id="admin-community-information-title">Thông tin cộng đồng</h2>
             <AdminFields items={[
               ['ID cộng đồng', community.id],
-              ['Mô tả', community.description || '—'],
-              ['Nội quy', community.rules || '—'],
               ['ID danh mục', community.categoryId],
               ['Quyền hiển thị', community.visibility === 'PUBLIC' ? 'Công khai' : community.visibility === 'PRIVATE' ? 'Riêng tư' : '—'],
               ['Thành viên', adminNumber(community.memberCount)],
               ['Ngày tạo', adminDate(community.createdAt)],
             ]} />
+            {community.description && (
+              <div className="mt-4 border-t border-[var(--border-color)] pt-3.5">
+                <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Mô tả</h3>
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--text-primary)]">{community.description}</p>
+              </div>
+            )}
           </section>
 
+          <section className="admin-community-detail-section" aria-labelledby="admin-community-rules-title">
+            <h2 id="admin-community-rules-title">Nội quy cộng đồng</h2>
+            {community.rules ? (
+              <div className="max-h-80 overflow-y-auto pr-1 text-sm">
+                <CommunityRulesContent markdown={community.rules} />
+              </div>
+            ) : (
+              <p className="text-sm text-[var(--text-secondary)]">Chưa thiết lập nội quy.</p>
+            )}
+          </section>
+        </div>
+
+        <div className="admin-record-stack">
           <section className="admin-community-detail-section" aria-labelledby="admin-community-owner-title">
             <h2 id="admin-community-owner-title">Chủ cộng đồng</h2>
             <div className="admin-community-owner-profile">
@@ -106,8 +124,8 @@ function CommunityDetailContent({ communityId }) {
               ]} />
             </div>
           </section>
+          <CommunityActivityCharts name={community.name} memberCount={community.memberCount} />
         </div>
-        <CommunityActivityCharts name={community.name} memberCount={community.memberCount} />
       </div>
     </div>
   );
