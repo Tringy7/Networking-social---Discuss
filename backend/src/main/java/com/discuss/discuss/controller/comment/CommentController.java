@@ -22,8 +22,8 @@ public class CommentController {
     private final CommentService commentService;
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<CommentResponseDTO> create(@Valid @RequestBody CreateCommentRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(commentService.create(request));
+    public ResponseEntity<CommentResponseDTO> createComment(@Valid @RequestBody CreateCommentRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(commentService.createComment(request));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -31,13 +31,13 @@ public class CommentController {
             @Valid @RequestPart("comment") CreateCommentRequestDTO request,
             @RequestPart(value = "files", required = false) List<MultipartFile> files) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(commentService.create(request, files == null ? List.of() : files));
+                .body(commentService.createComment(request, files == null ? List.of() : files));
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<CommentResponseDTO> update(@PathVariable @Positive Long id,
+    public ResponseEntity<CommentResponseDTO> updateComment(@PathVariable @Positive Long id,
             @Valid @RequestBody UpdateCommentRequestDTO request) {
-        return ResponseEntity.status(HttpStatus.OK).body(commentService.update(id, request));
+        return ResponseEntity.status(HttpStatus.OK).body(commentService.updateComment(id, request));
     }
 
     @PutMapping("/{id}/vote")
@@ -52,8 +52,8 @@ public class CommentController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse> delete(@PathVariable @Positive Long id) {
-        commentService.delete(id);
+    public ResponseEntity<ApiResponse> deleteComment(@PathVariable @Positive Long id) {
+        commentService.deleteComment(id);
         return ResponseEntity.ok().body(new ApiResponse("Comment deleted successfully"));
     }
 }

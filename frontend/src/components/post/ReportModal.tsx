@@ -28,7 +28,7 @@ const reasons: { value: ReportReason; label: string }[] = [
   { value: 'MISINFORMATION', label: 'Thông tin sai lệch' },
   { value: 'OTHER', label: 'Lý do khác' },
 ];
-const targetLabels = { POST: 'bài viết', COMMENT: 'bình luận', COMMUNITY: 'cộng đồng', USER: 'tài khoản' };
+const targetLabels = { POST: 'bài viết', COMMENT: 'bình luận', COMMUNITY: 'cộng đồng', MESSAGE: 'tin nhắn', USER: 'tài khoản' };
 
 export default function ReportModal({ isOpen, onClose, contentType, contentId, contentTitle, communityName }: ReportModalProps) {
   const addReport = useReportStore((state) => state.addReport);
@@ -45,7 +45,7 @@ export default function ReportModal({ isOpen, onClose, contentType, contentId, c
     if (!isOpen) return;
     setReason(''); setDescription(''); setError(''); setDuplicate(false);
   }, [isOpen, contentType, contentId]);
-  const close = () => { if (!pending.current) onClose(); };
+  const dismissReportModal = () => { if (!pending.current) onClose(); };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pending.current || duplicate || !authenticated || !reason || contentType === 'USER') return;
@@ -69,8 +69,8 @@ export default function ReportModal({ isOpen, onClose, contentType, contentId, c
     } finally { pending.current = false; setSubmitting(false); }
   };
 
-  return <Modal isOpen={isOpen} onClose={close} closeDisabled={submitting}
-    title={`Báo cáo ${targetLabels[contentType]}`} maxWidth="md">
+  return <Modal isOpen={isOpen} onClose={dismissReportModal} closeDisabled={submitting}
+    title={`Báo cáo ${targetLabels[contentType]}`} maxWidth="sm">
     {!REPORT_CREATION_AVAILABLE || contentType === 'USER' ? <p className="report-form-notice" role="status">Báo cáo {targetLabels[contentType]} hiện chưa được hỗ trợ.</p>
       : !authenticated ? <div className="report-sign-in"><p>Bạn cần đăng nhập để gửi báo cáo.</p><Link to="/login" onClick={onClose}>Đăng nhập</Link></div>
       : <form className="report-form" onSubmit={submit}>
@@ -89,12 +89,12 @@ export default function ReportModal({ isOpen, onClose, contentType, contentId, c
         <div className="report-description">
           <div><label htmlFor={`${fieldId}-description`}>Thông tin bổ sung <span>{reason === 'OTHER' ? '(bắt buộc)' : '(không bắt buộc)'}</span></label>
             <span id={`${fieldId}-limit`}>{description.length}/2.000</span></div>
-          <textarea id={`${fieldId}-description`} rows={3} maxLength={2000} required={reason === 'OTHER'}
+          <textarea id={`${fieldId}-description`} rows={2} maxLength={2000} required={reason === 'OTHER'}
             disabled={submitting || duplicate} value={description} onChange={(event) => setDescription(event.target.value)}
             aria-describedby={`${fieldId}-limit`} placeholder="Chia sẻ thêm chi tiết để hỗ trợ việc xem xét…" />
         </div>
         {error && <p className="report-form-error" role="alert">{error}</p>}
-        <footer className="report-form-footer"><Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={close}>{duplicate ? 'Đóng' : 'Hủy'}</Button>
+        <footer className="report-form-footer"><Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={dismissReportModal}>{duplicate ? 'Đóng' : 'Hủy'}</Button>
           <Button type="submit" size="sm" isLoading={submitting} disabled={!reason || duplicate || (reason === 'OTHER' && !description.trim())}>Gửi báo cáo</Button></footer>
       </form>}
   </Modal>;

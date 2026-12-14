@@ -5,7 +5,7 @@ import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-do
 import AppLayout from '../layouts/AppLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import SettingsLayout from '../layouts/SettingsLayout';
-import { adminRoutes } from './adminRoutes';
+import { adminRoutes } from './adminRoutes.jsx';
 import ProtectedRoute from '../components/common/StoreProtectedRoute';
 
 // Public & Feed Pages
@@ -13,6 +13,7 @@ const HomePage = React.lazy(() => import('../pages/home/HomePage'));
 const ExplorePage = React.lazy(() => import('../pages/explore/ExplorePage'));
 const SearchResultsPage = React.lazy(() => import('../pages/search/SearchResultsPage'));
 const CommunityDetailPage = React.lazy(() => import('../pages/community/CommunityDetailPage'));
+const CreatePostPage = React.lazy(() => import('../pages/post/CreatePostPage'));
 const PostDetailPage = React.lazy(() => import('../pages/post/PostDetailPage'));
 const UserProfilePage = React.lazy(() => import('../pages/profile/UserProfilePage'));
 
@@ -29,6 +30,7 @@ const TermsOfUsePage = React.lazy(() => import('../pages/auth/TermsOfUsePage'));
 const NotificationsPage = React.lazy(() => import('../pages/notifications/NotificationsPage'));
 const MessagesPage = React.lazy(() => import('../pages/messages/MessagesPage'));
 const SavedPostsPage = React.lazy(() => import('../pages/saved/SavedPostsPage'));
+const MyReportsPage = React.lazy(() => import('../pages/reports/MyReportsPage'));
 
 // Settings Pages
 const GeneralSettingsPage = React.lazy(() => import('../pages/settings/GeneralSettingsPage'));
@@ -84,9 +86,11 @@ export const AppRoutes: React.FC = () => {
 
         <Route element={<ProtectedRoute />}>
           {/* Authenticated User Pages */}
+          <Route path="/posts/create" element={<React.Suspense fallback={routeLoading}><CreatePostPage /></React.Suspense>} />
           <Route path="/notifications" element={<React.Suspense fallback={routeLoading}><NotificationsPage /></React.Suspense>} />
           <Route path="/messages" element={<React.Suspense fallback={routeLoading}><MessagesPage /></React.Suspense>} />
           <Route path="/saved" element={<React.Suspense fallback={routeLoading}><SavedPostsPage /></React.Suspense>} />
+          <Route path="/reports/mine" element={<React.Suspense fallback={routeLoading}><MyReportsPage /></React.Suspense>} />
 
           {/* Community Management */}
           <Route path="/communities/create" element={<React.Suspense fallback={routeLoading}><CreateCommunityPage /></React.Suspense>} />

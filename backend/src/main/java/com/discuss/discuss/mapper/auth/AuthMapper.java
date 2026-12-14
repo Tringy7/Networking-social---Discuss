@@ -12,6 +12,7 @@ public class AuthMapper {
                 .id(String.valueOf(user.getId()))
                 .username(user.getUsername())
                 .email(user.getEmail())
+                .googleEmail(user.getGoogleEmail())
                 .role(user.getRole())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())

@@ -8,32 +8,36 @@ import com.discuss.discuss.entity.PostMedia;
 import com.discuss.discuss.entity.PostSave;
 import com.discuss.discuss.entity.PostVote;
 import com.discuss.discuss.entity.User;
+import com.discuss.discuss.enums.CommunityStatus;
 import com.discuss.discuss.enums.PostStatus;
-import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.PostType;
+import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.enums.VoteType;
 import com.discuss.discuss.exception.post.PostErrorCode;
 import com.discuss.discuss.exception.post.PostException;
 import com.discuss.discuss.mapper.post.PostMapper;
+import com.discuss.discuss.repository.PostContentRepository;
 import com.discuss.discuss.repository.PostRepository;
 import com.discuss.discuss.repository.PostSaveRepository;
 import com.discuss.discuss.repository.PostVoteRepository;
-import com.discuss.discuss.repository.PostContentRepository;
 import com.discuss.discuss.service.community.CommunityAuthorizationService;
 import com.discuss.discuss.service.community.CommunitySupport;
+import com.discuss.discuss.service.notification.NotificationEvents;
 import com.discuss.discuss.service.user.UserService;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
 import jakarta.validation.Valid;
-import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -50,6 +54,7 @@ public class PostService {
     private final CommunitySupport communitySupport;
     private final CommunityAuthorizationService communityAuthorizationService;
     private final PostSupport postSupport;
+    private final NotificationEvents notificationEvents;
 
     private final PostMapper postMapper;
 
@@ -78,7 +83,8 @@ public class PostService {
         postContentRepository.save(postContent);
 
         List<PostMedia> postAttachments = postAttachmentService.saveAttachments(post, request);
-        return postMapper.toResponse(post, postContent, postAttachments, 0, 0, null, false);
+        notificationEvents.enqueuePostCreatedNotification(post);
+        return postMapper.toResponse(post, postContent, postAttachments, 0, 0, null, null);
     }
 
     // ==================== UPDATE ====================
@@ -109,21 +115,23 @@ public class PostService {
 
         List<PostMedia> postAttachments = postAttachmentService.replaceAttachments(post, request, previousMedia);
 
-        return postSupport.toResponse(post, postContent, postAttachments, user);
+        PostResponseDTO response = postSupport.toResponse(post, postContent, postAttachments, user);
+        if (response != null) notificationEvents.publishPostUpdated(post, sanitizeForBroadcast(response));
+        return response;
     }
 
     // ==================== DELETE ====================
     @Transactional
     public void deletePost(Long id) {
         User user = userService.getCurrentUser();
-        Post post = postSupport.findPublished(id);
+        Post post = postSupport.lockPublished(id);
 
         boolean isPostAuthor = Objects.equals(post.getUser().getId(), user.getId());
         if (!isPostAuthor && user.getRole() != UserRole.ADMIN) {
             communityAuthorizationService.requireModeratorOrOwner(post.getCommunity(), user);
         }
 
-        softDelete(post, user);
+        softDelete(post, user, !isPostAuthor);
     }
 
     @Transactional
@@ -137,10 +145,10 @@ public class PostService {
         postSupport.requireRead(post, user);
         communityAuthorizationService.requireMembership(post.getCommunity(), user);
 
-        post.setStatus(PostStatus.PUBLISHED);
-        post.setDeletedAt(null);
-        post.setDeletedByUserId(null);
-        return postSupport.toResponse(post, user);
+        restore(post, PostStatus.PUBLISHED);
+        PostResponseDTO response = postSupport.toResponse(post, user);
+        if (response != null) notificationEvents.publishPostRestored(post, sanitizeForBroadcast(response));
+        return response;
     }
 
 
@@ -150,7 +158,29 @@ public class PostService {
         User actor = userService.getCurrentUser();
         Post post = postRepository.lockById(id).orElseThrow(postSupport::notFound);
         if (post.getStatus() == PostStatus.DELETED) return;
-        softDelete(post, actor);
+        softDelete(post, actor, true);
+    }
+
+    @HasRole("ADMIN")
+    @Transactional
+    public PostResponseDTO restoreForAdmin(Long id) {
+        Post post = postRepository.lockById(id).orElseThrow(postSupport::notFound);
+        if (!post.isModerationRemoval()) throw new PostException(PostErrorCode.POST_RESTORE_NOT_ALLOWED);
+        if (post.getCommunity().getStatus() != CommunityStatus.ACTIVE) {
+            throw new PostException(PostErrorCode.POST_RESTORE_COMMUNITY_INACTIVE);
+        }
+        PostStatus previous = post.getStatusBeforeModerationRemoval();
+        restore(post, previous == null ? PostStatus.PUBLISHED : previous);
+        PostResponseDTO response = postSupport.toResponse(post, userService.getCurrentUser());
+        if (response != null) notificationEvents.publishPostRestored(post, sanitizeForBroadcast(response));
+        return response;
+    }
+
+    private void restore(Post post, PostStatus status) {
+        post.setStatus(status);
+        post.setDeletedAt(null);
+        post.setDeletedByUserId(null);
+        post.setStatusBeforeModerationRemoval(null);
     }
 
     /** Sets the current user's vote; null removes it. */
@@ -169,7 +199,9 @@ public class PostService {
             existingVote.setVoteType(type);
         }
         postVoteRepository.flush();
-        return postSupport.toResponse(post, user);
+        PostResponseDTO response = postSupport.toResponse(post, user);
+        if (response != null) notificationEvents.publishPostVoted(post, response.voteScore());
+        return response;
     }
 
     @Transactional
@@ -177,7 +209,7 @@ public class PostService {
         User user = userService.getCurrentUser();
         Post post = postSupport.lockPublished(id);
         postSupport.requireRead(post, user);
-        var existing = postSaveRepository.findByPostIdAndUserId(id, user.getId());
+        Optional<PostSave> existing = postSaveRepository.findByPostIdAndUserId(id, user.getId());
         if (saved && existing.isEmpty()) {
             postSaveRepository.save(PostSave.builder().post(post).user(user).build());
         } else if (!saved) {
@@ -185,6 +217,16 @@ public class PostService {
         }
         postSaveRepository.flush();
         return postSupport.toResponse(post, user);
+    }
+
+    @Transactional
+    public void setPinned(Long id, boolean pinned) {
+        User user = userService.getCurrentUser();
+        Post post = postSupport.lockPublished(id);
+        postSupport.requireRead(post, user);
+        communityAuthorizationService.requireModeratorOrOwner(post.getCommunity(), user);
+        post.setIsPinned(pinned);
+        notificationEvents.publishPostPinned(post, pinned);
     }
 
     private void validateRequest(CreatePostRequestDTO request) {
@@ -203,9 +245,21 @@ public class PostService {
         content.setContent(request.getContent() == null ? "" : request.getContent());
     }
 
-    private void softDelete(Post post, User actor) {
+    private void softDelete(Post post, User actor, boolean moderationRemoval) {
+        post.setStatusBeforeModerationRemoval(moderationRemoval ? post.getStatus() : null);
         post.setStatus(PostStatus.DELETED);
         post.setDeletedAt(LocalDateTime.now());
         post.setDeletedByUserId(actor.getId());
+        notificationEvents.publishPostDeleted(post);
+    }
+
+    private PostResponseDTO sanitizeForBroadcast(PostResponseDTO response) {
+        return new PostResponseDTO(
+                response.id(), response.communityName(), response.communityDisplayName(), response.communityAvatar(),
+                response.author(), response.title(), response.type(), response.content(),
+                response.media(), response.linkUrl(),
+                response.voteScore(), response.commentCount(), null, false,
+                response.pinned(), response.status(), response.createdAt(), response.updatedAt(),
+                response.moderationRemoval(), null);
     }
 }

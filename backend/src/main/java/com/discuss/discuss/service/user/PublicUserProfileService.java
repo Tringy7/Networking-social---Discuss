@@ -4,10 +4,15 @@ import com.discuss.discuss.dto.user.PublicUserProfileResponseDTO;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.entity.UserPrivacySettings;
 import com.discuss.discuss.entity.UserProfile;
+import com.discuss.discuss.enums.CommunityStatus;
+import com.discuss.discuss.enums.CommunityVisibility;
+import com.discuss.discuss.enums.MembershipStatus;
 import com.discuss.discuss.mapper.user.UserMapper;
+import com.discuss.discuss.repository.CommunityMemberRepository;
 import com.discuss.discuss.repository.UserPrivacySettingsRepository;
 import com.discuss.discuss.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +28,9 @@ public class PublicUserProfileService {
     private final UserService userService;
     private final UserProfileRepository profileRepository;
     private final UserPrivacySettingsRepository privacyRepository;
+    private final CommunityMemberRepository communityMemberRepository;
     private final UserMapper userMapper;
+    private final UserReputationService reputation;
 
     @Transactional(readOnly = true)
     public PublicUserProfileResponseDTO getById(Long userId) {
@@ -39,13 +46,31 @@ public class PublicUserProfileService {
         UserProfile profile = profileRepository.findByUser(user).orElse(null);
         UserPrivacySettings privacy = privacyRepository.findByUser(user).orElse(null);
 
-        return userMapper.toPublicUserProfileResponse(
+        User viewer = userService.getCurrentUserOrNull();
+        boolean isOwnProfile = viewer != null && viewer.getId().equals(user.getId());
+        PublicUserProfileResponseDTO response = userMapper.toPublicUserProfileResponse(
                 user,
                 profile,
+                privacy != null && privacy.isShowEmail() ? user.getEmail() : null,
+                profile != null && (privacy == null || privacy.isShowBio()) ? profile.getBio() : null,
                 resolveVisibleDateOfBirth(profile, privacy),
+                profile != null && (privacy == null || privacy.isShowGender()) ? profile.getGender() : null,
                 resolveVisibleLocation(profile, privacy),
-                emptyStatistics()
+                profile != null && (privacy == null || privacy.isShowWebsite()) ? profile.getWebsite() : null,
+                profile != null && (privacy == null || privacy.isShowOccupation()) ? profile.getOccupation() : null,
+                profile != null && (privacy == null || privacy.isShowInterests()) ? profile.getInterests() : null,
+                reputation.getReputation(user.getId())
         );
+        if (isOwnProfile || (privacy != null && privacy.isShowCommunities())) {
+            response.setCommunities(communityMemberRepository.findPublicProfileCommunities(
+                            user.getId(), MembershipStatus.ACTIVE, CommunityStatus.ACTIVE,
+                            CommunityVisibility.PUBLIC, PageRequest.of(0, 12))
+                    .stream()
+                    .map(community -> new PublicUserProfileResponseDTO.CommunitySummary(
+                            community.getName(), community.getMemberCount(), community.getRole().name()))
+                    .toList());
+        }
+        return response;
     }
 
     private String resolveVisibleDateOfBirth(UserProfile profile, UserPrivacySettings privacy) {
@@ -63,9 +88,5 @@ public class PublicUserProfileService {
             return null;
         }
         return privacy.isShowLocation() ? profile.getLocation() : null;
-    }
-
-    private PublicUserProfileResponseDTO.Statistics emptyStatistics() {
-        return new PublicUserProfileResponseDTO.Statistics(0L, 0L, 0L);
     }
 }

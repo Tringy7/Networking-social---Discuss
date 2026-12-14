@@ -2,15 +2,15 @@ package com.discuss.discuss.service.report;
 
 import com.discuss.discuss.dto.common.PageResponseDTO;
 import com.discuss.discuss.dto.report.ReportResponseDTO;
-import com.discuss.discuss.enums.*;
 import com.discuss.discuss.entity.*;
+import com.discuss.discuss.enums.*;
 import com.discuss.discuss.mapper.page.PageMapper;
 import com.discuss.discuss.mapper.report.ReportMapper;
 import com.discuss.discuss.repository.CommentReportRepository;
-import com.discuss.discuss.service.community.CommunitySupport;
 import com.discuss.discuss.service.community.CommunityAuthorizationService;
-import com.discuss.discuss.service.user.UserService;
+import com.discuss.discuss.service.community.CommunitySupport;
 import com.discuss.discuss.service.user.UserAuthorizationService;
+import com.discuss.discuss.service.user.UserService;
 import com.discuss.discuss.utils.annotation.auth.HasRole;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -30,7 +30,7 @@ public class CommentReportQueryService {
     private final CommunityAuthorizationService communityAuthorization;
 
     @HasRole("ADMIN")
-    public PageResponseDTO<ReportResponseDTO> list(ReportStatus status, String communityName, Pageable pageable) {
+    public PageResponseDTO<ReportResponseDTO> listCommentReports(ReportStatus status, String communityName, Pageable pageable) {
         userAuthorization.requireAdmin();
         String name = communitySupport.normalize(communityName);
         if (name != null && name.isBlank()) name = null;

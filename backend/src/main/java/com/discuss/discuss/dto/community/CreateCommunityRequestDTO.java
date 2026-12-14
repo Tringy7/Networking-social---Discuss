@@ -37,4 +37,6 @@ public class CreateCommunityRequestDTO {
     private Long categoryId;
 
     private CommunityVisibility visibility;
+
+    private Boolean requiresJoinApproval;
 }

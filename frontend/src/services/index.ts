@@ -1,16 +1,18 @@
 import apiClient from './apiClient';
 import { assertImageRequestSize } from '../utils/imageUploadLimits';
-import { Community, CommunityMember, Post, User, Report, CreateReportRequest, NotificationItem, Conversation, ChatMessage } from '../types';
-import { demoConversations, demoNotifications } from '../mocks/demoContent';
+import { Community, CommunityMember, Post, User, Report, MyReport, CreateReportRequest, NotificationItem, FollowSummary, FollowUserPage } from '../types';
 interface AuthResponse {
   message?: string;
   data?: Partial<User>;
 }
 
 interface UserResponse {
-  id?: string | number;
+  reputation?: User['reputation'];
+  id: string | number;
   username: string;
   email: string;
+  googleEmail?: string | null;
+  provider?: User['provider'];
   role: User['role'];
   status: User['status'];
   createdAt: string;
@@ -22,11 +24,20 @@ interface UserResponse {
     location?: string | null;
     dateOfBirth?: string | null;
     gender?: string;
+    website?: string | null;
+    occupation?: string | null;
+    interests?: string | null;
   };
   privacySettings?: {
     showDateOfBirth?: boolean;
     showLocation?: boolean;
-    showPostsOnProfile?: boolean;
+    showBio?: boolean;
+    showEmail?: boolean;
+    showGender?: boolean;
+    showWebsite?: boolean;
+    showOccupation?: boolean;
+    showInterests?: boolean;
+    showCommunities?: boolean;
   };
 }
 
@@ -34,6 +45,7 @@ interface PublicUserProfileResponse {
   userId: string | number;
   username: string;
   joinedAt: string;
+  email?: string | null;
   profile: {
     displayName?: string | null;
     bio?: string | null;
@@ -42,8 +54,12 @@ interface PublicUserProfileResponse {
     dateOfBirth?: string | null;
     gender?: string | null;
     location?: string | null;
+    website?: string | null;
+    occupation?: string | null;
+    interests?: string | null;
   } | null;
-  statistics: { postCount: number; commentCount: number; communityCount: number };
+  communities?: NonNullable<User['communities']>;
+  reputation?: User['reputation'];
   role: User['role'];
 }
 
@@ -72,20 +88,6 @@ export const USER_SEARCH_AVAILABLE = true;
 function requireFeature(available: boolean, name: string): void {
   if (!available) throw new Error(`${name} hiện chưa khả dụng.`);
 }
-export const NOTIFICATIONS_AVAILABLE = false;
-export const MESSAGES_AVAILABLE = false;
-
-export const POSTS_UNAVAILABLE_MESSAGE = 'Tính năng bài viết hiện chưa khả dụng vì backend chưa có API.';
-export const NOTIFICATIONS_UNAVAILABLE_MESSAGE = 'Tính năng thông báo hiện chưa khả dụng vì backend chưa có API.';
-
-const postsUnavailableError = () => new Error(POSTS_UNAVAILABLE_MESSAGE);
-const notificationsUnavailableError = () => new Error(NOTIFICATIONS_UNAVAILABLE_MESSAGE);
-let localConversations = demoConversations.map((conversation) => ({
-  ...conversation,
-  participant: { ...conversation.participant },
-  messages: conversation.messages.map((message) => ({ ...message })),
-}));
-
 export interface LoginSession {
   id: string;
   deviceName: string;
@@ -108,6 +110,12 @@ export const authService = {
 
   loginSocial: (provider: string, token: string) =>
     apiClient.post<AuthResponse>(`/auth/social/${provider}`, { token }),
+
+  linkGoogle: (token: string) =>
+    apiClient.post<AuthResponse>('/auth/providers/google/link', { token }),
+
+  unlinkGoogle: () =>
+    apiClient.delete<AuthResponse>('/auth/providers/google/link'),
 
   register: (data: {
     username: string;
@@ -179,22 +187,33 @@ export const userService = {
       id: String(response.userId),
       username: response.username,
       displayName: profile?.displayName || response.username,
-      email: '',
+      email: response.email || '',
       avatarUrl: profile?.avatar || '',
       bannerUrl: profile?.banner || '',
       bio: profile?.bio || '',
       location: profile?.location || undefined,
       dateOfBirth: profile?.dateOfBirth || undefined,
       gender: profile?.gender || undefined,
+      website: profile?.website || undefined,
+      occupation: profile?.occupation || undefined,
+      interests: profile?.interests || undefined,
+      communities: response.communities || [],
       privacy: {
         showDateOfBirth: Boolean(profile?.dateOfBirth),
         showLocation: Boolean(profile?.location),
-        showPostsOnProfile: true,
+        showBio: Boolean(profile?.bio),
+        showEmail: Boolean(response.email),
+        showGender: Boolean(profile?.gender),
+        showWebsite: Boolean(profile?.website),
+        showOccupation: Boolean(profile?.occupation),
+        showInterests: Boolean(profile?.interests),
+        showCommunities: Boolean(response.communities?.length),
       },
       role: response.role,
       status: 'ACTIVE',
       createdAt: response.joinedAt,
-      karma: response.statistics.postCount,
+      karma: response.reputation?.score ?? 0,
+      reputation: response.reputation,
     };
   },
 
@@ -203,12 +222,17 @@ export const userService = {
       displayName: data.displayName,
       bio: data.bio,
       location: data.location,
+      website: data.website,
+      occupation: data.occupation,
+      interests: data.interests,
       dateOfBirth: data.dateOfBirth || null,
       gender: data.gender ? API_GENDERS[data.gender] || data.gender : undefined,
       showDateOfBirth: data.privacy?.showDateOfBirth,
       showLocation: data.privacy?.showLocation,
-      showPostsOnProfile: data.privacy?.showPostsOnProfile,
     }),
+
+  updatePrivacy: (privacy: Partial<User['privacy']>) =>
+    apiClient.patch<Partial<User['privacy']>>('/users/me/settings/privacy', privacy),
 
   uploadAvatar: (file: File) => {
     const formData = new FormData();
@@ -223,6 +247,16 @@ export const userService = {
   },
 };
 
+export const followService = {
+  getSummary: (userId: string) => apiClient.get<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow-status`),
+  follow: (userId: string) => apiClient.post<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow`),
+  unfollow: (userId: string) => apiClient.delete<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow`),
+  listFollowers: (userId: string, page = 0) => apiClient.get<FollowUserPage>(
+    `/users/${encodeURIComponent(userId)}/followers?page=${page}&size=20`),
+  listFollowing: (userId: string, page = 0, size = 20) => apiClient.get<FollowUserPage>(
+    `/users/${encodeURIComponent(userId)}/following?page=${page}&size=${size}`),
+};
+
 interface CommunityApiResponse {
   rules?: string | null;
   id: string | number;
@@ -234,17 +268,28 @@ interface CommunityApiResponse {
   category?: string | { id?: number; name?: string; slug?: string } | null;
   categoryName?: string | null;
   visibility: Community['visibility'];
+  requiresJoinApproval?: boolean;
   status?: string;
   communityStatus?: string;
   categoryId?: number | null;
   memberCount: number;
   currentUserRole?: Community['currentUserRole'] | null;
   myRole?: Community['currentUserRole'] | null;
+  joinRequestPending?: boolean;
   joined?: boolean;
   ownerId?: string | number;
   ownerUsername?: string;
   owner?: { userId?: string | number; username?: string };
   createdAt: string;
+}
+
+export interface CommunityJoinRequest {
+  id: number;
+  applicantUsername: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CLOSED';
+  requestedAt: string;
+  reviewerUsername: string | null;
+  reviewedAt: string | null;
 }
 
 interface CommunityPageResponse {
@@ -281,9 +326,11 @@ function mapCommunity(value: CommunityApiResponse): Community {
     bannerUrl: value.bannerUrl || '',
     category: (value.categoryName || categoryName || 'Công nghệ') as Community['category'],
     visibility: value.visibility,
+    requiresJoinApproval: value.requiresJoinApproval ?? false,
     status: mapCommunityStatus(value.status || value.communityStatus),
     memberCount: value.memberCount,
     currentUserRole: value.currentUserRole || value.myRole || (value.joined ? 'MEMBER' : 'NONE'),
+    joinRequestPending: value.joinRequestPending,
     ownerId: String(value.ownerId || value.owner?.userId || ''),
     ownerUsername: value.ownerUsername || value.owner?.username || '',
     createdAt: value.createdAt,
@@ -364,6 +411,14 @@ export const categoryService = {
 export const communityService = {
   list: async (): Promise<Community[]> =>
     (await getAllCommunityPages('/communities')).map(mapCommunity),
+  listJoinRequests: (name: string, history: boolean, page: number) =>
+    apiClient.get<{ content: CommunityJoinRequest[]; page: number; totalElements: number; totalPages: number }>(
+      `/communities/${encodeURIComponent(name)}/join-requests?history=${history}&page=${page}`
+    ),
+  reviewJoinRequest: (name: string, id: number, approved: boolean) =>
+    apiClient.patch<CommunityJoinRequest>(`/communities/${encodeURIComponent(name)}/join-requests/${id}`, { approved }),
+  withdrawJoinRequest: (name: string) =>
+    apiClient.delete(`/communities/${encodeURIComponent(name)}/join-requests/me`),
   listByCategory: async (slug: string): Promise<Community[]> =>
     (await getAllCommunityPages(`/categories/${encodeURIComponent(slug)}/communities`)).map(mapCommunity),
   search: async (query: string): Promise<Community[]> => {
@@ -392,6 +447,7 @@ export const communityService = {
     description: string;
     categoryId: number;
     visibility: Community['visibility'];
+    requiresJoinApproval?: boolean;
   }) => {
     const response = await apiClient.post<CommunityApiResponse>('/communities', {
       rules: data.rules,
@@ -399,6 +455,7 @@ export const communityService = {
       description: data.description,
       categoryId: data.categoryId,
       visibility: data.visibility,
+      requiresJoinApproval: data.requiresJoinApproval ?? false,
     });
     return { ...mapCommunity(response), currentUserRole: 'OWNER' as const };
   },
@@ -417,6 +474,7 @@ export const communityService = {
         description: data.description,
         categoryId,
         visibility: data.visibility,
+        requiresJoinApproval: data.requiresJoinApproval,
       }
     );
     return mapCommunity(response);
@@ -448,7 +506,7 @@ export const communityService = {
   transferOwnership: async (name: string, username: string) =>
     apiClient.put(`/communities/${encodeURIComponent(name)}/owner`, { username }),
   join: async (name: string) => {
-    return apiClient.post<{ message: string; currentUserRole: Community['currentUserRole'] }>(
+    return apiClient.post<{ message: string; currentUserRole: Community['currentUserRole'] | null; joinRequestPending: boolean }>(
       `/communities/${encodeURIComponent(name)}/members`
     );
   },
@@ -461,6 +519,7 @@ export const communityService = {
 export interface PostPage {
   content: Post[]; page: number; size: number; totalElements: number;
   totalPages: number; first: boolean; last: boolean; empty: boolean;
+  personalizedFeedState?: { since: number; until: number; joinedOffset: number; outsideOffset: number; joinedDone: boolean; outsideDone: boolean };
 }
 export interface TrashedPost { post: Post; deletedAt: string | null; canRestore: boolean; }
 export interface TrashPage extends Omit<PostPage, 'content'> { content: TrashedPost[]; }
@@ -474,23 +533,42 @@ function postFormData(input: import('../types').PostInput): FormData {
 }
 
 export const postService = {
-  saved: (page = 0) => apiClient.get<PostPage>(`/posts/saved?page=${page}&size=20`),
+  saved: (page = 0, query = '') => {
+    const params = new URLSearchParams({ page: String(page), size: '10' });
+    if (query.trim()) params.set('q', query.trim());
+    return apiClient.get<PostPage>(`/posts/saved?${params}`);
+  },
   save: (id: string, saved: boolean) => saved
     ? apiClient.put<Post>(`/posts/${id}/save`)
     : apiClient.delete<Post>(`/posts/${id}/save`),
-  trash: (page = 0) => apiClient.get<TrashPage>(`/posts/trash?page=${page}&size=20`),
+  trash: (page = 0) => apiClient.get<TrashPage>(`/posts/trash?page=${page}&size=10`),
   restore: (id: string) => apiClient.post<Post>(`/posts/${id}/restore`),
   vote: (id: string, type: 'UP' | 'DOWN' | null) => type === null
     ? apiClient.delete<Post>(`/posts/${id}/vote`)
     : apiClient.put<Post>(`/posts/${id}/vote`, { type }),
-  list: (tab = 'for-you', page = 0) => apiClient.get<PostPage>(`/posts?tab=${encodeURIComponent(tab)}&page=${page}&size=20`),
+  setPinned: (id: string, pinned: boolean) => pinned
+    ? apiClient.put<void>(`/posts/${id}/pin`)
+    : apiClient.delete<void>(`/posts/${id}/pin`),
+  list: (tab = 'for-you', page = 0, seed?: number, feedState?: PostPage['personalizedFeedState']) => {
+    const params = new URLSearchParams({ tab, page: String(page), size: '10' });
+    if (seed != null) params.set('seed', String(seed));
+    if (feedState) {
+      params.set('feedSince', String(feedState.since));
+      params.set('feedUntil', String(feedState.until));
+      params.set('joinedOffset', String(feedState.joinedOffset));
+      params.set('outsideOffset', String(feedState.outsideOffset));
+      params.set('joinedDone', String(feedState.joinedDone));
+      params.set('outsideDone', String(feedState.outsideDone));
+    }
+    return apiClient.get<PostPage>(`/posts?${params}`);
+  },
   getById: (id: string) => apiClient.get<Post>(`/posts/${id}`),
-  search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=20`),
+  search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=10`),
   create: (input: import('../types').PostInput) => apiClient.post<Post>('/posts', postFormData(input)),
   update: (id: string, input: import('../types').PostInput) => apiClient.patch<Post>(`/posts/${id}`, postFormData(input)),
   delete: (id: string) => apiClient.delete<void>(`/posts/${id}`),
-  listCommunity: (name: string, page = 0) => apiClient.get<PostPage>(`/communities/${encodeURIComponent(name)}/posts?page=${page}&size=20`),
-  listUser: (name: string, page = 0) => apiClient.get<PostPage>(`/users/${encodeURIComponent(name)}/posts?page=${page}&size=20`),
+  listCommunity: (name: string, page = 0) => apiClient.get<PostPage>(`/communities/${encodeURIComponent(name)}/posts?page=${page}&size=10`),
+  listUser: (name: string, page = 0) => apiClient.get<PostPage>(`/users/${encodeURIComponent(name)}/posts?page=${page}&size=10`),
 };
 
 export interface CommentMutationResponse {
@@ -520,8 +598,11 @@ export const commentService = {
     files.forEach(file => body.append('files', file));
     return apiClient.post<CommentMutationResponse>('/comments', body);
   },
-  update: (commentId: string, content: string) =>
-    apiClient.patch<CommentMutationResponse>(`/comments/${commentId}`, { content }),
+  update: (commentId: string, content: string, removeAttachmentIds?: string[]) =>
+    apiClient.patch<CommentMutationResponse>(`/comments/${commentId}`, {
+      content,
+      removeAttachmentIds: removeAttachmentIds?.length ? removeAttachmentIds.map(Number) : undefined,
+    }),
   delete: (commentId: string) => apiClient.delete<{ message: string }>(`/comments/${commentId}`),
   vote: (commentId: string, type: 'UP' | 'DOWN' | null) => type === null
     ? apiClient.delete<CommentMutationResponse>(`/comments/${commentId}/vote`)
@@ -529,6 +610,11 @@ export const commentService = {
 };
 
 export const reportService = {
+  listMine: (type: MyReport['targetType'], status: MyReport['status'] | '', page: number, size = 10) => {
+    const params = new URLSearchParams({ type, page: String(page), size: String(size) });
+    if (status) params.set('status', status);
+    return apiClient.get<{ content: MyReport[]; last: boolean; totalPages: number; totalElements: number }>(`/reports/me?${params}`);
+  },
   create: async (data: CreateReportRequest): Promise<Report> => {
     requireFeature(REPORT_CREATION_AVAILABLE, 'Báo cáo');
     if (!Number.isSafeInteger(data.targetId) || data.targetId <= 0) throw new Error('Nội dung báo cáo không hợp lệ.');
@@ -575,23 +661,53 @@ export interface AdminUserPage {
   empty: boolean;
 }
 
+export interface AdminUserDetail {
+  userId: number | string;
+  username: string;
+  joinedAt: string;
+  profile: {
+    displayName: string | null;
+    bio: string | null;
+    avatar: string | null;
+    banner: string | null;
+    dateOfBirth: string | null;
+    gender: string | null;
+    location: string | null;
+  };
+}
+
 export const adminService = {
   getStats: async (): Promise<AdminStats> => {
     requireFeature(ADMIN_AVAILABLE, 'Quản trị');
     const response = await apiClient.get<{ data: AdminStats }>('/admin/stats');
     return response.data;
   },
-  listUsers: async (options: { page?: number; size?: number; status?: string; role?: string; search?: string; sort?: string } = {}): Promise<AdminUserPage> => {
+  listUsers: async (options: { page?: number; size?: number; status?: string; role?: string; sort?: string } = {}): Promise<AdminUserPage> => {
     requireFeature(ADMIN_AVAILABLE, 'Quản trị');
     const params = new URLSearchParams({
-      page: String(options.page ?? 0), size: String(options.size ?? 10),
+      page: String(options.page ?? 0), size: String(options.size ?? 20),
       sort: options.sort ?? 'createdAt,desc',
     });
     if (options.status) params.set('status', options.status);
     if (options.role) params.set('role', options.role);
-    const search = options.search?.trim();
-    if (search) params.set('search', search);
-    return apiClient.get<AdminUserPage>(`/admin/users${search ? '/search' : ''}?${params}`);
+    return apiClient.get<AdminUserPage>(`/admin/users?${params}`);
+  },
+  searchUsers: async (options: { search: string; page?: number; size?: number; status?: string; role?: string }): Promise<AdminUserPage> => {
+    requireFeature(ADMIN_AVAILABLE, 'Quản trị');
+    const search = options.search.trim();
+    if (!search) throw new Error('Từ khóa tìm kiếm không được để trống.');
+    const params = new URLSearchParams({
+      search,
+      page: String(options.page ?? 0),
+      size: String(options.size ?? 20),
+    });
+    if (options.status) params.set('status', options.status);
+    if (options.role) params.set('role', options.role);
+    return apiClient.get<AdminUserPage>(`/admin/users/search?${params}`);
+  },
+  getUserDetail: (id: string | number): Promise<AdminUserDetail> => {
+    requireFeature(ADMIN_AVAILABLE, 'Quản trị');
+    return apiClient.get<AdminUserDetail>(`/admin/users/${encodeURIComponent(String(id))}`);
   },
   lockUser: (id: string | number): Promise<{ message: string }> =>
     apiClient.patch<{ message: string }>(`/admin/users/${id}/lock`),
@@ -599,104 +715,102 @@ export const adminService = {
     apiClient.patch<{ message: string }>(`/admin/users/${id}/unlock`),
 };
 
-export const notificationService = {
-  list: async (): Promise<NotificationItem[]> =>
-    NOTIFICATIONS_AVAILABLE
-      ? apiClient.get<NotificationItem[]>('/notifications')
-      : demoNotifications.map((notification) => ({ ...notification })),
-  markRead: async (id: string): Promise<void> => {
-    if (!NOTIFICATIONS_AVAILABLE) throw notificationsUnavailableError();
-    return apiClient.put<void>(`/notifications/${id}/read`);
-  },
-  markAllRead: async (): Promise<void> => {
-    if (!NOTIFICATIONS_AVAILABLE) throw notificationsUnavailableError();
-    return apiClient.put<void>('/notifications/read-all');
-  },
-  getPreferences: async (): Promise<NotificationPreferences> => {
-    if (!NOTIFICATIONS_AVAILABLE) throw notificationsUnavailableError();
-    return apiClient.get<NotificationPreferences>('/notifications/preferences');
-  },
-  savePreferences: async (preferences: NotificationPreferences): Promise<NotificationPreferences> => {
-    if (!NOTIFICATIONS_AVAILABLE) throw notificationsUnavailableError();
-    return apiClient.put<NotificationPreferences>('/notifications/preferences', preferences);
-  },
+type NotificationResponse = {
+  id: number;
+  type: NotificationItem['type'];
+  actor: NotificationItem['actor'];
+  postId: number | null;
+  commentId: number | null;
+  communityName: string | null;
+  communityAvatarUrl?: string | null;
+  reportId: number | null;
+  reportTargetType: CreateReportRequest['targetType'] | null;
+  reportStatus: 'RESOLVED' | 'REJECTED' | null;
+  read: boolean;
+  createdAt: string;
 };
 
-export interface NotificationPreferences {
-  inAppReplies: boolean;
-  inAppMentions: boolean;
-  inAppCommunityActivity: boolean;
-  emailDigest: boolean;
-  emailAnnouncements: boolean;
+function mapNotification(item: NotificationResponse): NotificationItem {
+  let targetUrl = item.postId ? `/post/${item.postId}${item.commentId ? `#comment-${item.commentId}` : ''}` : '/notifications';
+  const communityLabel = item.communityName ? `c/${item.communityName}` : 'cộng đồng';
+  const messages = {
+    COMMUNITY_LOCKED: `Cộng đồng ${communityLabel} của bạn đã bị khóa bởi quản trị viên.`,
+    COMMUNITY_UNLOCKED: `Cộng đồng ${communityLabel} của bạn đã được quản trị viên mở khóa.`,
+    COMMUNITY_JOIN_CONFIRMED: `Bạn đã tham gia ${communityLabel}.`,
+    COMMUNITY_MEMBER_JOINED: `đã tham gia ${communityLabel}.`,
+    COMMUNITY_JOIN_REQUEST_SENT: `Bạn đã gửi yêu cầu tham gia ${communityLabel}. Yêu cầu đang chờ duyệt.`,
+    COMMUNITY_JOIN_REQUEST_RECEIVED: `đã gửi yêu cầu tham gia ${communityLabel}.`,
+    COMMUNITY_JOIN_APPROVED: `Yêu cầu tham gia ${communityLabel} của bạn đã được duyệt.`,
+    COMMUNITY_JOIN_REJECTED: `Yêu cầu tham gia ${communityLabel} của bạn đã bị từ chối.`,
+    COMMUNITY_POST_CREATED: item.communityName ? `đã đăng bài mới trong c/${item.communityName}.` : 'đã đăng bài mới trong cộng đồng.',
+    POST_COMMENTED: 'đã bình luận về bài viết của bạn.',
+    COMMENT_REPLIED: 'đã trả lời bình luận của bạn.',
+    REPORT_SUBMITTED: 'Có báo cáo mới cần xem xét.',
+    REPORT_REVIEWED: item.reportStatus === 'RESOLVED' ? 'Báo cáo của bạn đã được giải quyết.' : 'Báo cáo của bạn đã bị bác bỏ.',
+    REPORT_WARNING: item.reportTargetType === 'COMMUNITY'
+      ? `Cảnh cáo từ quản trị viên hệ thống: cộng đồng ${item.communityName ? `c/${item.communityName}` : 'của bạn'} được xác định có vi phạm.`
+      : 'Cảnh cáo từ quản trị viên hệ thống: bài viết của bạn được xác định có vi phạm.',
+    NEW_FOLLOWER: 'đang theo dõi bạn.',
+    REPUTATION_BADGE_EARNED: 'Chúc mừng! Bạn đã đạt đủ điểm uy tín và được gắn huy hiệu Uy tín trên hồ sơ.',
+  };
+  if (item.type === 'REPUTATION_BADGE_EARNED' && item.actor) {
+    targetUrl = `/u/${encodeURIComponent(item.actor.username)}`;
+  }
+  if (item.type === 'NEW_FOLLOWER' && item.actor) {
+    targetUrl = `/u/${encodeURIComponent(item.actor.username)}`;
+  }
+  if (item.type === 'REPORT_SUBMITTED') {
+    targetUrl = item.reportTargetType === 'MESSAGE'
+      ? `/admin/reports/MESSAGE/${item.reportId}`
+      : item.reportTargetType === 'COMMUNITY'
+      ? `/admin/reports?type=COMMUNITY${item.reportId ? `&reportId=${item.reportId}` : ''}`
+      : item.communityName ? `/c/${encodeURIComponent(item.communityName)}/moderation?type=${item.reportTargetType || 'POST'}` : '/notifications';
+  }
+  if (item.type === 'REPORT_WARNING' && item.reportTargetType === 'COMMUNITY' && item.communityName) {
+    targetUrl = `/c/${encodeURIComponent(item.communityName)}`;
+  }
+  if (item.type === 'REPORT_REVIEWED') {
+    const query = new URLSearchParams();
+    if (item.reportTargetType) query.set('type', item.reportTargetType);
+    if (item.reportStatus) query.set('status', item.reportStatus);
+    targetUrl = query.size ? `/reports/mine?${query}` : '/reports/mine';
+  }
+  const isMembershipNotification = item.type.startsWith('COMMUNITY_JOIN_') || item.type === 'COMMUNITY_MEMBER_JOINED';
+  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED' || item.type === 'COMMUNITY_UNLOCKED') && item.communityName) {
+    const communityPath = `/c/${encodeURIComponent(item.communityName)}`;
+    targetUrl = item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED'
+      ? `${communityPath}/moderation?tab=join-requests`
+      : communityPath;
+  }
+  const showActor = item.type !== 'COMMUNITY_LOCKED' && item.type !== 'COMMUNITY_UNLOCKED' && item.type !== 'REPUTATION_BADGE_EARNED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
+    || item.type === 'COMMUNITY_MEMBER_JOINED' || item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED');
+  return {
+    id: String(item.id), type: item.type,
+    actor: showActor ? item.actor : null,
+    communityName: item.communityName ?? null,
+    communityAvatarUrl: item.communityAvatarUrl ?? null,
+    message: messages[item.type], targetUrl, isRead: item.read, createdAt: item.createdAt,
+  };
 }
 
-export const messageService = {
-  list: async (): Promise<Conversation[]> => MESSAGES_AVAILABLE
-    ? apiClient.get<Conversation[]>('/messages')
-    : localConversations.map((conversation) => ({
-        ...conversation,
-        participant: { ...conversation.participant },
-        messages: conversation.messages.map((message) => ({ ...message })),
-      })),
-  get: async (conversationId: string): Promise<Conversation> => {
-    if (MESSAGES_AVAILABLE) return apiClient.get<Conversation>(`/messages/${conversationId}`);
-    const conversation = localConversations.find((item) => item.id === conversationId);
-    if (!conversation) throw new Error('Không tìm thấy cuộc trò chuyện.');
-    return {
-      ...conversation,
-      participant: { ...conversation.participant },
-      messages: conversation.messages.map((message) => ({ ...message })),
-    };
+export const notificationService = {
+  getNotifications: async (page = 0, unreadOnly = false, exclude: NotificationItem['type'][] = []) => {
+    const params = new URLSearchParams({ page: String(page), size: '20', unreadOnly: String(unreadOnly) });
+    exclude.forEach(type => params.append('exclude', type));
+    const response = await apiClient.get<{ content: NotificationResponse[]; last: boolean; totalElements: number }>(
+      `/notifications?${params}`);
+    return { ...response, content: response.content.map(mapNotification) };
   },
-  createConversation: async (username: string): Promise<Conversation> => {
-    if (MESSAGES_AVAILABLE) {
-      return apiClient.post<Conversation>('/messages/conversations', { username });
-    }
-    const normalizedUsername = username.trim().replace(/^@/, '');
-    if (!normalizedUsername) throw new Error('Vui lòng nhập tên người dùng.');
-    const existing = localConversations.find(
-      (conversation) => conversation.participant.username === normalizedUsername
-    );
-    if (existing) return existing;
-    const conversation: Conversation = {
-      id: `demo-conversation-${Date.now()}`,
-      participant: {
-        id: `demo-user-${normalizedUsername}`,
-        username: normalizedUsername,
-        displayName: normalizedUsername,
-        avatarUrl: '',
-        status: 'offline',
-      },
-      lastMessage: '',
-      lastMessageTime: '',
-      unreadCount: 0,
-      messages: [],
-    };
-    localConversations = [conversation, ...localConversations];
-    return conversation;
-  },
-  send: async (conversationId: string, text: string): Promise<ChatMessage> => {
-    if (MESSAGES_AVAILABLE) {
-      return apiClient.post<ChatMessage>(`/messages/${conversationId}`, { text });
-    }
-    const conversation = localConversations.find((item) => item.id === conversationId);
-    const trimmedText = text.trim();
-    if (!conversation) throw new Error('Không tìm thấy cuộc trò chuyện.');
-    if (!trimmedText) throw new Error('Tin nhắn không được để trống.');
-    const timestamp = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    const message: ChatMessage = {
-      id: `demo-message-${Date.now()}`,
-      senderId: 'demo-current-user',
-      senderUsername: 'ban',
-      text: trimmedText,
-      timestamp,
-      isMe: true,
-    };
-    localConversations = localConversations.map((item) =>
-      item.id === conversationId
-        ? { ...item, lastMessage: message.text, lastMessageTime: timestamp, messages: [...item.messages, message] }
-        : item
-    );
-    return message;
-  },
+  getUnreadNotificationCount: (exclude: NotificationItem['type'][] = []) => apiClient.get<{ unreadCount: number; totalCount: number; latestId: number | null; lastReadAt: string | null }>(`/notifications/unread-count${exclude.length ? '?' + new URLSearchParams(exclude.map(type => ['exclude', type])) : ''}`),
+  markNotificationAsRead: (id: string) => apiClient.put<void>(`/notifications/${encodeURIComponent(id)}/read`),
+  markAllNotificationsAsRead: () => apiClient.put<void>('/notifications/read-all'),
+  deleteReadNotifications: () => apiClient.delete<void>('/notifications/read'),
+  deleteNotification: (id: string) => apiClient.delete<void>(`/notifications/${encodeURIComponent(id)}`),
+  getFollowPreference: () => apiClient.get<{ enabled: boolean }>('/users/me/settings/notifications/follow'),
+  setFollowPreference: (enabled: boolean) => apiClient.put<{ enabled: boolean }>(
+    '/users/me/settings/notifications/follow', { enabled }),
+  getCommunityNotificationPreference: (name: string) => apiClient.get<{ newPostEnabled: boolean }>(
+    `/communities/${encodeURIComponent(name)}/notification-preferences`),
+  updateCommunityNotificationPreference: (name: string, newPostEnabled: boolean) => apiClient.put<{ newPostEnabled: boolean }>(
+    `/communities/${encodeURIComponent(name)}/notification-preferences`, { newPostEnabled }),
 };

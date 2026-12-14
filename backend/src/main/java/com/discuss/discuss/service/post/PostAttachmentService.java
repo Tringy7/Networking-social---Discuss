@@ -1,5 +1,6 @@
 package com.discuss.discuss.service.post;
 
+import com.discuss.discuss.dto.media.StoredImageDTO;
 import com.discuss.discuss.dto.post.*;
 import com.discuss.discuss.entity.Post;
 import com.discuss.discuss.entity.PostMedia;
@@ -8,17 +9,18 @@ import com.discuss.discuss.exception.post.PostErrorCode;
 import com.discuss.discuss.exception.post.PostException;
 import com.discuss.discuss.repository.PostMediaRepository;
 import com.discuss.discuss.service.media.ImageService;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.HashSet;
-import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Post attachment references and Markdown tokens; ImageService owns image storage. */
 @Service
@@ -68,7 +70,10 @@ public class PostAttachmentService {
 
         for (PostMediaDTO item : mediaOf(request)) {
             if (item.getFileIndex() == null) continue;
-            var stored = imageService.storePostImage(post.getId(), files.get(item.getFileIndex()));
+            MultipartFile file = files.get(item.getFileIndex());
+            StoredImageDTO stored = item.getType() == MediaType.VIDEO
+                    ? imageService.storePostVideo(post.getId(), file)
+                    : imageService.storePostImage(post.getId(), file);
             replacements.put(item.getObjectKey(), stored.getObjectKey());
             item.setObjectKey(stored.getObjectKey());
             item.setFileIndex(null);
@@ -77,20 +82,19 @@ public class PostAttachmentService {
     }
 
     private List<String> extractImageKeys(CreatePostRequestDTO request) {
-        Set<String> imageKeys = new LinkedHashSet<>();
+        Set<String> keys = new LinkedHashSet<>();
+        Set<String> imageKeys = new HashSet<>();
 
         for (PostMediaDTO mediaItem : mediaOf(request)) {
-            if (mediaItem.getType() != MediaType.IMAGE) {
-                throw new PostException(PostErrorCode.UNSUPPORTED_MEDIA_TYPE);
-            }
-            if (!imageKeys.add(mediaItem.getObjectKey())) {
+            if (!keys.add(mediaItem.getObjectKey())) {
                 throw new PostException(PostErrorCode.DUPLICATE_MEDIA);
             }
+            if (mediaItem.getType() == MediaType.IMAGE) imageKeys.add(mediaItem.getObjectKey());
         }
         if (!imageKeys.containsAll(PostMarkdown.imageKeys(request.getContent()))) {
             throw new PostException(PostErrorCode.MARKDOWN_MEDIA_MISSING);
         }
-        return List.copyOf(imageKeys);
+        return List.copyOf(keys);
     }
 
     private List<PostMediaDTO> mediaOf(CreatePostRequestDTO request) {

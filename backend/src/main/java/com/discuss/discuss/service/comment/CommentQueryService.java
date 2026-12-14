@@ -5,10 +5,11 @@ import com.discuss.discuss.entity.*;
 import com.discuss.discuss.repository.*;
 import com.discuss.discuss.service.post.PostSupport;
 import com.discuss.discuss.service.user.UserService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,8 +20,8 @@ public class CommentQueryService {
     private final CommentSupport commentSupport;
 
     @Transactional(readOnly = true)
-    public List<CommentResponseDTO> list(Long postId) {
-        User user = userService.getCurrentUser();
+    public List<CommentResponseDTO> listPostComments(Long postId) {
+        User user = userService.getCurrentUserOrNull();
         Post post = postSupport.findPublished(postId);
         postSupport.requireRead(post, user);
 

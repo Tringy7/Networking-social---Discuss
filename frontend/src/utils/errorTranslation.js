@@ -7,15 +7,13 @@ const messagesByCode = {
   USERNAME_ALREADY_EXISTS: 'Tên người dùng đã được sử dụng.',
   EMAIL_ALREADY_EXISTS: 'Email đã được sử dụng.',
   ACCOUNT_ALREADY_EXISTS: 'Tài khoản đã tồn tại.',
+  ACCOUNT_ALREADY_ACTIVATED: 'Tài khoản đã được kích hoạt. Bạn có thể đăng nhập.',
   INVALID_VERIFICATION_CODE: 'Mã xác minh không chính xác hoặc đã hết hạn.',
   PASSWORD_RESET_NOT_SUPPORTED: 'Tài khoản này sử dụng Google để đăng nhập. Vui lòng đăng nhập bằng Google.',
   UNSUPPORTED_PROVIDER: 'Nhà cung cấp đăng nhập không được hỗ trợ.',
   PASSWORD_UNCHANGED: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
-  INVALID_REFRESH_TOKEN: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   INVALID_RESET_TOKEN: 'Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
-  REFRESH_TOKEN_EXPIRED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   REFRESH_TOKEN_REUSED: 'Phiên đăng nhập đã bị thu hồi vì lý do bảo mật. Vui lòng đăng nhập lại.',
-  REFRESH_TOKEN_MISSING: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   SOCIAL_VERIFICATION_FAILED: 'Không thể xác minh thông tin đăng nhập mạng xã hội. Vui lòng thử lại.',
   OTP_COOLDOWN: 'Vui lòng chờ trước khi yêu cầu gửi mã mới.',
   OTP_TOO_MANY_ATTEMPTS: 'Bạn đã nhập sai quá nhiều lần. Vui lòng yêu cầu mã mới.',
@@ -36,6 +34,9 @@ const messagesByCode = {
   COMMENT_PERMISSION_DENIED: 'Bạn không có quyền bình luận trong cộng đồng này.',
   MODERATOR_OR_OWNER_REQUIRED: 'Thao tác này yêu cầu quyền Điều hành viên hoặc Chủ sở hữu.',
   OWNER_REQUIRED: 'Thao tác này yêu cầu quyền Chủ sở hữu.',
+  JOIN_REQUEST_NOT_FOUND: 'Không tìm thấy yêu cầu tham gia.',
+  JOIN_REQUEST_ALREADY_REVIEWED: 'Yêu cầu này đã được xử lý.',
+  JOIN_REQUESTS_PRIVATE_ONLY: 'Cộng đồng này không bật duyệt yêu cầu tham gia.',
   COMMUNITY_PRIVATE: 'Cộng đồng này đang ở chế độ riêng tư.',
   MEMBER_BANNED: 'Bạn đã bị cấm khỏi cộng đồng này.',
   MEMBER_KICKED: 'Bạn đã bị mời khỏi cộng đồng này và không thể tham gia lại.',
@@ -59,7 +60,10 @@ const messagesByCode = {
   TOO_MANY_MEDIA: 'Mỗi bài viết chỉ được đính kèm tối đa 20 ảnh.',
   POST_EDIT_FORBIDDEN: 'Chỉ tác giả mới có thể chỉnh sửa bài viết này.',
   POST_NOT_FOUND: 'Không tìm thấy bài viết.',
-  UNSUPPORTED_MEDIA_TYPE: 'Hiện chưa hỗ trợ tải video lên.',
+  POST_RESTORE_NOT_ALLOWED: 'Chỉ có thể khôi phục bài viết đã bị kiểm duyệt gỡ.',
+  POST_RESTORE_COMMUNITY_INACTIVE: 'Cần mở lại cộng đồng trước khi khôi phục bài viết.',
+  INVALID_VIDEO: 'Tệp video không hợp lệ. Vui lòng chọn video MP4.',
+  UNSUPPORTED_MEDIA_TYPE: 'Định dạng tệp đính kèm không được hỗ trợ.',
   EMPTY_COMMENT: 'Bình luận cần có nội dung hoặc ảnh.',
   CONTENT_TOO_LONG: 'Nội dung bình luận vượt quá 10.000 ký tự.',
   PARENT_POST_MISMATCH: 'Bình luận trả lời phải thuộc cùng bài viết.',
@@ -83,6 +87,9 @@ const messagesByCode = {
   STORAGE_READ_FAILED: 'Không thể đọc tệp. Vui lòng thử lại.',
 
   // Reports
+  REPORT_NOT_FOUND: 'Không tìm thấy báo cáo.',
+  REPORT_ALREADY_HANDLED: 'Báo cáo đã được xử lý. Hãy làm mới trang để xem kết quả.',
+  INVALID_MODERATION_ACTION: 'Hành động kiểm duyệt không phù hợp với loại báo cáo này.',
   INVALID_COMMUNITY_REPORT_TYPE: 'Chỉ hỗ trợ báo cáo bài viết hoặc bình luận trong mục kiểm duyệt cộng đồng.',
   ADMIN_REQUIRED: 'Chỉ quản trị viên mới có thể xem tất cả báo cáo.',
   TARGET_NOT_FOUND: 'Không tìm thấy nội dung cần báo cáo hoặc nội dung không còn khả dụng.',
@@ -178,7 +185,7 @@ const statusMessages = {
 };
 
 function looksEnglish(message) {
-  return /^[\x00-\x7F]*$/.test(message) && /[a-z]/i.test(message);
+  return Array.from(message).every(character => character.charCodeAt(0) <= 0x7F) && /[a-z]/i.test(message);
 }
 
 export function translateValidationMessage(message) {
