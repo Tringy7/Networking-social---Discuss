@@ -16,7 +16,7 @@ const UI_GENDERS: Record<string, string> = {
   PREFER_NOT_TO_SAY: 'Không muốn tiết lộ',
 };
 
-export interface RegistrationDraft {
+interface RegistrationDraft {
   username: string;
   displayName: string;
   email: string;
@@ -76,10 +76,12 @@ function mapUser(
     : currentUser?.gender;
 
   return {
-    id: response.id || currentUser?.id || response.username,
+    id: String(response.id),
     username: response.username,
     displayName: profile?.displayName || currentUser?.displayName || response.username,
     email: response.email,
+    googleEmail: response.googleEmail ?? currentUser?.googleEmail,
+    provider: response.provider ?? currentUser?.provider,
     avatarUrl: profile?.avatar || currentUser?.avatarUrl || '',
     bannerUrl: profile?.banner || currentUser?.bannerUrl || '',
     bio: profile?.bio ?? currentUser?.bio ?? '',
@@ -88,15 +90,25 @@ function mapUser(
     dateOfBirth:
       profile?.dateOfBirth === null ? undefined : profile?.dateOfBirth ?? currentUser?.dateOfBirth,
     gender,
+    website: profile?.website ?? currentUser?.website,
+    occupation: profile?.occupation ?? currentUser?.occupation,
+    interests: profile?.interests ?? currentUser?.interests,
     privacy: {
       showDateOfBirth: privacy?.showDateOfBirth ?? currentUser?.privacy.showDateOfBirth ?? false,
       showLocation: privacy?.showLocation ?? currentUser?.privacy.showLocation ?? false,
-      showPostsOnProfile: privacy?.showPostsOnProfile ?? currentUser?.privacy.showPostsOnProfile ?? true,
+      showBio: privacy?.showBio ?? currentUser?.privacy.showBio ?? true,
+      showEmail: privacy?.showEmail ?? currentUser?.privacy.showEmail ?? false,
+      showGender: privacy?.showGender ?? currentUser?.privacy.showGender ?? true,
+      showWebsite: privacy?.showWebsite ?? currentUser?.privacy.showWebsite ?? true,
+      showOccupation: privacy?.showOccupation ?? currentUser?.privacy.showOccupation ?? true,
+      showInterests: privacy?.showInterests ?? currentUser?.privacy.showInterests ?? true,
+      showCommunities: privacy?.showCommunities ?? currentUser?.privacy.showCommunities ?? true,
     },
     role: response.role,
     status: response.status,
     createdAt: response.createdAt || currentUser?.createdAt || new Date().toISOString(),
-    karma: currentUser?.karma ?? 0,
+    karma: response.reputation?.score ?? 0,
+    reputation: response.reputation,
   };
 }
 
@@ -213,7 +225,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         pendingEmail: null,
       });
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) {
+      if (error instanceof ApiError && error.code === 'ACCOUNT_LOCKED') {
+        get().clearSession();
+      } else if (!(error instanceof ApiError && error.status === 401)) {
         set({ authStatus: 'ERROR' });
       }
       throw error;
@@ -237,7 +251,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         pendingEmail: null,
       });
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) {
+      if (error instanceof ApiError && error.code === 'ACCOUNT_LOCKED') {
+        get().clearSession();
+      } else if (!(error instanceof ApiError && error.status === 401)) {
         set({ authStatus: 'ERROR' });
       }
       throw error;
@@ -271,8 +287,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    get().clearSession();
-    await authService.logout();
+    try {
+      await authService.logout();
+    } catch {
+      // Clear local session even if the server session is already expired.
+    } finally {
+      get().clearSession();
+    }
   },
 
   updateProfile: async (data) => {
@@ -289,7 +310,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   updatePrivacy: async (privacy) => {
     const currentUser = get().user;
     if (!currentUser) throw new Error('Vui lòng đăng nhập để cập nhật quyền riêng tư');
-    await get().updateProfile({ privacy: { ...currentUser.privacy, ...privacy } });
+    const generation = sessionGeneration;
+    const saved = await userService.updatePrivacy(privacy);
+    set((state) => {
+      if (sessionGeneration !== generation || !state.user || state.user.id !== currentUser.id) return state;
+      return { user: { ...state.user, privacy: { ...state.user.privacy, ...saved } } };
+    });
   },
 
   uploadAvatar: async (file) => {

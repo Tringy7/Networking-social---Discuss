@@ -75,8 +75,15 @@ export default function ImageCropEditor({ kind, entity = 'user', isOpen, isSavin
     setOffset({ x: 0, y: 0 }); setZoom(1); setRotation(0);
     setCropPosition({ x: 0.5, y: 0.5 }); setCropScale(0.85);
   };
-  const close = () => { setSource(''); setImageSize({ width: 0, height: 0 }); setSaveError(''); setFileError(''); reset(); onClose(); };
-  const requestClose = () => { if (!busy && !savingRef.current) close(); };
+  const resetAndCloseEditor = () => {
+    setSource('');
+    setImageSize({ width: 0, height: 0 });
+    setSaveError('');
+    setFileError('');
+    reset();
+    onClose();
+  };
+  const requestClose = () => { if (!busy && !savingRef.current) resetAndCloseEditor(); };
   const selectImage = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -96,7 +103,7 @@ export default function ImageCropEditor({ kind, entity = 'user', isOpen, isSavin
     setSaveError('');
   };
 
-  const save = async () => {
+  const saveCroppedImage = async () => {
     if (savingRef.current || busy || !source || !imageSize.width || !baseScale || !cropRect.width) return;
     savingRef.current = true;
     setProcessing(true);
@@ -127,7 +134,7 @@ export default function ImageCropEditor({ kind, entity = 'user', isOpen, isSavin
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
         (result) => result ? resolve(result) : reject(new Error('Không thể xuất ảnh đã chỉnh sửa.')), 'image/jpeg', 0.94));
       await onSave(new File([blob], kind === 'avatar' ? 'avatar.jpg' : 'profile-banner.jpg', { type: 'image/jpeg' }));
-      close();
+      resetAndCloseEditor();
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Không thể lưu ảnh.');
     } finally { savingRef.current = false; setProcessing(false); }
@@ -264,7 +271,7 @@ export default function ImageCropEditor({ kind, entity = 'user', isOpen, isSavin
       </fieldset>
       <div className="flex justify-end gap-2 border-t border-[var(--border-color)] pt-4">
         <Button type="button" variant="secondary" onClick={requestClose} disabled={busy}>Hủy</Button>
-        <Button type="button" variant="primary" onClick={() => void save()} disabled={!source || !imageSize.width || !baseScale} isLoading={busy} leftIcon={kind === 'avatar' ? <Camera className="h-4 w-4"/> : <ImageIcon className="h-4 w-4"/>}>{busy ? 'Đang lưu...' : kind === 'avatar' ? 'Lưu ảnh' : 'Lưu ảnh bìa'}</Button>
+        <Button type="button" variant="primary" onClick={() => void saveCroppedImage()} disabled={!source || !imageSize.width || !baseScale} isLoading={busy} leftIcon={kind === 'avatar' ? <Camera className="h-4 w-4"/> : <ImageIcon className="h-4 w-4"/>}>{busy ? 'Đang lưu...' : kind === 'avatar' ? 'Lưu ảnh' : 'Lưu ảnh bìa'}</Button>
       </div>
     </div>
   </Modal>;

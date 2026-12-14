@@ -19,7 +19,7 @@ declare global {
               type: 'standard';
               theme: 'outline' | 'filled_black';
               size: 'large';
-              text: 'signin_with';
+              text: 'signin_with' | 'continue_with';
               shape: 'rectangular';
               width: number;
               locale: string;
@@ -33,11 +33,13 @@ declare global {
 
 interface GoogleSignInButtonProps {
   disabled?: boolean;
+  buttonText?: 'signin_with' | 'continue_with';
   onCredential: (credential: string) => void;
 }
 
 const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   disabled = false,
+  buttonText = 'signin_with',
   onCredential,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -80,7 +82,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         type: 'standard',
         theme: dark ? 'filled_black' : 'outline',
         size: 'large',
-        text: 'signin_with',
+        text: buttonText,
         shape: 'rectangular',
         width,
         locale: 'vi',
@@ -108,7 +110,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       resizeObserver.disconnect();
       themeObserver.disconnect();
     };
-  }, [onCredential]);
+  }, [buttonText, onCredential]);
 
   return (
     <div className="auth-social" aria-disabled={disabled} inert={disabled}>

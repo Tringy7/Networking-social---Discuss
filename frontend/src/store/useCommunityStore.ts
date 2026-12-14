@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { Community, CommunityMember } from '../types';
 import { communityService } from '../services';
+import { useAuthStore } from './useAuthStore';
+import { isCommunityOwner } from '../utils/communityMedia';
 
 interface CommunityInput {
   rules?: string;
@@ -8,6 +10,7 @@ interface CommunityInput {
   description: string;
   categoryId: number;
   visibility: 'PUBLIC' | 'PRIVATE';
+  requiresJoinApproval: boolean;
   avatarFile?: File;
   bannerFile?: File;
 }
@@ -22,7 +25,8 @@ interface CommunityState {
   hydrateCommunity: (communityName: string) => Promise<void>;
   hydrateMine: () => Promise<void>;
   hydrateMembers: (communityName: string) => Promise<void>;
-  joinCommunity: (communityName: string) => Promise<void>;
+  joinCommunity: (communityName: string) => Promise<boolean>;
+  withdrawJoinRequest: (communityName: string) => Promise<void>;
   leaveCommunity: (communityName: string) => Promise<void>;
   uploadAvatar: (communityName: string, file: File) => Promise<void>;
   uploadBanner: (communityName: string, file: File) => Promise<void>;
@@ -42,7 +46,15 @@ interface CommunityState {
 // List/membership DTOs omit bannerUrl. A preview refresh must not erase the
 // banner obtained from the detail endpoint (or after a successful upload).
 function mergeCommunityPreview(preview: Community, existing?: Community): Community {
-  return { ...preview, rules: existing?.rules || preview.rules, bannerUrl: preview.bannerUrl || existing?.bannerUrl || '' };
+  return {
+    ...preview,
+    joinRequestPending: preview.joinRequestPending ?? existing?.joinRequestPending,
+    rules: existing?.rules || preview.rules,
+    bannerUrl: preview.bannerUrl || existing?.bannerUrl || '',
+    // Preview DTOs omit owner information; keep the owner from the detail response.
+    ownerId: preview.ownerId || existing?.ownerId || '',
+    ownerUsername: preview.ownerUsername || existing?.ownerUsername || '',
+  };
 }
 
 // A fetch started before an upload must not replace the newly saved image.
@@ -55,14 +67,19 @@ function preserveNewerMedia(incoming: Community, current?: Community, atRequestS
   };
 }
 
+// Responses requested before a successful membership change must not restore old permissions.
+let membershipRevision = 0;
+
 export const useCommunityStore = create<CommunityState>((set, get) => ({
   communities: [],
   myCommunities: [],
   members: {},
 
   hydrate: async () => {
+    const revision = membershipRevision;
     const previous = get().communities;
     const communities = await communityService.list();
+    if (revision !== membershipRevision) return;
     set((state) => ({
       communities: communities.map((community) => {
         const existing = state.communities.find((item) => item.id === community.id);
@@ -75,22 +92,29 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
   },
 
   hydrateByCategory: async (slug) => {
+    const revision = membershipRevision;
     const previous = get().communities;
     const communities = await communityService.listByCategory(slug);
-    set((state) => ({
-      communities: communities.map((community) => {
+    if (revision !== membershipRevision) return;
+    set((state) => {
+      const updated = communities.map((community) => {
         const existing = state.communities.find((item) => item.id === community.id);
         const preview = preserveNewerMedia(mergeCommunityPreview(community, existing), existing, previous.find((item) => item.id === community.id));
         return existing && existing.currentUserRole !== 'NONE'
           ? { ...preview, currentUserRole: existing.currentUserRole }
           : preview;
-      }),
-    }));
+      });
+      const updatedIds = new Set(updated.map((item) => item.id));
+      const kept = state.communities.filter((item) => !updatedIds.has(item.id));
+      return { communities: [...updated, ...kept] };
+    });
   },
 
   hydrateSearch: async (query) => {
+    const revision = membershipRevision;
     const previous = get().communities;
     const communities = await communityService.search(query);
+    if (revision !== membershipRevision) return;
     set((state) => ({
       communities: communities.map((community) => {
         const existing = state.communities.find((item) => item.id === community.id);
@@ -103,15 +127,16 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
   },
 
   hydrateCommunity: async (communityName) => {
+    const revision = membershipRevision;
     const previous = get().communities.find((item) => item.name === communityName);
     const response = await communityService.getByName(communityName);
+    if (revision !== membershipRevision) return;
     if (!response) return;
     set((state) => {
       const existing = state.communities.find((item) => item.name === communityName);
-      const community = preserveNewerMedia(response, existing, previous);
-      const hydrated = existing && existing.currentUserRole !== 'NONE'
-        ? { ...community, currentUserRole: existing.currentUserRole }
-        : community;
+      const hydrated = preserveNewerMedia(response, existing, previous);
+      const { user, isAuthenticated } = useAuthStore.getState();
+      if (isCommunityOwner(response, user, isAuthenticated)) hydrated.currentUserRole = 'OWNER';
       return {
         communities: [hydrated, ...state.communities.filter((item) => item.name !== communityName)],
       };
@@ -119,8 +144,10 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
   },
 
   hydrateMine: async () => {
+    const revision = membershipRevision;
     const previous = [...get().communities, ...get().myCommunities];
     const mine = await communityService.mine();
+    if (revision !== membershipRevision) return;
     set((state) => {
       // The personal directory stays independent of Explore search/category results.
       const mineById = new Map<string, Community>();
@@ -138,37 +165,60 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
   },
 
   hydrateMembers: async (communityName) => {
+    const revision = membershipRevision;
     const members = await communityService.members(communityName);
+    if (revision !== membershipRevision) return;
     set((state) => ({ members: { ...state.members, [communityName]: members } }));
   },
 
   joinCommunity: async (communityName) => {
-    await communityService.join(communityName);
+    const membership = await communityService.join(communityName);
+    const user = useAuthStore.getState().user;
+    membershipRevision += 1;
     set((state) => ({
       communities: state.communities.map((community) => community.name === communityName
         ? {
             ...community,
-            currentUserRole: 'MEMBER',
-            memberCount: community.memberCount + 1,
+            currentUserRole: membership.currentUserRole ?? 'NONE',
+            joinRequestPending: membership.joinRequestPending,
+            ...(membership.currentUserRole === 'OWNER' && user
+              ? { ownerId: user.id, ownerUsername: user.username } : {}),
+            memberCount: community.memberCount + (membership.joinRequestPending ? 0 : 1),
           }
         : community),
     }));
-    void Promise.all([get().hydrate(), get().hydrateMine()]).catch(() => undefined);
+    void Promise.all([get().hydrateCommunity(communityName), get().hydrateMine()]).catch(() => undefined);
+    return membership.joinRequestPending;
+  },
+
+  withdrawJoinRequest: async (communityName) => {
+    await communityService.withdrawJoinRequest(communityName);
+    membershipRevision += 1;
+    set((state) => ({
+      communities: state.communities.map((community) => community.name === communityName
+        ? { ...community, joinRequestPending: false }
+        : community),
+    }));
+    void get().hydrateCommunity(communityName).catch(() => undefined);
   },
 
   leaveCommunity: async (communityName) => {
     await communityService.leave(communityName);
+    membershipRevision += 1;
     set((state) => ({
+      members: { ...state.members, [communityName]: [] },
       myCommunities: state.myCommunities.filter((community) => community.name !== communityName),
       communities: state.communities.map((community) => community.name === communityName
         ? {
             ...community,
             currentUserRole: 'NONE',
+            ownerId: '',
+            ownerUsername: '',
             memberCount: Math.max(0, community.memberCount - 1),
           }
         : community),
     }));
-    void Promise.all([get().hydrate(), get().hydrateMine()]).catch(() => undefined);
+    void Promise.all([get().hydrateCommunity(communityName), get().hydrateMine()]).catch(() => undefined);
   },
 
   uploadAvatar: async (communityName, file) => {
@@ -196,6 +246,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
       description: data.description,
       categoryId: data.categoryId,
       visibility: data.visibility,
+      requiresJoinApproval: data.requiresJoinApproval,
     });
     if (data.avatarFile) await communityService.uploadAvatar(created.name, data.avatarFile);
     if (data.bannerFile) await communityService.uploadBanner(created.name, data.bannerFile);
@@ -227,11 +278,13 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
 
   transferOwnership: async (communityName, username) => {
     await communityService.transferOwnership(communityName, username);
+    membershipRevision += 1;
+    const newOwner = get().members[communityName]?.find((member) => member.username === username);
     set((state) => ({
       communities: state.communities.map((community) => community.name === communityName
-        ? { ...community, currentUserRole: 'MODERATOR' as const } : community),
+        ? { ...community, currentUserRole: 'MODERATOR' as const, ownerId: newOwner?.id || '', ownerUsername: username } : community),
       myCommunities: state.myCommunities.map((community) => community.name === communityName
-        ? { ...community, currentUserRole: 'MODERATOR' as const } : community),
+        ? { ...community, currentUserRole: 'MODERATOR' as const, ownerId: newOwner?.id || '', ownerUsername: username } : community),
       members: {
         ...state.members,
         [communityName]: (state.members[communityName] || []).map((member) => member.username === username

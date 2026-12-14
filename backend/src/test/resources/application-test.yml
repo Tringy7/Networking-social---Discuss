@@ -1,0 +1,45 @@
+spring:
+  security:
+    oauth2.client.registration.google.client-id: test-google-client-id
+  config:
+    import: []
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-only
+    show-sql: false
+    properties:
+      hibernate:
+        hbm2ddl.halt_on_error: true
+  mail:
+    host: 127.0.0.1
+    username: test@example.test
+    password: test-only
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
+jwt:
+  secret: ZGlzY3Vzcy10ZXN0LW9ubHkta2V5LTMyaHl0ZXMtbG9uZy1zZWNyZXQ=
+  expiration.access.token: 900000
+  expiration.refresh.token: 604800000
+app:
+  pagination:
+    default-page-size: 10
+    max-page-size: 50
+  cookie:
+    secure: false
+    same-site: Lax
+  otp:
+    expiration-minutes: 10
+    resend-cooldown-seconds: 60
+  password-reset.expiration-minutes: 10
+minio:
+  access-key: discuss-test
+  secret-key: discuss-test-secret
+  bucket: discuss-test
+logging:
+  level:
+    root: INFO
+    org.springframework: WARN
+    org.hibernate.SQL: WARN

@@ -1,7 +1,6 @@
 package com.discuss.discuss.repository;
 
 import com.discuss.discuss.entity.RefreshToken;
-import com.discuss.discuss.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -9,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
@@ -25,5 +25,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("UPDATE RefreshToken t SET t.revoked = true WHERE t.session.id = :id AND t.revoked = false")
     int revokeBySessionId(@Param("id") String id);
 
-    void deleteByUser(User user);
+    @Modifying
+    @Query("DELETE FROM RefreshToken token WHERE token.revoked = true OR token.expiresAt <= :cutoff")
+    int deleteRevokedOrExpiredBefore(@Param("cutoff") LocalDateTime cutoff);
 }

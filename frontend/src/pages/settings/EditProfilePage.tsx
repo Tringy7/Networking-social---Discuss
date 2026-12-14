@@ -18,8 +18,11 @@ export const EditProfilePage: React.FC = () => {
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [location, setLocation] = useState(user?.location || '');
+  const [website, setWebsite] = useState(user?.website || '');
+  const [occupation, setOccupation] = useState(user?.occupation || '');
+  const [interests, setInterests] = useState(user?.interests || '');
   const [dateOfBirth, setDateOfBirth] = useState(user?.dateOfBirth || '');
-  const [gender, setGender] = useState(user?.gender || 'Nam');
+  const [gender, setGender] = useState(user?.gender || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
   const [bannerUrl, setBannerUrl] = useState(user?.bannerUrl || '');
   const [isLoading, setIsLoading] = useState(false);
@@ -31,8 +34,11 @@ export const EditProfilePage: React.FC = () => {
       setDisplayName('');
       setBio('');
       setLocation('');
+      setWebsite('');
+      setOccupation('');
+      setInterests('');
       setDateOfBirth('');
-      setGender('Nam');
+      setGender('');
       setAvatarUrl('');
       setBannerUrl('');
       return;
@@ -42,8 +48,11 @@ export const EditProfilePage: React.FC = () => {
     setDisplayName(user?.displayName || '');
     setBio(user?.bio || '');
     setLocation(user?.location || '');
+    setWebsite(user?.website || '');
+    setOccupation(user?.occupation || '');
+    setInterests(user?.interests || '');
     setDateOfBirth(user?.dateOfBirth || '');
-    setGender(user?.gender || 'Nam');
+    setGender(user?.gender || '');
     setAvatarUrl(user?.avatarUrl || '');
     setBannerUrl(user?.bannerUrl || '');
   }, [user]);
@@ -62,14 +71,18 @@ export const EditProfilePage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
     try {
       await updateProfile({
         displayName: displayName.trim(),
         bio: bio.trim(),
         location: location.trim(),
+        website: website.trim(),
+        occupation: occupation.trim(),
+        interests: interests.trim(),
         dateOfBirth,
-        gender,
+        gender: gender || undefined,
       });
       addToast('Cập nhật hồ sơ cá nhân thành công!', 'success');
     } catch (error: unknown) {
@@ -83,7 +96,7 @@ export const EditProfilePage: React.FC = () => {
     <form onSubmit={handleSubmit} className="space-y-6 text-left">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold text-[var(--text-primary)]">Chỉnh sửa hồ sơ cá nhân</h2>
-        <p className="text-sm text-[var(--text-secondary)]">Thông tin này sẽ hiển thị công khai trên trang cá nhân của bạn.</p>
+        <p className="text-sm text-[var(--text-secondary)]">Thêm thông tin để mọi người hiểu hơn về bạn. Bạn có thể chọn từng mục được hiển thị trong phần Quyền riêng tư.</p>
       </div>
 
       {/* Media previews */}
@@ -128,6 +141,7 @@ export const EditProfilePage: React.FC = () => {
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           placeholder="Ví dụ: Nguyễn Văn A"
+          maxLength={50}
           required
         />
 
@@ -135,11 +149,11 @@ export const EditProfilePage: React.FC = () => {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="text-sm font-semibold text-[var(--text-secondary)]">Tiểu sử</label>
-            <span className="text-xs text-[var(--text-muted)]">{bio.length}/200</span>
+            <span className="text-xs text-[var(--text-muted)]">{bio.length}/500</span>
           </div>
           <textarea
             rows={3}
-            maxLength={200}
+            maxLength={500}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             placeholder="Giới thiệu bản thân, chuyên môn và sở thích của bạn..."
@@ -152,6 +166,7 @@ export const EditProfilePage: React.FC = () => {
             label="Địa điểm / Tỉnh thành"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
+            maxLength={100}
             placeholder="TP. Hồ Chí Minh, Việt Nam"
           />
 
@@ -163,16 +178,56 @@ export const EditProfilePage: React.FC = () => {
           />
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Website / liên kết cá nhân"
+            type="url"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            maxLength={255}
+            placeholder="https://example.com"
+          />
+          <Input
+            label="Nghề nghiệp / chuyên môn"
+            value={occupation}
+            onChange={(e) => setOccupation(e.target.value)}
+            maxLength={100}
+            placeholder="Ví dụ: Lập trình viên Frontend"
+          />
+        </div>
+
         <div className="space-y-1.5">
-          <label className="text-sm font-semibold text-[var(--text-secondary)]">Giới tính</label>
+          <label htmlFor="profile-interests" className="text-sm font-semibold text-[var(--text-secondary)]">Sở thích và chủ đề quan tâm</label>
+          <textarea
+            id="profile-interests"
+            rows={2}
+            maxLength={300}
+            value={interests}
+            onChange={(e) => setInterests(e.target.value)}
+            placeholder="Ví dụ: Java, thiết kế sản phẩm, đọc sách"
+            className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none transition-colors focus:border-[var(--color-orange)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          />
+          <p className="text-xs text-[var(--text-muted)]">Ngăn cách các chủ đề bằng dấu phẩy.</p>
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3">
+          <p className="text-sm font-semibold text-[var(--text-secondary)]">Email tài khoản</p>
+          <p className="mt-1 break-all text-sm text-[var(--text-primary)]">{user?.email || 'Chưa có email'}</p>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">Email chỉ hiển thị công khai khi bạn bật quyền trong Cài đặt → Quyền riêng tư.</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="profile-gender" className="text-sm font-semibold text-[var(--text-secondary)]">Giới tính</label>
           <select
+            id="profile-gender"
             value={gender}
             onChange={(e) => setGender(e.target.value)}
-            className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5 text-sm text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--color-orange)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+            className="profile-gender-select w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-2.5 text-sm text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--color-orange-ink)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
           >
+            {(!user?.gender || gender === '') && <option value="">Chưa chọn</option>}
             <option value="Nam">Nam</option>
             <option value="Nữ">Nữ</option>
-            <option value="Khác">Khác / Không muốn tiết lộ</option>
+            <option value="Khác">Khác</option>
             <option value="Không muốn tiết lộ">Không muốn tiết lộ</option>
           </select>
         </div>
@@ -184,9 +239,16 @@ export const EditProfilePage: React.FC = () => {
           type="button"
           variant="ghost"
           size="md"
+          disabled={isLoading}
           onClick={() => {
             setDisplayName(user?.displayName || '');
             setBio(user?.bio || '');
+            setLocation(user?.location || '');
+            setWebsite(user?.website || '');
+            setOccupation(user?.occupation || '');
+            setInterests(user?.interests || '');
+            setDateOfBirth(user?.dateOfBirth || '');
+            setGender(user?.gender || '');
             addToast('Đã khôi phục các giá trị ban đầu', 'info');
           }}
         >
