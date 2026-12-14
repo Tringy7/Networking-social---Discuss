@@ -51,7 +51,7 @@ export default function CommunityJoinRequestsPanel({ name }: { name: string }) {
     }
   }
 
-  return <section className="space-y-4" aria-label="Yêu cầu tham gia cộng đồng">
+  return <section className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm sm:p-6" aria-label="Yêu cầu tham gia cộng đồng">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
       <div role="group" aria-label="Trạng thái yêu cầu" className="flex gap-2">
         <Button size="sm" variant={history ? 'ghost' : 'secondary'} aria-pressed={!history} disabled={reviewing !== null}

@@ -16,8 +16,10 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UserInfoResponseDTO {
 
+    private Long id;
     private String username;
     private String email;
+    private String googleEmail;
     private Provider provider;
     private UserRole role;
     private UserStatus status;
@@ -40,6 +42,9 @@ public class UserInfoResponseDTO {
         private LocalDate dateOfBirth;
         private Gender gender;
         private String location;
+        private String website;
+        private String occupation;
+        private String interests;
     }
 
     @Data
@@ -48,5 +53,12 @@ public class UserInfoResponseDTO {
     public static class PrivacySettings {
         private boolean showDateOfBirth;
         private boolean showLocation;
+        private boolean showBio;
+        private boolean showEmail;
+        private boolean showGender;
+        private boolean showWebsite;
+        private boolean showOccupation;
+        private boolean showInterests;
+        private boolean showCommunities;
     }
 }

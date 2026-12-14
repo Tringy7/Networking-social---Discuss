@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ImagePlus, ArrowLeft, ArrowRight, X, MessageSquareText, Images } from 'lucide-react';
 import Button from '../ui/Button';
 import { usePostStore } from '../../store/usePostStore';
 import { useCommunityStore } from '../../store/useCommunityStore';
@@ -123,10 +123,10 @@ export default function PostComposer({ initialCommunity, editingPost, onCancel, 
           <input aria-label="Tiêu đề bài viết" value={title} maxLength={300} required
             onChange={(event) => setTitle(event.target.value)} placeholder="Đặt tiêu đề cho bài viết" />
         </label>
-        <div className="post-composer-section"><h2>Nội dung bài viết</h2></div>
+        <div className="post-composer-section"><h2><span className="post-composer-heading-title"><MessageSquareText size={17} aria-hidden="true" />Nội dung bài viết</span></h2></div>
         <MarkdownEditor value={content} onChange={setContent} images={resolvedMedia.filter((item) => item.type === 'IMAGE')}
           onImage={onInlineImage} imageLimitReached={media.length >= 20} />
-        <div className="post-composer-section"><h2>Ảnh và video <span>{media.length}/20</span></h2><p>Sắp xếp các tệp theo thứ tự bạn muốn hiển thị.</p></div>
+        <div className="post-composer-section"><h2><span className="post-composer-heading-title"><Images size={17} aria-hidden="true" />Ảnh và video</span><span className="post-composer-count">{media.length}/20</span></h2><p>Sắp xếp các tệp theo thứ tự bạn muốn hiển thị.</p></div>
         <div className="post-image-dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
           event.preventDefault(); acceptFiles(Array.from(event.dataTransfer.files));
         }}>

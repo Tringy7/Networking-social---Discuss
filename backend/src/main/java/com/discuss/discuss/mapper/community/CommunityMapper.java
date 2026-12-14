@@ -51,6 +51,7 @@ public class CommunityMapper {
                                 : null
                 )
                 .visibility(community.getVisibility())
+                .requiresJoinApproval(community.isRequiresJoinApproval())
                 .status(community.getStatus())
                 .memberCount(memberCount)
                 .createdAt(community.getCreatedAt())
@@ -140,6 +141,7 @@ public class CommunityMapper {
                 )
                 .communityStatus(community.getStatus())
                 .visibility(community.getVisibility())
+                .requiresJoinApproval(community.isRequiresJoinApproval())
                 .memberCount(memberCount)
                 .createdAt(community.getCreatedAt())
                 .build();

@@ -9,6 +9,8 @@ import com.discuss.discuss.enums.CommentStatus;
 import com.discuss.discuss.enums.VoteType;
 import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.exception.comment.*;
+import com.discuss.discuss.repository.CommentAttachmentRepository;
+import com.discuss.discuss.repository.CommentReportRepository;
 import com.discuss.discuss.repository.CommentRepository;
 import com.discuss.discuss.repository.CommentVoteRepository;
 import com.discuss.discuss.repository.PostRepository;
@@ -36,6 +38,8 @@ class CommentServiceTest {
     @Mock CommentSupport support;
     @Mock CommentRepository repository;
     @Mock CommentVoteRepository votes;
+    @Mock CommentAttachmentRepository attachmentRepository;
+    @Mock CommentReportRepository reportRepository;
     @Mock PostRepository posts;
     @Mock PostSupport postSupport;
     @Mock CommentAttachmentService attachments;
@@ -44,7 +48,7 @@ class CommentServiceTest {
     @InjectMocks CommentService comments;
 
     private final User author = User.builder().id(1L).build();
-    private final Comment comment = Comment.builder().user(author).post(new Post())
+    private final Comment comment = Comment.builder().id(3L).user(author).post(new Post())
             .status(CommentStatus.VISIBLE).content("Original").build();
 
     @Test
@@ -63,12 +67,14 @@ class CommentServiceTest {
     void authorDeleteMarksCommentDeletedAndHidesItsContent() {
         when(users.getCurrentUser()).thenReturn(author);
         when(support.visibleComment(3L)).thenReturn(comment);
+        when(repository.findByParentCommentIdIn(List.of(3L))).thenReturn(List.of());
 
         comments.deleteComment(3L);
 
-        assertThat(comment.getStatus()).isEqualTo(CommentStatus.DELETED);
-        assertThat(comment.getContent()).isEqualTo("[deleted]");
-        assertThat(comment.getDeletedAt()).isNotNull();
+        verify(votes).deleteByCommentIdIn(List.of(3L));
+        verify(attachmentRepository).deleteByCommentIdIn(List.of(3L));
+        verify(reportRepository).deleteByCommentIdIn(List.of(3L));
+        verify(repository).deleteAllByIdInBatch(List.of(3L));
     }
 
     @Test
@@ -184,10 +190,12 @@ class CommentServiceTest {
     @Test
     void deleteForAdminHidesVisibleComment() {
         when(repository.lockById(3L)).thenReturn(Optional.of(comment));
+        when(repository.findByParentCommentIdIn(List.of(3L))).thenReturn(List.of());
         assertThat(comments.deleteForAdmin(3L)).isTrue();
-        assertThat(comment.getContent()).isEqualTo("[deleted]");
-        assertThat(comment.getStatus()).isEqualTo(CommentStatus.DELETED);
-        assertThat(comment.getDeletedAt()).isNotNull();
+        verify(votes).deleteByCommentIdIn(List.of(3L));
+        verify(attachmentRepository).deleteByCommentIdIn(List.of(3L));
+        verify(reportRepository).deleteByCommentIdIn(List.of(3L));
+        verify(repository).deleteAllByIdInBatch(List.of(3L));
     }
 
     @Test

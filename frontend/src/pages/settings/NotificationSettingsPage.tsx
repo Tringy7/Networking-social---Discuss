@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, FileText, MessageCircle, MessagesSquare, Users } from 'lucide-react';
+import { BellRing, FileText, MessageCircle, MessagesSquare, UserPlus, Users } from 'lucide-react';
 import CommunityNotificationToggle from '../../components/community/CommunityNotificationToggle';
 import Button from '../../components/ui/Button';
-import { communityService } from '../../services';
+import { communityService, notificationService } from '../../services';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useNotificationPreferences, type NotificationGroup } from '../../store/useNotificationPreferences';
 import { useNotificationStore } from '../../store/useNotificationStore';
@@ -29,6 +29,10 @@ export default function NotificationSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [followEnabled, setFollowEnabled] = useState<boolean | null>(null);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followLoadError, setFollowLoadError] = useState(false);
+  const [followAttempt, setFollowAttempt] = useState(0);
 
   useEffect(() => {
     if (!username || !showCommunities) return;
@@ -46,6 +50,19 @@ export default function NotificationSettingsPage() {
     return () => { active = false; };
   }, [username, attempt, showCommunities]);
 
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    setFollowEnabled(null);
+    setFollowLoadError(false);
+    notificationService.getFollowPreference().then(({ enabled }) => {
+      if (active) setFollowEnabled(enabled);
+    }).catch(() => {
+      if (active) setFollowLoadError(true);
+    });
+    return () => { active = false; };
+  }, [userId, followAttempt]);
+
   function changeGroup(group: NotificationGroup, enabled: boolean) {
     if (!userId) return;
     setEnabled(userId, group, enabled);
@@ -55,11 +72,28 @@ export default function NotificationSettingsPage() {
     void notifications.hydrate().catch(() => toast('Không thể làm mới danh sách thông báo.', 'error'));
   }
 
+  async function changeFollowPreference() {
+    if (!userId || followEnabled === null || followLoading) return;
+    setFollowLoading(true);
+    try {
+      const result = await notificationService.setFollowPreference(!followEnabled);
+      setFollowEnabled(result.enabled);
+      setFollowLoadError(false);
+      const notifications = useNotificationStore.getState();
+      notifications.clear();
+      await notifications.hydrate();
+    } catch (cause) {
+      toast(cause instanceof Error ? cause.message : 'Không thể cập nhật tùy chọn thông báo.', 'error');
+    } finally {
+      setFollowLoading(false);
+    }
+  }
+
   return (
     <section className="space-y-4 text-left">
       <header>
         <h2 className="text-lg font-semibold">Tùy chọn thông báo</h2>
-        <p className="text-sm text-[var(--text-secondary)]">Chọn nhóm thông báo hiển thị trên trình duyệt này.</p>
+        <p className="text-sm text-[var(--text-secondary)]">Các nhóm thông báo áp dụng trên trình duyệt này; thông báo người theo dõi được lưu theo tài khoản.</p>
       </header>
       <ul className="divide-y divide-[var(--border-color)] rounded-[var(--radius-card)] border border-[var(--border-color)]">
         {groups.map(({ id, icon: Icon, label, detail }) => {
@@ -75,7 +109,21 @@ export default function NotificationSettingsPage() {
             </button>
           </li>;
         })}
+        <li className="flex items-center gap-3 p-3 sm:px-4">
+          <UserPlus size={18} className="shrink-0 text-[var(--social-accent-ink)]" aria-hidden="true" />
+          <div className="min-w-0 flex-1"><h3 className="text-sm font-semibold">Người theo dõi mới</h3>
+            <p className="text-xs text-[var(--text-secondary)]">Thông báo khi có người theo dõi bạn. Tùy chọn này được lưu cho tài khoản.</p></div>
+          <button type="button" role="switch" aria-checked={followEnabled ?? false} aria-label="Người theo dõi mới"
+            disabled={!userId || followEnabled === null || followLoading} onClick={() => void changeFollowPreference()}
+            className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-[var(--border-color)] p-0.5 transition-colors ${followEnabled ? 'bg-[var(--social-accent)]' : 'bg-[var(--bg-elevated)]'}`}>
+            <span className={`size-4 rounded-full transition-transform ${followEnabled ? 'translate-x-5 bg-white' : 'bg-[var(--text-muted)]'}`} />
+          </button>
+        </li>
       </ul>
+      {followLoadError && <div className="flex items-center gap-2 text-sm" role="alert">
+        <span>Không thể tải tùy chọn thông báo Follow.</span>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setFollowAttempt(value => value + 1)}>Thử lại</Button>
+      </div>}
       <Button type="button" variant="secondary" size="sm" aria-expanded={showCommunities}
         onClick={() => setShowCommunities(open => !open)}>Cài đặt bài mới theo cộng đồng</Button>
 

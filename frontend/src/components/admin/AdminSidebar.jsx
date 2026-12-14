@@ -8,22 +8,17 @@ import { Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup, Si
 import { useAdminData } from './AdminDataContext.jsx';
 import { AdminAvatar, adminNumber } from './AdminUI.jsx';
 
-import { adminModules } from './adminModules.js';
-
 const groups = [
   { label: 'Quản lý dữ liệu', icon: PanelsTopLeft, items: [
     { to: '/admin/users', label: 'Người dùng', icon: Users },
     { to: '/admin/communities', label: 'Cộng đồng', icon: MessagesSquare },
     { to: '/admin/posts', label: 'Bài viết', icon: FileText },
     { to: '/admin/categories', label: 'Danh mục', icon: Tags },
-    ...adminModules.filter(module => module.group === 'data'),
   ] },
   { label: 'Vận hành', icon: Settings, items: [
     { to: '/admin/reports', label: 'Báo cáo', icon: ShieldAlert },
     { to: '/admin/reputation', label: 'Điểm uy tín', icon: Award },
-    ...adminModules.filter(module => module.group === 'operations'),
   ] },
-  { label: 'Cấu hình', icon: Settings, items: adminModules.filter(module => module.group === 'settings') },
 ];
 
 export default function AdminSidebar() {

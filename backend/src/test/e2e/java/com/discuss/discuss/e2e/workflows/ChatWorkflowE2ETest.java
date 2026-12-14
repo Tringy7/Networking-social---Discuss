@@ -77,17 +77,55 @@ class ChatWorkflowE2ETest extends AbstractWorkflowE2ETest {
         var detail = get(bob, "/chat/" + conversation);
         assertStatus(detail, 200);
         assertThat(json.readTree(detail.body()).get("id").asLong()).isEqualTo(conversation);
-        var body = Map.of("text", "retry-safe reply", "clientId", 2);
-        var first = post(alice, "/chat/" + conversation + "/messages", body);
-        var retry = post(alice, "/chat/" + conversation + "/messages", body);
-        assertThat(first.statusCode()).isEqualTo(201);
-        assertThat(retry.statusCode()).isEqualTo(201);
-        assertThat(json.readTree(first.body()).get("id")).isEqualTo(json.readTree(retry.body()).get("id"));
+        var first = sendChatMessage(alice, conversation, "retry-safe reply", 2);
+        var retry = sendChatMessage(alice, conversation, "retry-safe reply", 2);
+        assertThat(first.get("type").asText()).isEqualTo("chat.send.result");
+        assertThat(first.get("error").isNull()).isTrue();
+        assertThat(retry.get("error").isNull()).isTrue();
+        assertThat(first.get("message").get("id")).isEqualTo(retry.get("message").get("id"));
         var history = get(bob, "/chat/" + conversation + "/messages");
         assertThat(history.statusCode()).isEqualTo(200);
         assertThat(json.readTree(history.body()).size()).isEqualTo(2);
         assertThat(history.body()).contains("first message", "retry-safe reply");
         assertThat(post(alice, "/chat/requests", Map.of("username", aliceName, "text", "self", "clientId", 3)).statusCode()).isEqualTo(400);
+    }
+
+    private tools.jackson.databind.JsonNode sendChatMessage(HttpClient client, long conversation,
+                                                              String text, long clientId) throws Exception {
+        var result = new java.util.concurrent.LinkedBlockingQueue<String>();
+        var listener = new WebSocket.Listener() {
+            private final StringBuilder pending = new StringBuilder();
+
+            @Override
+            public void onOpen(WebSocket socket) {
+                socket.request(1);
+            }
+
+            @Override
+            public java.util.concurrent.CompletionStage<?> onText(WebSocket socket, CharSequence data, boolean last) {
+                pending.append(data);
+                if (last) {
+                    result.add(pending.toString());
+                    pending.setLength(0);
+                }
+                socket.request(1);
+                return null;
+            }
+        };
+        var socket = client.newWebSocketBuilder().header("Origin", "http://localhost:5173")
+                .buildAsync(URI.create("ws://localhost:" + port + "/chat/events"), listener)
+                .get(10, java.util.concurrent.TimeUnit.SECONDS);
+        try {
+            assertThat(result.poll(10, java.util.concurrent.TimeUnit.SECONDS)).contains("ready");
+            String command = json.writeValueAsString(Map.of("type", "chat.send", "conversationId", conversation,
+                    "message", Map.of("text", text, "clientId", clientId)));
+            socket.sendText(command, true).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            var response = result.poll(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(response).isNotNull();
+            return json.readTree(response);
+        } finally {
+            socket.sendClose(WebSocket.NORMAL_CLOSURE, "test complete").get(5, java.util.concurrent.TimeUnit.SECONDS);
+        }
     }
 
     @Test

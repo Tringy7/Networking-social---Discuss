@@ -32,6 +32,9 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(name = "google_email", unique = true, length = 255)
+    private String googleEmail;
+
     @Column
     private String password;
 

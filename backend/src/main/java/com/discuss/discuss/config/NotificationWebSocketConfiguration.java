@@ -29,12 +29,13 @@ public class NotificationWebSocketConfiguration implements WebSocketConfigurer {
                     @Override
                     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
                                                    WebSocketHandler handler, Map<String, Object> attributes) {
-                        if (!(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken auth)
-                                || !auth.isAuthenticated()) {
-                            return false;
+                        if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken auth
+                                && auth.isAuthenticated()) {
+                            attributes.put(NotificationPublisher.IDENTITY,
+                                    new NotificationPublisher.Identity(users.getCurrentUser().getId(), auth.getToken()));
+                        } else {
+                            attributes.put(NotificationPublisher.GUEST, Boolean.TRUE);
                         }
-                        attributes.put(NotificationPublisher.IDENTITY,
-                                new NotificationPublisher.Identity(users.getCurrentUser().getId(), auth.getToken()));
                         return true;
                     }
 

@@ -9,6 +9,8 @@ import Sidebar from '../components/layout/Sidebar';
 import PostComposerModal from '../components/post/PostComposerModal';
 import MobileNavigation from '../components/layout/MobileNavigation';
 import PageTransition from '../components/layout/PageTransition';
+import RouteProgressBar from '../components/layout/RouteProgressBar';
+import ScrollPositionManager from '../components/layout/ScrollPositionManager';
 
 const FloatingChat = React.lazy(() => import('../pages/messages/FloatingChat'));
 
@@ -16,6 +18,7 @@ export const AppLayout: React.FC = () => {
   const { pathname } = useLocation();
   const isComposer = pathname === '/posts/create';
   const isSettings = pathname === '/settings' || pathname.startsWith('/settings/');
+  const isExploreRoute = pathname === '/explore' || pathname.startsWith('/explore/');
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const account = useAuthStore((state) => state.user?.username);
   const hydrateCommunities = useCommunityStore((state) => state.hydrate);
@@ -53,12 +56,14 @@ export const AppLayout: React.FC = () => {
 
   return (
     <div className="discuss-app min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)] flex flex-col antialiased">
+      <ScrollPositionManager />
+      <RouteProgressBar />
       <a href="#main-content" className="skip-link">Bỏ qua điều hướng, đến nội dung</a>
       <Navbar />
       <div className="app-frame">
         <Sidebar />
-        <main id="main-content" tabIndex={-1} className="app-canvas">
-          <PageTransition routeKey={isSettings ? '/settings' : pathname}><Outlet /></PageTransition>
+        <main id="main-content" tabIndex={-1} className={`app-canvas${isExploreRoute ? ' app-canvas--wide' : ''}`}>
+          <PageTransition routeKey={isSettings ? '/settings' : isExploreRoute ? '/explore' : pathname}><Outlet /></PageTransition>
         </main>
       </div>
       <MobileNavigation />

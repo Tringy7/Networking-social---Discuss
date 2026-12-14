@@ -16,7 +16,8 @@ export default defineConfig({
     {
       command: 'mvn -B test-compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=com.discuss.discuss.support.BrowserTestApplication -Dexec.classpathScope=test',
       cwd: '../backend',
-      url: 'http://localhost:18080/explore',
+      // Use a protected API route: 401 confirms the backend is serving requests.
+      url: 'http://localhost:18080/notifications',
       timeout: 300_000,
       reuseExistingServer: false,
       stdout: 'pipe',

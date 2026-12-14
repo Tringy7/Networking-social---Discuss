@@ -5,6 +5,13 @@ export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'PENDING' | 'LOC
 export interface PrivacySettings {
   showDateOfBirth: boolean;
   showLocation: boolean;
+  showBio: boolean;
+  showEmail: boolean;
+  showGender: boolean;
+  showWebsite: boolean;
+  showOccupation: boolean;
+  showInterests: boolean;
+  showCommunities: boolean;
 }
 
 export interface AppearanceSettings {
@@ -23,6 +30,7 @@ export interface User {
   username: string;
   displayName: string;
   email: string;
+  googleEmail?: string | null;
   provider?: 'LOCAL' | 'GOOGLE';
   avatarUrl: string;
   bannerUrl: string;
@@ -30,6 +38,10 @@ export interface User {
   location?: string;
   dateOfBirth?: string;
   gender?: string;
+  website?: string;
+  occupation?: string;
+  interests?: string;
+  communities?: { name: string; memberCount: number; role: 'OWNER' | 'MODERATOR' | 'MEMBER' }[];
   privacy: PrivacySettings;
   role: UserRole;
   status: AccountStatus;
@@ -70,6 +82,7 @@ export interface Community {
   bannerUrl: string;
   category: CommunityCategory;
   visibility: CommunityVisibility;
+  requiresJoinApproval: boolean;
   status: 'ACTIVE' | 'RESTRICTED' | 'BANNED';
   memberCount: number;
   currentUserRole: CommunityMemberRole;
@@ -221,7 +234,31 @@ export type NotificationType = 'COMMUNITY_POST_CREATED' | 'POST_COMMENTED' | 'CO
   | 'REPORT_SUBMITTED' | 'REPORT_REVIEWED' | 'REPORT_WARNING'
   | 'COMMUNITY_JOIN_CONFIRMED' | 'COMMUNITY_MEMBER_JOINED'
   | 'COMMUNITY_JOIN_REQUEST_SENT' | 'COMMUNITY_JOIN_REQUEST_RECEIVED'
-  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED';
+  | 'COMMUNITY_JOIN_APPROVED' | 'COMMUNITY_JOIN_REJECTED' | 'COMMUNITY_LOCKED' | 'COMMUNITY_UNLOCKED' | 'NEW_FOLLOWER' | 'REPUTATION_BADGE_EARNED';
+
+export interface FollowSummary {
+  following: boolean;
+  followersCount: number;
+  followingCount: number;
+}
+
+export interface FollowUser {
+  id: string | number;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface FollowUserPage {
+  content: FollowUser[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
 
 export interface NotificationItem {
   id: string;

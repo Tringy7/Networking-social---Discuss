@@ -53,6 +53,7 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
 public abstract class AbstractApiIntegrationTest {
 
     @Autowired private WebApplicationContext context;
+
     @Autowired private UserRepository users;
     @Autowired private CommunityRepository communities;
     @Autowired private CommunityMemberRepository members;

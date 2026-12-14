@@ -15,7 +15,7 @@ import { useCommunityStore } from '../../store/useCommunityStore';
 import { usePostStore } from '../../store/usePostStore';
 import { useToastStore } from '../../store/useToastStore';
 import { notificationSyncKey, useNotificationStore } from '../../store/useNotificationStore';
-import { connectNotificationEvents } from '../../utils/connectNotificationEvents';
+import { addPostRealtimeListener, connectNotificationEvents } from '../../utils/connectNotificationEvents';
 import { listenForNotificationSoundPermission } from '../../utils/notificationSound';
 import {
   Search,
@@ -84,8 +84,17 @@ export const Navbar: React.FC = () => {
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const unsubscribePostEvents = addPostRealtimeListener((event) => {
+      usePostStore.getState().applyRealtimeEvent(event);
+    });
     clear();
-    if (!isAuthenticated || !user?.id) return;
+    if (!isAuthenticated || !user?.id) {
+      const guestSocket = connectNotificationEvents(() => Promise.resolve());
+      return () => {
+        unsubscribePostEvents();
+        guestSocket.close();
+      };
+    }
     hydrateNotifications().catch((error: unknown) => {
       addToast(error instanceof Error ? error.message : 'Không thể tải thông báo.', 'error');
     });
@@ -114,6 +123,7 @@ export const Navbar: React.FC = () => {
     window.addEventListener('storage', syncFromOtherTab);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
+      unsubscribePostEvents();
       stopListeningForSoundPermission();
       window.clearInterval(timer);
       notificationSocket.close();
@@ -364,14 +374,14 @@ export const Navbar: React.FC = () => {
           </button>
           {isAuthenticated && user ? (
             <>
-              <button type="button"
-                onClick={() => useChatStore.getState().toggleWindow()}
+              <Link
+                to="/messages"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors relative cursor-pointer"
                 title="Tin nhắn riêng"
                 aria-label={unreadMessages ? `Tin nhắn riêng, ${unreadMessages} chưa đọc` : "Tin nhắn riêng"}>
                 <MessageSquare className="w-5 h-5" />
                 {unreadMessages > 0 && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--color-danger)]" />}
-              </button>
+              </Link>
 
               {/* Notifications Dropdown */}
               <div ref={notifRef} className="relative hidden sm:block">

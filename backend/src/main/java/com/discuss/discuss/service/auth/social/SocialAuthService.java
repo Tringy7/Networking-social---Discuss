@@ -37,12 +37,25 @@ public class SocialAuthService {
 
         String normalizedEmail = socialUser.getEmail().trim().toLowerCase(Locale.ROOT);
 
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseGet(() -> createSocialUser(normalizedEmail, socialUser.getName(), providerName));
+        User user = userRepository.findByGoogleEmail(normalizedEmail).orElse(null);
+        if (user == null) {
+            User existingByPrimaryEmail = userRepository.findByEmail(normalizedEmail).orElse(null);
+            if (existingByPrimaryEmail != null) {
+                // Migrate accounts created by the previous Google-only flow.
+                if (existingByPrimaryEmail.getProvider() == Provider.GOOGLE
+                        && existingByPrimaryEmail.getGoogleEmail() == null) {
+                    existingByPrimaryEmail.setGoogleEmail(normalizedEmail);
+                    user = existingByPrimaryEmail;
+                } else {
+                    throw new AuthException(AuthErrorCode.GOOGLE_ACCOUNT_NOT_LINKED);
+                }
+            } else {
+                user = createSocialUser(normalizedEmail, socialUser.getName(), providerName);
+            }
+        }
 
-        // Handle with user has status "PENDING"
-        if (user.getStatus().equals(UserStatus.PENDING)) {
-            user = this.handleUserHasStatusPending(user, socialUser.getName());
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AuthException(AuthErrorCode.ACCOUNT_LOCKED);
         }
 
         if (user.getStatus() == UserStatus.ACTIVE && user.getProvider() == Provider.GOOGLE
@@ -51,6 +64,15 @@ public class SocialAuthService {
             userRepository.saveAndFlush(user);
         }
         return tokenService.issueTokens(user);
+    }
+
+    @Transactional
+    public SocialUserInfo verifyGoogleCredential(String idToken) {
+        SocialUserInfo googleUser = socialAuthProviderFactory.getProvider("google").verifyToken(idToken);
+        if (!googleUser.isEmailVerified()) {
+            throw new AuthException(AuthErrorCode.SOCIAL_VERIFICATION_FAILED);
+        }
+        return googleUser;
     }
 
     @Transactional
@@ -79,6 +101,7 @@ public class SocialAuthService {
     private User createSocialUser(String email, String displayName, String providerName) {
         User newUser = User.builder()
                 .email(email)
+                .googleEmail(email)
                 .username(generateUsername(email))
                 .password(null)
                 .role(UserRole.USER)

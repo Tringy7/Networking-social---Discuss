@@ -32,9 +32,9 @@ class PostQueryServiceTest {
 
     @Test
     void listBuildsFeedForCurrentViewerAndMapsResponses() {
-        when(users.getCurrentUser()).thenReturn(user);
+        when(users.getCurrentUserOrNull()).thenReturn(user);
         when(specifications.buildFeedSpecification(user, null, null, "latest", "java")).thenReturn(filter);
-        when(repository.findAll(filter, PageRequest.of(0, 10))).thenReturn(new PageImpl<>(List.of(post)));
+        when(repository.findAll(eq(filter), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(post)));
         var response = mock(PostResponseDTO.class);
         when(support.toResponse(post, user)).thenReturn(response);
         assertThat(service.listPosts(null, null, "latest", 0, 10, "java").getContent()).containsExactly(response);
@@ -42,7 +42,7 @@ class PostQueryServiceTest {
 
     @Test
     void listRejectsPrivateCommunityFeedWithoutMembershipBeforeQueryingPosts() {
-        when(users.getCurrentUser()).thenReturn(user);
+        when(users.getCurrentUserOrNull()).thenReturn(user);
         var community = Community.builder().visibility(CommunityVisibility.PRIVATE).build();
         when(communities.getCommunityByNameAndStatusActive("private")).thenReturn(community);
         doThrow(new CommunityException(CommunityErrorCode.ACTIVE_MEMBERSHIP_REQUIRED))
@@ -56,7 +56,7 @@ class PostQueryServiceTest {
     void listSavedScopesSpecificationToCurrentAccountAndSearch() {
         when(users.getCurrentUser()).thenReturn(user);
         when(specifications.buildSavedSpecification(user, "title")).thenReturn(filter);
-        when(repository.findAll(filter, PageRequest.of(0, 10))).thenReturn(Page.empty());
+        when(repository.findAll(eq(filter), any(Pageable.class))).thenReturn(Page.empty());
         assertThat(service.listSaved(0, 10, "title").getContent()).isEmpty();
         verify(specifications).buildSavedSpecification(user, "title");
     }
@@ -74,7 +74,7 @@ class PostQueryServiceTest {
 
     @Test
     void getPostChecksReadPermissionBeforeReturningResponse() {
-        when(users.getCurrentUser()).thenReturn(user);
+        when(users.getCurrentUserOrNull()).thenReturn(user);
         when(support.findPublished(3L)).thenReturn(post);
         var response = mock(PostResponseDTO.class);
         when(support.toResponse(post, user)).thenReturn(response);

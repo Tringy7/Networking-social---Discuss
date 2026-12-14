@@ -1,5 +1,6 @@
 package com.discuss.discuss.service.post;
 
+import com.discuss.discuss.entity.Comment;
 import com.discuss.discuss.entity.Community;
 import com.discuss.discuss.entity.CommunityMember;
 import com.discuss.discuss.entity.Post;
@@ -7,6 +8,7 @@ import com.discuss.discuss.entity.PostContent;
 import com.discuss.discuss.entity.PostSave;
 import com.discuss.discuss.entity.PostVote;
 import com.discuss.discuss.entity.User;
+import com.discuss.discuss.enums.CommentStatus;
 import com.discuss.discuss.enums.CommunityStatus;
 import com.discuss.discuss.enums.CommunityVisibility;
 import com.discuss.discuss.enums.MembershipStatus;
@@ -22,21 +24,108 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Collection;
 
 @Component
 public class PostSpecifications {
+    private static final int TRENDING_WINDOW_DAYS = 7;
 
     public Specification<Post> buildFeedSpecification(
             User currentUser, Community community, String username, String tab, String search) {
-        return visibleTo(currentUser)
+        LocalDateTime rankedAt = "trending".equals(tab) ? LocalDateTime.now() : null;
+        Specification<Post> scope = visibleTo(currentUser)
                 .and(inCommunity(community))
                 .and(writtenBy(username))
-                .and(matchesText(search))
-                .and(ordered(community != null, "popular".equals(tab)));
+                .and(matchesText(search));
+        if (rankedAt != null) {
+            scope = scope.and((root, query, cb) -> cb.and(
+                    cb.equal(root.get("community").get("visibility"), CommunityVisibility.PUBLIC),
+                    cb.greaterThanOrEqualTo(root.get("createdAt"), rankedAt.minusDays(TRENDING_WINDOW_DAYS))));
+        }
+        return scope.and(ordered(community != null, "popular".equals(tab), rankedAt));
     }
 
     public Specification<Post> buildSavedSpecification(User user, String search) {
         return visibleTo(user).and(savedBy(user)).and(matchesText(search));
+    }
+
+    public Specification<Post> buildJoinedRandomFeed(User user, long seed, Collection<Long> excluded) {
+        return visibleTo(user).and(memberOf(user)).and(notInIds(excluded)).and(randomOrder(seed));
+    }
+
+    public Specification<Post> buildJoinedRandomFeed(User user, long seed, LocalDateTime before) {
+        return visibleTo(user).and(memberOf(user)).and(createdBefore(before)).and(randomOrder(seed));
+    }
+
+    public Specification<Post> buildJoinedRecentFeed(User user, LocalDateTime since, Collection<Long> excluded) {
+        return visibleTo(user).and(memberOf(user)).and(createdSince(since)).and(notInIds(excluded)).and(recentOrder());
+    }
+
+    public Specification<Post> buildJoinedRecentFeed(User user, LocalDateTime since, LocalDateTime until) {
+        return visibleTo(user).and(memberOf(user)).and(createdSince(since)).and(createdBefore(until)).and(recentOrder());
+    }
+
+    public Specification<Post> buildPublicOutsideJoinedRecentFeed(User user, LocalDateTime since, Collection<Long> excluded) {
+        return visibleTo(user).and(outsideMemberOf(user)).and(createdSince(since)).and(notInIds(excluded)).and(recentOrder());
+    }
+
+    public Specification<Post> buildPublicOutsideJoinedRecentFeed(User user, LocalDateTime since, LocalDateTime until) {
+        return visibleTo(user).and(outsideMemberOf(user)).and(createdSince(since)).and(createdBefore(until)).and(recentOrder());
+    }
+
+    public Specification<Post> buildVisibleFillFeed(User user, Collection<Long> excluded) {
+        return visibleTo(user).and(notInIds(excluded)).and(recentOrder());
+    }
+
+    private Specification<Post> memberOf(User user) {
+        return (post, query, cb) -> {
+            Subquery<Long> membership = query.subquery(Long.class);
+            Root<CommunityMember> member = membership.from(CommunityMember.class);
+            membership.select(member.get("id")).where(cb.equal(member.get("community"), post.get("community")),
+                    cb.equal(member.get("user").get("id"), user.getId()),
+                    cb.equal(member.get("status"), MembershipStatus.ACTIVE));
+            return cb.or(cb.exists(membership), cb.equal(post.get("community").get("owner").get("id"), user.getId()));
+        };
+    }
+
+    private Specification<Post> outsideMemberOf(User user) {
+        return (post, query, cb) -> {
+            Subquery<Long> membership = query.subquery(Long.class);
+            Root<CommunityMember> member = membership.from(CommunityMember.class);
+            membership.select(member.get("id")).where(cb.equal(member.get("community"), post.get("community")),
+                    cb.equal(member.get("user").get("id"), user.getId()),
+                    cb.equal(member.get("status"), MembershipStatus.ACTIVE));
+            return cb.and(cb.equal(post.get("community").get("visibility"), CommunityVisibility.PUBLIC),
+                    cb.not(cb.exists(membership)),
+                    cb.or(cb.isNull(post.get("community").get("owner")),
+                            cb.notEqual(post.get("community").get("owner").get("id"), user.getId())));
+        };
+    }
+
+    private Specification<Post> createdSince(LocalDateTime since) {
+        return (post, query, cb) -> cb.greaterThanOrEqualTo(post.get("createdAt"), since);
+    }
+
+    private Specification<Post> createdBefore(LocalDateTime until) {
+        return (post, query, cb) -> cb.lessThan(post.get("createdAt"), until);
+    }
+
+    private Specification<Post> notInIds(Collection<Long> excluded) {
+        return (post, query, cb) -> excluded.isEmpty() ? cb.conjunction() : cb.not(post.get("id").in(excluded));
+    }
+
+    private Specification<Post> randomOrder(long seed) {
+        return (post, query, cb) -> {
+            if (query.getResultType() != Long.class) query.orderBy(cb.asc(cb.function("rand", Double.class, cb.literal(seed))));
+            return null;
+        };
+    }
+
+    private Specification<Post> recentOrder() {
+        return (post, query, cb) -> {
+            if (query.getResultType() != Long.class) query.orderBy(cb.desc(post.get("createdAt")), cb.desc(post.get("id")));
+            return null;
+        };
     }
 
     public Specification<Post> buildTrashSpecification(User user) {
@@ -66,6 +155,12 @@ public class PostSpecifications {
 
     /** Post đã đăng, community còn hoạt động, và (community public hoặc currentUser là memberRoot active). */
     private Specification<Post> visibleTo(User currentUser) {
+        if (currentUser == null) {
+            return (postRoot, criteriaQuery, criteriaBuilder) -> criteriaBuilder.and(
+                    criteriaBuilder.equal(postRoot.get("status"), PostStatus.PUBLISHED),
+                    criteriaBuilder.equal(postRoot.get("community").get("status"), CommunityStatus.ACTIVE),
+                    criteriaBuilder.equal(postRoot.get("community").get("visibility"), CommunityVisibility.PUBLIC));
+        }
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
             Subquery<Long> membershipQuery = criteriaQuery.subquery(Long.class);
             Root<CommunityMember> memberRoot = membershipQuery.from(CommunityMember.class);
@@ -111,19 +206,32 @@ public class PostSpecifications {
     }
 
     /** Chỉ áp dụng ORDER BY cho criteriaQuery lấy dữ liệu, bỏ qua criteriaQuery count. */
-    private Specification<Post> ordered(boolean sortPinnedFirst, boolean sortByPopularity) {
+    private Specification<Post> ordered(boolean sortPinnedFirst, boolean sortByPopularity, LocalDateTime rankedAt) {
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
             if (criteriaQuery.getResultType() == Long.class) return null;
 
             List<Order> sortOrders = new ArrayList<>();
             if (sortPinnedFirst) sortOrders.add(criteriaBuilder.desc(postRoot.get("isPinned")));
-            if (sortByPopularity) {
+            if (sortByPopularity || rankedAt != null) {
                 Subquery<Long> voteScoreQuery = criteriaQuery.subquery(Long.class);
                 Root<PostVote> voteRoot = voteScoreQuery.from(PostVote.class);
                 voteScoreQuery.select(criteriaBuilder.coalesce(criteriaBuilder.sum(criteriaBuilder.<Long>selectCase()
                         .when(criteriaBuilder.equal(voteRoot.get("voteType"), VoteType.UP), 1L)
                         .otherwise(-1L)), 0L)).where(criteriaBuilder.equal(voteRoot.get("post"), postRoot));
-                sortOrders.add(criteriaBuilder.desc(voteScoreQuery));
+                if (rankedAt == null) {
+                    sortOrders.add(criteriaBuilder.desc(voteScoreQuery));
+                } else {
+                    sortOrders.add(criteriaBuilder.desc(TrendingScore.expression(
+                            criteriaBuilder, voteScoreQuery, postRoot.get("createdAt"), rankedAt)));
+                    Subquery<Long> commentCount = criteriaQuery.subquery(Long.class);
+                    Root<Comment> comment = commentCount.from(Comment.class);
+                    commentCount.select(criteriaBuilder.count(comment)).where(
+                            criteriaBuilder.equal(comment.get("post"), postRoot),
+                            criteriaBuilder.equal(comment.get("status"), CommentStatus.VISIBLE));
+                    sortOrders.add(criteriaBuilder.desc(criteriaBuilder.<Long>selectCase()
+                            .when(criteriaBuilder.gt(voteScoreQuery, 0L), commentCount)
+                            .otherwise(0L)));
+                }
             }
             sortOrders.add(criteriaBuilder.desc(postRoot.get("createdAt")));
             sortOrders.add(criteriaBuilder.desc(postRoot.get("id")));

@@ -15,8 +15,9 @@ class PublicUserProfileServiceTest {
     private final UserService users = mock(UserService.class);
     private final UserProfileRepository profiles = mock(UserProfileRepository.class);
     private final UserPrivacySettingsRepository privacy = mock(UserPrivacySettingsRepository.class);
+    private final CommunityMemberRepository communityMembers = mock(CommunityMemberRepository.class);
     private final UserReputationService reputation = mock(UserReputationService.class);
-    private final PublicUserProfileService service = new PublicUserProfileService(users, profiles, privacy,
+    private final PublicUserProfileService service = new PublicUserProfileService(users, profiles, privacy, communityMembers,
             new UserMapper(mock(MinioService.class)), reputation);
     private final User user = User.builder().id(1L).username("alice").build();
     private final UserProfile profile = UserProfile.builder().dateOfBirth(LocalDate.of(2000, 2, 3)).location("Saigon").build();

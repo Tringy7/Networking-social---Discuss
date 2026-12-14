@@ -27,6 +27,7 @@ public class CommunityPreviewResponseDTO {
     private String categoryName;
     private CommunityStatus communityStatus;
     private CommunityVisibility visibility;
+    private boolean requiresJoinApproval;
     private CommunityRole currentUserRole;
 
     private long memberCount;
