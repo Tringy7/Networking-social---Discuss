@@ -61,7 +61,7 @@ public class NotificationController {
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/{notificationId}")
+    @DeleteMapping("/{notificationId:\\d+}")
     public ResponseEntity<ApiResponse> deleteNotification(@PathVariable @Positive Long notificationId) {
         if (!notificationService.deleteNotification(notificationId)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiResponse("Notification not found"));

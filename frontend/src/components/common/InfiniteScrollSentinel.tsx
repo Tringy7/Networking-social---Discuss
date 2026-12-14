@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { Loader2 } from 'lucide-react';
 
 interface InfiniteScrollSentinelProps {
   hasMore: boolean;
@@ -41,7 +40,7 @@ export default function InfiniteScrollSentinel({
             inFlightRef.current = false;
           });
       },
-      { rootMargin: '500px 0px' },
+      { rootMargin: '1200px 0px' },
     );
 
     observer.observe(target);
@@ -51,13 +50,6 @@ export default function InfiniteScrollSentinel({
   if (!hasMore && !loading) return null;
 
   return (
-    <div ref={sentinelRef} className="py-5 text-center" aria-hidden={!loading || undefined}>
-      {loading && (
-        <p role="status" className="inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-orange-ink)] motion-reduce:animate-none" aria-hidden="true" />
-          <span>{label}</span>
-        </p>
-      )}
-    </div>
+    <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />
   );
 }
