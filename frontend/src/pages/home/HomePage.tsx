@@ -169,7 +169,6 @@ export default function HomePage() {
         <Link className="text-sm font-semibold text-[var(--color-orange-ink)]" to="/explore">Khám phá cộng đồng</Link>
       </section>}
       {(visibleCount < sorted.length || hasMore) && <div ref={loadMoreSentinel} className="h-2" aria-hidden="true" />}
-      {loading && sorted.length > 0 && <p role="status" className="feed-notice">Đang tải thêm bài viết…</p>}
     </div>
     <RightSidebar />
   </div>;

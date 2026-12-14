@@ -70,7 +70,7 @@ export default function ReportModal({ isOpen, onClose, contentType, contentId, c
   };
 
   return <Modal isOpen={isOpen} onClose={dismissReportModal} closeDisabled={submitting}
-    title={`Báo cáo ${targetLabels[contentType]}`} maxWidth="md">
+    title={`Báo cáo ${targetLabels[contentType]}`} maxWidth="sm">
     {!REPORT_CREATION_AVAILABLE || contentType === 'USER' ? <p className="report-form-notice" role="status">Báo cáo {targetLabels[contentType]} hiện chưa được hỗ trợ.</p>
       : !authenticated ? <div className="report-sign-in"><p>Bạn cần đăng nhập để gửi báo cáo.</p><Link to="/login" onClick={onClose}>Đăng nhập</Link></div>
       : <form className="report-form" onSubmit={submit}>
@@ -89,7 +89,7 @@ export default function ReportModal({ isOpen, onClose, contentType, contentId, c
         <div className="report-description">
           <div><label htmlFor={`${fieldId}-description`}>Thông tin bổ sung <span>{reason === 'OTHER' ? '(bắt buộc)' : '(không bắt buộc)'}</span></label>
             <span id={`${fieldId}-limit`}>{description.length}/2.000</span></div>
-          <textarea id={`${fieldId}-description`} rows={3} maxLength={2000} required={reason === 'OTHER'}
+          <textarea id={`${fieldId}-description`} rows={2} maxLength={2000} required={reason === 'OTHER'}
             disabled={submitting || duplicate} value={description} onChange={(event) => setDescription(event.target.value)}
             aria-describedby={`${fieldId}-limit`} placeholder="Chia sẻ thêm chi tiết để hỗ trợ việc xem xét…" />
         </div>

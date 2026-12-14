@@ -134,7 +134,6 @@ export const UserProfilePage: React.FC = () => {
 
   const requestedTab = params.get('tab');
   const profileTab = requestedTab === 'about' || requestedTab === 'followers' || requestedTab === 'following'
-    || (isMe && (requestedTab === 'saved' || requestedTab === 'reports'))
     ? requestedTab : 'posts';
 
   useEffect(() => {
@@ -399,8 +398,6 @@ export const UserProfilePage: React.FC = () => {
           <TabsTrigger value="about"><UserRound size={16} /> Giới thiệu</TabsTrigger>
           <TabsTrigger value="followers"><Users size={16} /> Người theo dõi</TabsTrigger>
           <TabsTrigger value="following"><UserPlus size={16} /> Đang theo dõi</TabsTrigger>
-          {isMe && <TabsTrigger value="saved"><Bookmark size={16} /> Đã lưu</TabsTrigger>}
-          {isMe && <TabsTrigger value="reports"><Flag size={16} /> Báo cáo của tôi</TabsTrigger>}
         </TabsList>
         <TabsContent value="posts"><div className="workspace-columns profile-workspace-columns">
         <section className="profile-activity min-w-0" aria-label="Bài viết">

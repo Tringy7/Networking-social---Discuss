@@ -24,9 +24,14 @@ const notificationIdentity = {
 
 export function NotificationIcon({ item }: { item: NotificationItem }) {
   const Icon = notificationIdentity[item.type]?.icon ?? Bell;
+  const hasAvatar = Boolean(item.actor || item.communityName);
   return <span className="notification-identity" aria-hidden="true">
-    {item.actor && <Avatar src={item.actor.avatarUrl} alt={item.actor.displayName} size="sm" />}
-    <span className={item.actor ? 'notification-type-icon has-avatar' : 'notification-type-icon'}><Icon size={item.actor ? 12 : 19} /></span>
+    {item.actor ? (
+      <Avatar src={item.actor.avatarUrl || undefined} alt={item.actor.displayName} size="sm" />
+    ) : item.communityName ? (
+      <Avatar src={item.communityAvatarUrl || undefined} alt={item.communityName} size="sm" shape="rounded" />
+    ) : null}
+    <span className={hasAvatar ? 'notification-type-icon has-avatar' : 'notification-type-icon'}><Icon size={hasAvatar ? 12 : 19} /></span>
   </span>;
 }
 

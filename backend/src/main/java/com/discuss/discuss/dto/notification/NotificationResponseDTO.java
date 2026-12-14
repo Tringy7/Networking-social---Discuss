@@ -16,7 +16,15 @@ public record NotificationResponseDTO(
         String communityName,
         Long reportId,
         ReportTargetType reportTargetType,
-        ReportStatus reportStatus
+        ReportStatus reportStatus,
+        String communityAvatarUrl
 ) {
+    public NotificationResponseDTO(
+            Long id, NotificationType type, Actor actor, Long postId, Long commentId,
+            boolean read, LocalDateTime createdAt, String communityName, Long reportId,
+            ReportTargetType reportTargetType, ReportStatus reportStatus) {
+        this(id, type, actor, postId, commentId, read, createdAt, communityName, reportId, reportTargetType, reportStatus, null);
+    }
+
     public record Actor(String username, String displayName, String avatarUrl) {}
 }

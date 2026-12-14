@@ -268,6 +268,8 @@ export interface NotificationItem {
     displayName: string;
     avatarUrl: string;
   } | null;
+  communityName?: string | null;
+  communityAvatarUrl?: string | null;
   message: string;
   targetUrl: string;
   isRead: boolean;

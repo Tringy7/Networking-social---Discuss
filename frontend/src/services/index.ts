@@ -722,6 +722,7 @@ type NotificationResponse = {
   postId: number | null;
   commentId: number | null;
   communityName: string | null;
+  communityAvatarUrl?: string | null;
   reportId: number | null;
   reportTargetType: CreateReportRequest['targetType'] | null;
   reportStatus: 'RESOLVED' | 'REJECTED' | null;
@@ -786,6 +787,8 @@ function mapNotification(item: NotificationResponse): NotificationItem {
   return {
     id: String(item.id), type: item.type,
     actor: showActor ? item.actor : null,
+    communityName: item.communityName ?? null,
+    communityAvatarUrl: item.communityAvatarUrl ?? null,
     message: messages[item.type], targetUrl, isRead: item.read, createdAt: item.createdAt,
   };
 }
