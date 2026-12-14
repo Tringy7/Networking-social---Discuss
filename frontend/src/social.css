@@ -10,7 +10,7 @@
 .discuss-logo--lg .discuss-wordmark { font-size:28px; }
 .discuss-logo--lg .discuss-mark { width:36px; height:36px; }
 .editorial-navbar { position:sticky; top:0; z-index:40; height:var(--nav-height); background:var(--bg-nav); border-bottom:1px solid var(--border-color); }
-.navbar-inner { height:100%; width:100%; margin:auto; padding-inline:var(--layout-gutter); display:grid; grid-template-columns:minmax(140px,1fr) minmax(0,34rem) minmax(max-content,1fr); align-items:center; gap:20px; }
+.navbar-inner { height:100%; width:100%; margin:auto; padding-inline:var(--layout-gutter); display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:20px; }
 .navbar-inner > .header-brand { justify-self:start; }
 .navbar-actions { display:flex; align-items:center; justify-self:end; gap:8px; }
 .nav-search input { min-height:40px; background:var(--bg-sidebar); font-size:.875rem; transition:background-color 160ms, border-color 160ms; }
@@ -763,8 +763,7 @@ code:not(pre code) { background:var(--bg-code); padding:2px 5px; border-radius:4
 .discuss-app .navbar-create-post:hover,.home-composer-action:hover { background:color-mix(in srgb,var(--social-accent) 83%,black); }
 .discuss-app .nav-search input { background:color-mix(in srgb,var(--social-accent-wash) 45%,var(--bg-surface)); }
 @media (min-width:1280px) {
-  .discuss-app .navbar-inner { grid-template-columns:auto auto minmax(150px,1fr) auto; gap:clamp(10px,1.4vw,24px); }
-  .navbar-destinations { display:flex; align-items:center; gap:3px; }
+  .discuss-app .navbar-inner { grid-template-columns:auto minmax(0,1fr) auto; gap:clamp(16px,2vw,28px); }
 }
 .home-feed { --layout-rail:clamp(280px,24vw,340px); gap:var(--layout-gap); }
 .home-welcome {

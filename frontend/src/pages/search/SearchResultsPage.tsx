@@ -1,6 +1,6 @@
 import { parseSearchQuery, formatSearchQuery, type SearchType } from '../../utils/searchQuery';
 import React, { useEffect, useRef, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { usePostStore } from '../../store/usePostStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import type { Community, Post } from '../../types';
@@ -23,10 +23,14 @@ let lastSearchSnapshot: SearchSnapshot | null = null;
 
 export const SearchResultsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const searchAt = (location.state as { searchAt?: number } | null)?.searchAt ?? 0;
 
   const rawQuery = searchParams.get('q') || '';
   const { keyword: query, type: prefixedType } = parseSearchQuery(rawQuery);
-  const activeTab = prefixedType === 'posts' && searchParams.get('type') === 'all' ? 'all' : prefixedType;
+  const activeTab = prefixedType === 'posts'
+    ? (searchParams.get('type') === 'posts' ? 'posts' : 'all')
+    : prefixedType;
 
   const { posts, searchPosts } = usePostStore();
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
@@ -57,7 +61,7 @@ export const SearchResultsPage: React.FC = () => {
   }, [cacheKey, query, postResults, communityResults, matchingPeople, postsLoading, communitiesLoading, isPeopleSearchLoading]);
 
   useEffect(() => {
-    if (searchRetry === 0 && lastSearchSnapshot?.cacheKey === cacheKey) {
+    if (searchRetry === 0 && !searchAt && lastSearchSnapshot?.cacheKey === cacheKey) {
       setPostResults(lastSearchSnapshot.postResults);
       setCommunityResults(lastSearchSnapshot.communityResults);
       setMatchingPeople(lastSearchSnapshot.matchingPeople);
@@ -92,7 +96,7 @@ export const SearchResultsPage: React.FC = () => {
       }
     }, 250);
     return () => { active = false; clearTimeout(timer); if (searchGeneration.current === generation) searchGeneration.current++; };
-  }, [cacheKey, query, activeTab, isAuthenticated, searchPosts, searchRetry]);
+  }, [cacheKey, query, activeTab, isAuthenticated, searchPosts, searchRetry, searchAt]);
 
   const currentPosts = postResults?.query === query ? postResults : null;
   const matchingPosts = (currentPosts?.ids || []).map(id => posts.find(post => post.id === id)).filter((post): post is Post => !!post);
@@ -114,7 +118,7 @@ export const SearchResultsPage: React.FC = () => {
   const setType = (type: SearchType | 'all') => {
     const params = new URLSearchParams(searchParams);
     params.set('q', formatSearchQuery(type === 'all' ? 'posts' : type, query));
-    if (type === 'all') params.set('type', 'all'); else params.delete('type');
+    if (type === 'posts') params.set('type', 'posts'); else params.delete('type');
     setSearchParams(params);
   };
 
@@ -145,24 +149,11 @@ export const SearchResultsPage: React.FC = () => {
     </nav>
     <div className="search-results-layout">
       <div className="search-results-main" aria-label="Kết quả tìm kiếm">
-        <div className="search-results-summary"><span>{loading ? 'Đang tìm kiếm…' : `${visibleResultsCount.toLocaleString('vi-VN')} kết quả`}</span>
-          <span>{activeTab === 'posts' ? 'Bài viết mới nhất' : activeTab === 'all' ? 'Theo từng loại nội dung' : activeTab === 'people' ? 'Username và tên hiển thị' : 'Tên và mô tả cộng đồng'}</span></div>
         {failed && <div role="alert" className="search-results-notice"><span>Không thể tải đầy đủ kết quả tìm kiếm.</span>
           <Button variant="secondary" size="sm" onClick={() => setSearchRetry(value => value + 1)}>Thử lại</Button></div>}
         {loading && <p role="status" className="sr-only">Đang tìm kiếm…</p>}
         {!query && <p className="search-results-notice">Nhập nội dung để tìm bài viết, u/tên để tìm người dùng hoặc c/tên để tìm cộng đồng.</p>}
         {!isAuthenticated && (activeTab === 'people' || activeTab === 'all') && <p className="search-results-notice"><Link to="/login">Đăng nhập</Link> để tìm hồ sơ. Bài viết và cộng đồng công khai vẫn có thể xem.</p>}
-        {showPosts && matchingPosts.length > 0 && <section aria-label="Bài viết">
-          {sectionHeading('Bài viết', 'posts')}
-          <div className="search-post-list">{matchingPosts.slice(0, activeTab === 'all' ? 5 : undefined).map(post => <SearchPostResult key={post.id} post={post} />)}</div>
-          {activeTab === 'posts' && (
-            <InfiniteScrollSentinel
-              hasMore={Boolean(currentPosts && !currentPosts.last)}
-              loading={postsLoading}
-              onLoadMore={loadMorePosts}
-            />
-          )}
-        </section>}
         {showCommunities && matchingCommunities.length > 0 && <section aria-label="Cộng đồng">
           {sectionHeading('Cộng đồng', 'communities')}
           {matchingCommunities.slice(0, activeTab === 'all' ? 3 : undefined).map(community => communityRow(community))}
@@ -173,6 +164,15 @@ export const SearchResultsPage: React.FC = () => {
             <Avatar src={person.avatarUrl || undefined} alt={person.displayName} size="md" />
             <div><h3>{person.displayName}</h3><span>u/{person.username}</span>{person.bio && <p>{person.bio}</p>}</div><ChevronRight size={18} />
           </Link>)}
+        </section>}
+        {showPosts && matchingPosts.length > 0 && <section aria-label="Bài viết">
+          <div className="search-section-heading"><h2>Bài viết</h2></div>
+          <div className="search-post-list">{matchingPosts.map(post => <SearchPostResult key={post.id} post={post} />)}</div>
+          <InfiniteScrollSentinel
+            hasMore={Boolean(currentPosts && !currentPosts.last)}
+            loading={postsLoading}
+            onLoadMore={loadMorePosts}
+          />
         </section>}
         {!!query && visibleResultsCount === 0 && !loading && !failed && (isAuthenticated || activeTab !== 'people') && <div className="search-results-empty"><Search size={28} /><h2>Không tìm thấy kết quả cho “{query}”</h2><p>Thử từ khóa khác hoặc kiểm tra lại chính tả.</p></div>}
       </div>
