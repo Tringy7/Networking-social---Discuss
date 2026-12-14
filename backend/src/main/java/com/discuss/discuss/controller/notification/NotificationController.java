@@ -60,4 +60,12 @@ public class NotificationController {
         notificationService.deleteCurrentUserReadNotifications();
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/{notificationId}")
+    public ResponseEntity<ApiResponse> deleteNotification(@PathVariable @Positive Long notificationId) {
+        if (!notificationService.deleteNotification(notificationId)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiResponse("Notification not found"));
+        }
+        return ResponseEntity.noContent().build();
+    }
 }

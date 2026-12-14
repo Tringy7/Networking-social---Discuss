@@ -43,3 +43,11 @@
 .notification-panel-list li + li { border-top:1px solid var(--border-color); }
 .notification-panel-list .notification-identity { width:32px; height:32px; }
 .notification-panel-list .notification-panel-copy time { margin-top:2px; }
+.notification-item-delete {
+  display:grid; place-items:center; width:26px; height:26px; flex-shrink:0;
+  border-radius:999px; color:var(--text-secondary); opacity:.65;
+  transition:background .15s ease, color .15s ease, opacity .15s ease;
+}
+.notification-item-delete:hover {
+  background:var(--bg-hover); color:var(--color-danger,#e5484d); opacity:1;
+}

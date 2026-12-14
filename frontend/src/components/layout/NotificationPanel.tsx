@@ -20,7 +20,7 @@ export default function NotificationPanel({ onClose, onDismiss }: {
   onClose: () => void;
   onDismiss: () => void;
 }) {
-  const { notifications, unreadCount: unread, markRead, markAllRead } = useNotificationStore();
+  const { notifications, unreadCount: unread, markRead, markAllRead, deleteNotification } = useNotificationStore();
   const notify = useToastStore((state) => state.addToast);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [saving, setSaving] = useState(false);
@@ -72,6 +72,16 @@ export default function NotificationPanel({ onClose, onDismiss }: {
             <time dateTime={item.createdAt}>{notificationTime(item.createdAt)}</time>
           </div>
           {!item.isRead && <><span className="notification-panel-dot" aria-hidden="true" /><span className="sr-only">Chưa đọc</span></>}
+          <button type="button" className="notification-item-delete" aria-label="Xóa thông báo" title="Xóa thông báo"
+            onClick={event => {
+              event.preventDefault();
+              event.stopPropagation();
+              void deleteNotification(item.id).catch((error: unknown) => {
+                notify(error instanceof Error ? error.message : 'Không thể xóa thông báo.', 'error');
+              });
+            }}>
+            <X size={14} aria-hidden="true" />
+          </button>
         </Link>
       </li>)}</ul> : <div className="notification-panel-empty" role="status">
         <span className="notification-empty-icon"><Bell size={19} strokeWidth={1.5} aria-hidden="true" /></span>
