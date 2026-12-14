@@ -17,7 +17,7 @@ export default function RightSidebar() {
       <div className="context-title"><h2>Đang được quan tâm</h2><Link to="/?tab=trending">Xem thêm <ArrowUpRight size={14} aria-hidden="true" /></Link></div>
       {trending.length ? trending.map((post) => <Link key={post.id} to={postPath(post)} className="context-story">
         <span className="context-story-icon"><Hash size={16} aria-hidden="true" /></span>
-        <div className="context-story-copy"><h3>{post.title}</h3><span>{post.commentCount} bình luận · {post.voteScore} điểm</span></div>
+        <div className="context-story-copy"><h3>{post.title}</h3><span>{post.commentCount} bình luận</span></div>
         <TrendingUp size={17} aria-hidden="true" />
       </Link>) : <p className="text-sm text-[var(--text-secondary)]">Chưa có thảo luận nổi bật.</p>}
     </section>

@@ -4,14 +4,13 @@ import { useToastStore } from '../../store/useToastStore';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import EditorialTabs from '../../components/ui/EditorialTabs';
 import { NotificationIcon, NotificationMessage } from '../../components/layout/NotificationIdentity';
-import ContextPanel from '../../components/layout/ContextPanel';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
-import { CheckCheck, Trash2 } from 'lucide-react';
+import { CheckCheck, Settings, Trash2, X } from 'lucide-react';
 
 export const NotificationsPage: React.FC = () => {
   const { addToast } = useToastStore();
-  const { notifications, unreadCount, hasMore, loadMore, hydrate, markRead, markAllRead, deleteReadNotifications } = useNotificationStore();
+  const { notifications, unreadCount, hasMore, loadMore, hydrate, markRead, markAllRead, deleteReadNotifications, deleteNotification } = useNotificationStore();
   const [loadingMore, setLoadingMore] = useState(false);
   const [markingAllRead, setMarkingAllRead] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -84,29 +83,38 @@ export const NotificationsPage: React.FC = () => {
           <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}
             disabled={markingAllRead || (!hasMore && !notifications.some(item => item.isRead))}
             leftIcon={<Trash2 size={16} />}>Xóa đã đọc</Button>
+          <Link to="/settings/notifications" title="Cài đặt thông báo" aria-label="Cài đặt thông báo"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors">
+            <Settings size={17} aria-hidden="true" />
+          </Link>
         </div>
       </header>
-      <div className="workspace-columns"><div className="workspace-primary">
-      <EditorialTabs label="Lọc thông báo" value={tab} onChange={setTab} options={[{id:'all',label:'Tất cả'},{id:'unread',label:`Chưa đọc (${unreadCount})`}]} />
-      {!!filtered.length && <div className="notification-list">{filtered.map((item) => <Link key={item.id}
-        to={item.targetUrl} data-notification-type={item.type}
-        onClick={() => { if (!item.isRead) void markAsRead(item.id); }} className={`notification-panel-item ${item.isRead ? '' : 'is-unread'}`}>
-        <NotificationIcon item={item} />
-        <div className="notification-panel-copy">
-          <NotificationMessage item={item} />
-          <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString('vi-VN', {day:'numeric',month:'short'})}</time>
-        </div>
-        {!item.isRead && <><span className="notification-panel-dot" aria-hidden="true" /><span className="sr-only">Chưa đọc</span></>}
-      </Link>)}</div>}
-      {hasMore && <Button variant="secondary" size="sm" isLoading={loadingMore} onClick={() => void showMore()}>Xem thêm</Button>}
-      {!filtered.length && !hasMore && <section className="editorial-empty">
-        <h2>{tab === 'unread' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo'}</h2>
-      </section>}
-      </div>
-      <ContextPanel title="Tổng quan thông báo" items={[
-        { label: 'Chưa đọc', value: unreadCount },
-        { label: 'Đang hiển thị', value: filtered.length },
-      ]}><Link to="/settings/notifications">Cài đặt thông báo</Link></ContextPanel>
+      <div className="workspace-primary">
+        <EditorialTabs label="Lọc thông báo" value={tab} onChange={setTab} options={[{ id: 'all', label: 'Tất cả' }, { id: 'unread', label: `Chưa đọc (${unreadCount})` }]} />
+        {!!filtered.length && <div className="notification-list">{filtered.map((item) => <Link key={item.id}
+          to={item.targetUrl} data-notification-type={item.type}
+          onClick={() => { if (!item.isRead) void markAsRead(item.id); }} className={`notification-panel-item ${item.isRead ? '' : 'is-unread'}`}>
+          <NotificationIcon item={item} />
+          <div className="notification-panel-copy">
+            <NotificationMessage item={item} />
+            <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' })}</time>
+          </div>
+          {!item.isRead && <><span className="notification-panel-dot" aria-hidden="true" /><span className="sr-only">Chưa đọc</span></>}
+          <button type="button" className="notification-item-delete" aria-label="Xóa thông báo" title="Xóa thông báo"
+            onClick={event => {
+              event.preventDefault();
+              event.stopPropagation();
+              void deleteNotification(item.id).catch((error: unknown) => {
+                addToast(error instanceof Error ? error.message : 'Không thể xóa thông báo.', 'error');
+              });
+            }}>
+            <X size={14} aria-hidden="true" />
+          </button>
+        </Link>)}</div>}
+        {hasMore && <Button variant="secondary" size="sm" isLoading={loadingMore} onClick={() => void showMore()}>Xem thêm</Button>}
+        {!filtered.length && !hasMore && <section className="editorial-empty">
+          <h2>{tab === 'unread' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo'}</h2>
+        </section>}
       </div>
       {confirmClear && <Modal isOpen title="Xóa thông báo đã đọc?"
         description="Thao tác này sẽ xóa tất cả thông báo đã đọc, kể cả ở các trang chưa mở."

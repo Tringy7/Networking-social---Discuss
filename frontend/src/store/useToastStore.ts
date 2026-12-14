@@ -15,6 +15,8 @@ interface ToastState {
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   addToast: (message, type = 'success') => {
+    // Expected cancellation error from in-flight requests when logging out or switching accounts.
+    if (type === 'error' && message === 'Phiên đăng nhập đã thay đổi.') return;
     const id = Math.random().toString(36).substring(2, 9);
     set((state) => ({ toasts: [...state.toasts, { id, message, type }] }));
     setTimeout(() => {

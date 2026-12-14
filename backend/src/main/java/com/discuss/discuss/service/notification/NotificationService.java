@@ -8,6 +8,7 @@ import com.discuss.discuss.entity.User;
 import com.discuss.discuss.entity.UserProfile;
 import com.discuss.discuss.enums.NotificationType;
 import com.discuss.discuss.mapper.page.PageMapper;
+import com.discuss.discuss.repository.CommunityRepository;
 import com.discuss.discuss.repository.NotificationRepository;
 import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
@@ -31,6 +32,7 @@ public class NotificationService {
             NotificationType.CHAT_REQUEST_RECEIVED, NotificationType.CHAT_MESSAGE_RECEIVED);
 
     private final NotificationRepository repository;
+    private final CommunityRepository communityRepository;
     private final UserService userService;
     private final PageMapper pageMapper;
     private final MinioService minioService;
@@ -80,6 +82,16 @@ public class NotificationService {
         }
     }
 
+    @Transactional
+    public boolean deleteNotification(Long id) {
+        Long recipientId = userService.getCurrentUser().getId();
+        if (repository.deleteByIdAndRecipientId(id, recipientId) > 0) {
+            publisher.publishEvent(new NotificationPublisher.Changed(recipientId, null));
+            return true;
+        }
+        return false;
+    }
+
     private List<NotificationType> excludedTypes(List<NotificationType> exclude) {
         EnumSet<NotificationType> types = EnumSet.copyOf(LEGACY_CHAT_TYPES);
         if (exclude != null) types.addAll(exclude);
@@ -94,9 +106,15 @@ public class NotificationService {
         Actor actorResponse = new NotificationResponseDTO.Actor(actor.getUsername(),
                 displayName == null || displayName.isBlank() ? actor.getUsername() : displayName,
                 avatar == null ? null : minioService.buildFileUrl(avatar));
+        String communityAvatarUrl = null;
+        if (notification.getCommunityName() != null && !notification.getCommunityName().isBlank()) {
+            communityAvatarUrl = communityRepository.findByName(notification.getCommunityName())
+                    .map(community -> community.getInfo() == null ? null : minioService.buildFileUrl(community.getInfo().getAvatar()))
+                    .orElse(null);
+        }
         return new NotificationResponseDTO(notification.getId(), notification.getType(), actorResponse,
                 notification.getPostId(), notification.getCommentId(), notification.getReadAt() != null,
                 notification.getCreatedAt(), notification.getCommunityName(), notification.getReportId(),
-                notification.getReportTargetType(), notification.getReportStatus());
+                notification.getReportTargetType(), notification.getReportStatus(), communityAvatarUrl);
     }
 }

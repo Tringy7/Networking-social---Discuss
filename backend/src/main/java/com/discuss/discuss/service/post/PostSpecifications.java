@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Collection;
 
 @Component
 public class PostSpecifications {
@@ -46,6 +47,85 @@ public class PostSpecifications {
 
     public Specification<Post> buildSavedSpecification(User user, String search) {
         return visibleTo(user).and(savedBy(user)).and(matchesText(search));
+    }
+
+    public Specification<Post> buildJoinedRandomFeed(User user, long seed, Collection<Long> excluded) {
+        return visibleTo(user).and(memberOf(user)).and(notInIds(excluded)).and(randomOrder(seed));
+    }
+
+    public Specification<Post> buildJoinedRandomFeed(User user, long seed, LocalDateTime before) {
+        return visibleTo(user).and(memberOf(user)).and(createdBefore(before)).and(randomOrder(seed));
+    }
+
+    public Specification<Post> buildJoinedRecentFeed(User user, LocalDateTime since, Collection<Long> excluded) {
+        return visibleTo(user).and(memberOf(user)).and(createdSince(since)).and(notInIds(excluded)).and(recentOrder());
+    }
+
+    public Specification<Post> buildJoinedRecentFeed(User user, LocalDateTime since, LocalDateTime until) {
+        return visibleTo(user).and(memberOf(user)).and(createdSince(since)).and(createdBefore(until)).and(recentOrder());
+    }
+
+    public Specification<Post> buildPublicOutsideJoinedRecentFeed(User user, LocalDateTime since, Collection<Long> excluded) {
+        return visibleTo(user).and(outsideMemberOf(user)).and(createdSince(since)).and(notInIds(excluded)).and(recentOrder());
+    }
+
+    public Specification<Post> buildPublicOutsideJoinedRecentFeed(User user, LocalDateTime since, LocalDateTime until) {
+        return visibleTo(user).and(outsideMemberOf(user)).and(createdSince(since)).and(createdBefore(until)).and(recentOrder());
+    }
+
+    public Specification<Post> buildVisibleFillFeed(User user, Collection<Long> excluded) {
+        return visibleTo(user).and(notInIds(excluded)).and(recentOrder());
+    }
+
+    private Specification<Post> memberOf(User user) {
+        return (post, query, cb) -> {
+            Subquery<Long> membership = query.subquery(Long.class);
+            Root<CommunityMember> member = membership.from(CommunityMember.class);
+            membership.select(member.get("id")).where(cb.equal(member.get("community"), post.get("community")),
+                    cb.equal(member.get("user").get("id"), user.getId()),
+                    cb.equal(member.get("status"), MembershipStatus.ACTIVE));
+            return cb.or(cb.exists(membership), cb.equal(post.get("community").get("owner").get("id"), user.getId()));
+        };
+    }
+
+    private Specification<Post> outsideMemberOf(User user) {
+        return (post, query, cb) -> {
+            Subquery<Long> membership = query.subquery(Long.class);
+            Root<CommunityMember> member = membership.from(CommunityMember.class);
+            membership.select(member.get("id")).where(cb.equal(member.get("community"), post.get("community")),
+                    cb.equal(member.get("user").get("id"), user.getId()),
+                    cb.equal(member.get("status"), MembershipStatus.ACTIVE));
+            return cb.and(cb.equal(post.get("community").get("visibility"), CommunityVisibility.PUBLIC),
+                    cb.not(cb.exists(membership)),
+                    cb.or(cb.isNull(post.get("community").get("owner")),
+                            cb.notEqual(post.get("community").get("owner").get("id"), user.getId())));
+        };
+    }
+
+    private Specification<Post> createdSince(LocalDateTime since) {
+        return (post, query, cb) -> cb.greaterThanOrEqualTo(post.get("createdAt"), since);
+    }
+
+    private Specification<Post> createdBefore(LocalDateTime until) {
+        return (post, query, cb) -> cb.lessThan(post.get("createdAt"), until);
+    }
+
+    private Specification<Post> notInIds(Collection<Long> excluded) {
+        return (post, query, cb) -> excluded.isEmpty() ? cb.conjunction() : cb.not(post.get("id").in(excluded));
+    }
+
+    private Specification<Post> randomOrder(long seed) {
+        return (post, query, cb) -> {
+            if (query.getResultType() != Long.class) query.orderBy(cb.asc(cb.function("rand", Double.class, cb.literal(seed))));
+            return null;
+        };
+    }
+
+    private Specification<Post> recentOrder() {
+        return (post, query, cb) -> {
+            if (query.getResultType() != Long.class) query.orderBy(cb.desc(post.get("createdAt")), cb.desc(post.get("id")));
+            return null;
+        };
     }
 
     public Specification<Post> buildTrashSpecification(User user) {
@@ -75,6 +155,12 @@ public class PostSpecifications {
 
     /** Post đã đăng, community còn hoạt động, và (community public hoặc currentUser là memberRoot active). */
     private Specification<Post> visibleTo(User currentUser) {
+        if (currentUser == null) {
+            return (postRoot, criteriaQuery, criteriaBuilder) -> criteriaBuilder.and(
+                    criteriaBuilder.equal(postRoot.get("status"), PostStatus.PUBLISHED),
+                    criteriaBuilder.equal(postRoot.get("community").get("status"), CommunityStatus.ACTIVE),
+                    criteriaBuilder.equal(postRoot.get("community").get("visibility"), CommunityVisibility.PUBLIC));
+        }
         return (postRoot, criteriaQuery, criteriaBuilder) -> {
             Subquery<Long> membershipQuery = criteriaQuery.subquery(Long.class);
             Root<CommunityMember> memberRoot = membershipQuery.from(CommunityMember.class);
@@ -101,7 +187,7 @@ public class PostSpecifications {
                 ? criteriaBuilder.conjunction() : criteriaBuilder.equal(postRoot.get("user").get("username"), username);
     }
 
-    /** Tìm trong title và nội dung Markdown. */
+    /** Tìm theo tiêu đề bài viết. */
     private Specification<Post> matchesText(String searchKeyword) {
         if (searchKeyword == null || searchKeyword.isBlank()) {
             return (root, query, cb) -> cb.conjunction();
@@ -113,8 +199,7 @@ public class PostSpecifications {
 
             contentQuery.select(contentRoot.get("id")).where(
                     criteriaBuilder.equal(contentRoot.get("post"), postRoot),
-                    criteriaBuilder.or(criteriaBuilder.like(criteriaBuilder.lower(contentRoot.get("title")), searchPattern, '!'),
-                            criteriaBuilder.like(criteriaBuilder.lower(contentRoot.get("content")), searchPattern, '!')));
+                    criteriaBuilder.like(criteriaBuilder.lower(contentRoot.get("title")), searchPattern, '!'));
             return criteriaBuilder.exists(contentQuery);
         };
     }

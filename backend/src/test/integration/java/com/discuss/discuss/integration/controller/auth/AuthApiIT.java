@@ -426,7 +426,8 @@ class AuthApiIT {
                     UserRepository.class, UserPrivacySettingsRepository.class,
                     AuthSessionRepository.class, RefreshTokenRepository.class
             }))
-    @Import({AuthController.class, SecurityConfiguration.class, CustomAuthenticationEntryPoint.class,
+    @Import({AuthController.class, PasswordController.class, AuthSessionController.class,
+            SecurityConfiguration.class, CustomAuthenticationEntryPoint.class,
             CustomAccessDeniedHandler.class, GlobalExceptionHandler.class, AuthMapper.class, CookieUtil.class,
             LocalAuthService.class, TokenService.class, JwtService.class, SessionTokenValidator.class,
             SocialAuthService.class, SocialAuthProviderFactory.class, UserDetails.class,

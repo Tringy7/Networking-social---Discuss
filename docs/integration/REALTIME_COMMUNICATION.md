@@ -4,14 +4,14 @@ Hai endpoint dùng WebSocket gốc của Spring, không phải STOMP hoặc Sock
 
 | Kênh | Client → server | Server → client | Đối soát dữ liệu |
 | --- | --- | --- | --- |
-| /notifications/events | Không nhận lệnh nghiệp vụ; text từ client bị đóng | ready; notification.created với notificationId; notification.changed | REST summary/list |
+| /notifications/events | feed.subscribe / feed.unsubscribe; community.subscribe / community.unsubscribe theo communityName; backend kiểm tra quyền đọc | ready; community.subscribed / community.subscription.denied; post.created theo cộng đồng; notification.created với notificationId; notification.changed | REST feed/community posts và notification summary/list |
 | /chat/events | chat.send với conversationId và message gồm text/clientId/replyToId | ready; chat.send.result; chat-message; chat-read; chat | REST thread/history/read |
 
 ## Notification
 
 NotificationEvents lưu event bắt buộc trong transaction nghiệp vụ. Dispatcher nhận sự kiện sau commit để đánh thức worker, kèm lịch recovery quét event còn chờ. Worker xử lý batch 25, khóa event, kiểm tra người nhận và lưu notification/hoàn tất event trong transaction. Khi lỗi, transaction đó rollback và transaction khác ghi retry; lần thứ 5 chuyển FAILED. Lịch retry tăng từ 5 giây theo lũy thừa hai.
 
-NotificationPublisher nhận sự kiện sau commit và phát tín hiệu. connectNotificationEvents chờ ready, gộp cập nhật 150 ms, timeout handshake 10 giây và reconnect backoff tới 30 giây có jitter. Socket chỉ báo thay đổi; UI tải dữ liệu REST rồi cập nhật store. Event CHAT_REQUESTED/CHAT_MESSAGE_SENT cũ được worker hoàn tất mà không tạo notification mới.
+NotificationPublisher nhận sự kiện sau commit và phát tín hiệu. connectNotificationEvents chờ ready, gộp cập nhật notification 150 ms, timeout handshake 10 giây và reconnect backoff tới 30 giây có jitter; feed/community subscription được gửi lại khi kết nối lại. Trang chủ tab “Cho bạn” gửi feed.subscribe; trang cộng đồng gửi community.subscribe. Backend chỉ phát bài thuộc cộng đồng ACTIVE mà user được xem: cộng đồng PUBLIC cho user đăng nhập, PRIVATE yêu cầu owner hoặc membership ACTIVE. Quyền được kiểm tra lại trước khi phát post.created. Trang chủ dùng sự kiện để tự tải lô 10 bài theo quy tắc 5/3/2 và nối xuống cuối feed; socket không mang nội dung bài. Event CHAT_REQUESTED/CHAT_MESSAGE_SENT cũ được worker hoàn tất mà không tạo notification mới.
 
 ## Chat
 

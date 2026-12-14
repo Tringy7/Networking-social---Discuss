@@ -1,23 +1,20 @@
-.trash-post-list { display: grid; gap: 24px; }
-.trash-post { min-width: 0; border: 1px solid var(--border-color); border-radius: var(--radius-panel); background: var(--bg-surface); overflow: hidden; }
-.trash-post-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 24px; }
-.trash-post-summary { min-width: 0; display: grid; gap: 10px; }
-.trash-post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 13px; }
-.trash-post-status { border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 7px; font-size: 12px; color: var(--text-muted); }
-.trash-post-title { font-size: 18px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
-.trash-post-date { color: var(--text-muted); font-size: 12px; }
-.trash-post-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; border-top: 1px solid var(--border-color); background: var(--bg-main); }
-.trash-post-actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
-.trash-post-actions button:hover { color: var(--text-primary); }
-.trash-post-actions button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
-.trash-post-actions p { color: var(--text-muted); font-size: 12px; }
-.trash-post-preview { padding: 24px; border-top: 1px solid var(--border-color); }
-.trash-preview-label { margin-bottom: 20px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.trash-page-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+.trash-profile-link { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--text-secondary); transition: color 140ms, background-color 140ms, border-color 140ms; }
+.trash-profile-link:hover { color: var(--text-primary); background: var(--bg-hover); border-color: var(--border-hover); }
+.trash-empty { display: grid; justify-items: center; gap: 10px; padding: 48px 16px; border: 1px dashed var(--border-color); border-radius: var(--radius-panel); color: var(--text-secondary); font-size: 14px; }
+.trash-post-list { display: grid; gap: 12px; }
+.trash-post { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; padding: 16px 18px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-surface); cursor: pointer; transition: border-color 150ms, background-color 150ms, box-shadow 150ms; }
+.trash-post:hover { border-color: var(--border-hover); background: var(--bg-main); box-shadow: 0 2px 8px rgb(0 0 0 / 4%); }
+.trash-post-body { min-width: 0; display: grid; gap: 6px; }
+.trash-post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.trash-post-community { font-weight: 600; color: var(--text-primary); }
+.trash-post-status { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-danger) 30%, transparent); background: color-mix(in srgb, var(--color-danger) 12%, transparent); color: var(--color-danger); font-size: 11px; font-weight: 650; }
+.trash-post-date { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.trash-post-title { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 650; color: var(--text-primary); overflow-wrap: anywhere; }
+.trash-post-title a:hover { color: var(--color-orange-ink); text-decoration: underline; text-underline-offset: 3px; }
+.trash-post-mod-note { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+.trash-post-right { flex: none; }
 @media (max-width: 600px) {
-  .trash-post-header { flex-direction: column; gap: 16px; padding: 16px; }
-  .trash-post-header > button { min-height: 44px; }
-  .trash-post-actions { padding: 8px 16px; }
-  .trash-post-actions button { min-height: 44px; }
-  .trash-post-preview { padding: 16px; }
-  .trash-post-title { font-size: 16px; }
+  .trash-post { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
+  .trash-post-right button { width: 100%; }
 }

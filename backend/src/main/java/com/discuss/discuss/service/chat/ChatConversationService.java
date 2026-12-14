@@ -10,6 +10,7 @@ import com.discuss.discuss.mapper.chat.ChatMapper;
 import com.discuss.discuss.repository.chat.ConversationMemberRepository;
 import com.discuss.discuss.repository.chat.MessageRepository;
 import com.discuss.discuss.repository.chat.UserBlockRepository;
+import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -33,6 +34,7 @@ public class ChatConversationService {
     private final ChatUpdates updates;
     private final ChatAccess access;
     private final ChatChangePublisher changes;
+    private final MinioService minio;
 
     public List<ChatThreadResponseDTO> listConversations() {
         long actor = users.getCurrentUser().getId();
@@ -96,8 +98,9 @@ public class ChatConversationService {
         }
         User peerUser = users.getById(peer);
         UserProfile profile = peerUser.getProfile();
+        String peerAvatar = profile == null ? null : minio.buildFileUrl(profile.getAvatar());
         return mapper.toThread(membership, request, peerUser.getUsername(), profile == null ? null : profile.getDisplayName(),
-                incoming, blocked, blocks.findByBlockerIdAndBlockedId(actor, peer).isPresent(),
+                peerAvatar, incoming, blocked, blocks.findByBlockerIdAndBlockedId(actor, peer).isPresent(),
                 !blocked && request.getConversationStatus() == ChatRequest.Status.ACCEPTED && updates.isUserOnline(peer),
                 messages.countUnread(membership.getConversationId(), actor, ChatAccess.getLastReadMessageId(membership)),
                 ChatAccess.getLastReadMessageId(access.requirePeerMembership(request, actor)), preview);

@@ -6,7 +6,6 @@ import com.discuss.discuss.exception.community.CommunityErrorCode;
 import com.discuss.discuss.exception.community.CommunityException;
 import com.discuss.discuss.mapper.page.PageMapper;
 import com.discuss.discuss.repository.*;
-import com.discuss.discuss.service.community.*;
 import com.discuss.discuss.service.notification.NotificationEvents;
 import com.discuss.discuss.service.user.UserService;
 import org.junit.jupiter.api.Test;
@@ -406,7 +405,7 @@ class CommunityMemberServiceTest {
 
     private void currentContext() {
         when(users.getCurrentUser()).thenReturn(actor);
-        when(support.getActiveCommunityForMembership("java")).thenReturn(community);
+        when(support.getActiveCommunity("java")).thenReturn(community);
     }
 
     private void managementContext() {

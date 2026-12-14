@@ -7,12 +7,9 @@ import com.discuss.discuss.exception.community.*;
 import com.discuss.discuss.mapper.community.*;
 import com.discuss.discuss.mapper.page.PageMapper;
 import com.discuss.discuss.repository.CommunityRepository;
-import com.discuss.discuss.service.community.*;
 import com.discuss.discuss.service.notification.NotificationEvents;
 import com.discuss.discuss.service.user.UserService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
@@ -79,7 +76,7 @@ class CommunityServiceTest {
     @Test
     void updateCommunityRequiresOwnerAndReturnsUpdatedInformation() {
         when(users.getCurrentUser()).thenReturn(owner);
-        when(support.getActiveCommunityForMembership("java")).thenReturn(community);
+        when(support.getActiveCommunity("java")).thenReturn(community);
         var request = new UpdateCommunityRequestDTO();
         var details = new CommunityInfo();
         when(info.updateInfo(community, request)).thenReturn(details);
@@ -93,7 +90,7 @@ class CommunityServiceTest {
     @Test
     void updateCommunityDoesNotWriteWhenOwnerPermissionIsDenied() {
         when(users.getCurrentUser()).thenReturn(owner);
-        when(support.getActiveCommunityForMembership("java")).thenReturn(community);
+        when(support.getActiveCommunity("java")).thenReturn(community);
         doThrow(new CommunityException(CommunityErrorCode.OWNER_REQUIRED)).when(authorization).requireOwner(community, owner);
         assertError(() -> service.updateCommunity("java", new UpdateCommunityRequestDTO()), CommunityErrorCode.OWNER_REQUIRED);
         verifyNoInteractions(info);
@@ -103,7 +100,7 @@ class CommunityServiceTest {
     void getCommunityMembersRequiresMembershipForPrivateCommunity() {
         community.setVisibility(CommunityVisibility.PRIVATE);
         when(support.getCommunityByNameAndStatusActive("java")).thenReturn(community);
-        when(users.getCurrentUser()).thenReturn(owner);
+        when(users.getCurrentUserOrNull()).thenReturn(owner);
         when(members.getCommunityMembers(community, CommunityRole.MODERATOR, pageable)).thenReturn(Page.empty(pageable));
         assertThat(service.getCommunityMembers(pageable, "java", CommunityRole.MODERATOR).getContent()).isEmpty();
         verify(authorization).requireMembership(community, owner);
@@ -113,7 +110,7 @@ class CommunityServiceTest {
     void getCommunityDetailShowsCurrentRoleAndPendingPrivateRequest() {
         community.setVisibility(CommunityVisibility.PRIVATE);
         when(support.getCommunityByName("java")).thenReturn(community);
-        when(users.getCurrentUser()).thenReturn(owner);
+        when(users.getCurrentUserOrNull()).thenReturn(owner);
         when(mapper.toDetail(community, null, 0L)).thenReturn(new CommunityDetailResponseDTO());
         when(members.hasPendingJoinRequest(community, owner)).thenReturn(true);
         var result = service.getCommunityDetail("java");
@@ -141,9 +138,9 @@ class CommunityServiceTest {
 
     @Test
     void getCommunitiesByCategorySlugPreservesCategoryAndActiveFilter() {
-        when(repository.findAllByCategorySlug("tech", CommunityStatus.ACTIVE, pageable)).thenReturn(Page.empty(pageable));
+        when(repository.findAllByInfo_Category_SlugAndStatus("tech", CommunityStatus.ACTIVE, pageable)).thenReturn(Page.empty(pageable));
         assertThat(service.getCommunitiesByCategorySlug("tech", pageable).getContent()).isEmpty();
-        verify(repository).findAllByCategorySlug("tech", CommunityStatus.ACTIVE, pageable);
+        verify(repository).findAllByInfo_Category_SlugAndStatus("tech", CommunityStatus.ACTIVE, pageable);
     }
 
     @Test

@@ -17,10 +17,11 @@ import { MessageSquare, Bookmark, Share2, Pin } from 'lucide-react';
 interface PostCardProps {
   post: Post;
   showCommunity?: boolean;
+  showPinned?: boolean;
   onTogglePin?: () => void;
   pinDisabled?: boolean;
 }
-export default function PostCard({ post, onTogglePin, pinDisabled }: PostCardProps) {
+export default function PostCard({ post, showPinned = false, onTogglePin, pinDisabled }: PostCardProps) {
   const navigate = useNavigate();
   const { toggleSave, openEditModal, deletePost } = usePostStore();
   const addToast = useToastStore((state) => state.addToast);
@@ -28,7 +29,6 @@ export default function PostCard({ post, onTogglePin, pinDisabled }: PostCardPro
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [savePending, setSavePending] = useState(false);
   const handleSaveClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -68,11 +68,26 @@ export default function PostCard({ post, onTogglePin, pinDisabled }: PostCardPro
   };
 
   const date = new Date(post.createdAt);
-  const elapsedHours = Math.max(0, Math.floor((Date.now() - date.getTime()) / 3_600_000));
-  const time = Number.isNaN(date.getTime()) ? '' : elapsedHours < 1 ? 'Vừa xong' : elapsedHours < 24 ? `${elapsedHours} giờ trước` : date.toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
+  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  const elapsedMinutes = Math.floor(elapsedSeconds / 60);
+  const elapsedHours = Math.floor(elapsedMinutes / 60);
+  const elapsedDays = Math.floor(elapsedHours / 24);
+  const time = Number.isNaN(date.getTime())
+    ? ''
+    : elapsedSeconds < 60
+      ? 'Vừa xong'
+      : elapsedMinutes < 60
+        ? `${elapsedMinutes} phút trước`
+        : elapsedHours < 24
+          ? `${elapsedHours} giờ trước`
+          : elapsedDays < 7
+            ? `${elapsedDays} ngày trước`
+            : date.toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
+
+  const isPinnedVisible = showPinned && Boolean(post.pinned);
 
   return <>
-    <article className="discussion-row" aria-labelledby={`post-title-${post.id}`}>
+    <article className={`discussion-row${isPinnedVisible ? ' discussion-row--pinned' : ''}`} aria-labelledby={`post-title-${post.id}`}>
       <div className="discussion-byline">
         <Link to={`/c/${post.communityName}`} className="post-author-avatar" aria-label={`Cộng đồng c/${post.communityName}`}>
           <Avatar src={post.communityAvatar} alt={post.communityDisplayName || post.communityName} size="sm" />
@@ -81,7 +96,7 @@ export default function PostCard({ post, onTogglePin, pinDisabled }: PostCardPro
           <div className="post-community-line">
             <Link className="byline-community" to={`/c/${post.communityName}`}><span>c/{post.communityName}</span></Link>
             <span className="post-byline-time"><span aria-hidden="true">·</span> <time dateTime={post.createdAt} title={date.toLocaleString('vi-VN')}>{time}</time></span>
-            {post.pinned && <span className="post-pinned"><Pin size={12} />Ghim</span>}
+            {isPinnedVisible && <span className="post-pinned"><Pin size={12} fill="currentColor" aria-hidden="true" />Đã ghim</span>}
           </div>
           <div className="post-author-line">
             <Link to={`/u/${post.author.username}`}>u/{post.author.username}</Link>
@@ -94,14 +109,24 @@ export default function PostCard({ post, onTogglePin, pinDisabled }: PostCardPro
       </div>
       <div className="min-w-0">
         <h2 id={`post-title-${post.id}`} className="discussion-title"><Link to={postPath(post)}>{post.title}</Link></h2>
-        <div className={`post-content-divider${expanded ? '' : ' max-h-[420px] overflow-hidden'}`}><PostBody post={post} /></div>
-        {(post.content.length > 180 || (post.media?.length || 0) > 0) && <button type="button" className="discussion-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Thu gọn' : 'Xem thêm'}</button>}
+        <div className="post-card-body">
+          <PostBody post={post} compact hideContent />
+        </div>
       </div>
       <div className="discussion-actions">
         <PostVotes post={post} />
-        <Link to={`${postPath(post)}#comments`} className="discussion-action" aria-label={`${post.commentCount} bình luận`}><MessageSquare /><span>{post.commentCount}</span><span className="hidden sm:inline">bình luận</span></Link>
-        <button type="button" className="discussion-action ml-auto" onClick={handleSaveClick} aria-pressed={post.isSaved} disabled={savePending || !POST_INTERACTIONS_AVAILABLE} title={!POST_INTERACTIONS_AVAILABLE ? "Chưa hỗ trợ lưu bài" : undefined} aria-label={post.isSaved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}><Bookmark fill={post.isSaved ? 'currentColor' : 'none'} /><span className="hidden sm:inline">{post.isSaved ? 'Đã lưu' : 'Lưu'}</span></button>
-        <button type="button" className="discussion-action" onClick={handleShareClick} aria-label="Sao chép liên kết bài viết"><Share2 /><span className="hidden sm:inline">Chia sẻ</span></button>
+        <Link to={postPath(post)} className="discussion-action" aria-label={`${post.commentCount} bình luận`}>
+          <MessageSquare />
+          <span>{post.commentCount.toLocaleString('vi-VN')}</span>
+        </Link>
+        <button type="button" className="discussion-action" onClick={handleSaveClick} aria-pressed={post.isSaved} disabled={savePending || !POST_INTERACTIONS_AVAILABLE} title={!POST_INTERACTIONS_AVAILABLE ? "Chưa hỗ trợ lưu bài" : undefined} aria-label={post.isSaved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}>
+          <Bookmark fill={post.isSaved ? 'currentColor' : 'none'} />
+          <span>{post.isSaved ? 'Đã lưu' : 'Lưu'}</span>
+        </button>
+        <button type="button" className="discussion-action" onClick={handleShareClick} aria-label="Sao chép liên kết bài viết">
+          <Share2 />
+          <span>Chia sẻ</span>
+        </button>
       </div>
     </article>
     <ConfirmDialog isOpen={isDeleteOpen} onClose={() => { if (!deletePending) setIsDeleteOpen(false); }}

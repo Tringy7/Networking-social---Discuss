@@ -4,6 +4,9 @@ import { login } from '../../support/pages/login';
 test('creates a public community through the wizard and persists its owner', async ({ page }) => {
   await login(page, 'browser_alice');
   await page.goto('/communities/create');
+  await expect(page.getByText('Đang tải danh mục…')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Technology', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tiếp tục', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
   await page.getByRole('button', { name: /Công khai/ }).click();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();

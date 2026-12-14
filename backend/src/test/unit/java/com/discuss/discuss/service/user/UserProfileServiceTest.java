@@ -77,7 +77,7 @@ class UserProfileServiceTest {
         var settings = UserPrivacySettings.builder().user(user).showLocation(true).showDateOfBirth(true).build();
         when(profiles.findByUser(user)).thenReturn(Optional.of(profile));
         when(privacy.findByUser(user)).thenReturn(Optional.of(settings));
-        var request = new UpdateProfileRequestDTO(" Alice ", null, null, null, " Saigon ", null, false);
+        var request = new UpdateProfileRequestDTO(" Alice ", null, null, null, " Saigon ", null, null, null, null, false);
         var result = service.updateMyProfile(request);
         assertThat(profile.getDisplayName()).isEqualTo("Alice");
         assertThat(profile.getBio()).isEqualTo("Keep bio");
@@ -92,7 +92,7 @@ class UserProfileServiceTest {
     @Test
     void updateMyProfileCreatesMissingProfileAndPrivacyForCurrentUser() {
         when(users.getCurrentUser()).thenReturn(user);
-        service.updateMyProfile(new UpdateProfileRequestDTO("Alice", "", null, null, null, false, true));
+        service.updateMyProfile(new UpdateProfileRequestDTO("Alice", "", null, null, null, null, null, null, false, true));
         verify(profiles).save(argThat(p -> p.getUser() == user && p.getDisplayName().equals("Alice") && p.getBio().isEmpty()));
         verify(privacy).save(argThat(p -> p.getUser() == user && !p.isShowDateOfBirth() && p.isShowLocation()));
     }

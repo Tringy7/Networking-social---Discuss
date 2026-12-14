@@ -9,8 +9,6 @@ import com.discuss.discuss.enums.UserRole;
 import com.discuss.discuss.repository.UserPrivacySettingsRepository;
 import com.discuss.discuss.support.AbstractApiIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
@@ -51,14 +49,13 @@ class UserControllerIT extends AbstractApiIntegrationTest {
         assertThat(privacy.findByUser(other)).isEmpty();
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/users/me", "/user/me"})
-    void profileEditIsVisibleToItsOwner(String path) throws Exception {
+    @Test
+    void profileEditIsVisibleToItsOwner() throws Exception {
         User owner = user(UserRole.USER);
-        mvc.perform(body(patch(path + "/profile").with(as(owner)), """
+        mvc.perform(body(patch("/users/me/profile").with(as(owner)), """
                 {"displayName":"Trí Discuss","bio":"A short introduction"}
                 """)).andExpect(status().isOk());
-        mvc.perform(get(path).with(as(owner))).andExpect(status().isOk())
+        mvc.perform(get("/users/me").with(as(owner))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value(owner.getUsername()))
                 .andExpect(jsonPath("$.profile.displayName").value("Trí Discuss"))
                 .andExpect(jsonPath("$.profile.bio").value("A short introduction"));
@@ -71,13 +68,10 @@ class UserControllerIT extends AbstractApiIntegrationTest {
         Community own = community(viewer, CommunityVisibility.PUBLIC);
         community(other, CommunityVisibility.PUBLIC);
 
-        for (String path : List.of("/users/by-username/{name}", "/user/{name}")) {
-            mvc.perform(get(path, other.getUsername()).with(as(viewer))).andExpect(status().isOk())
-                    .andExpect(jsonPath("$.username").value(other.getUsername()))
-                    .andExpect(jsonPath("$.email").doesNotExist());
-        }
-        for (String path : List.of("/users/me/communities/owned", "/users/me/communities/joined",
-                "/user/me/owned", "/user/me/joined")) {
+        mvc.perform(get("/users/by-username/{name}", other.getUsername()).with(as(viewer))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(other.getUsername()))
+                .andExpect(jsonPath("$.email").doesNotExist());
+        for (String path : List.of("/users/me/communities/owned", "/users/me/communities/joined")) {
             mvc.perform(get(path).with(as(viewer))).andExpect(status().isOk())
                     .andExpect(jsonPath("$.totalElements").value(1))
                     .andExpect(jsonPath("$.content[0].name").value(own.getName()));
@@ -88,12 +82,11 @@ class UserControllerIT extends AbstractApiIntegrationTest {
     void avatarAndBannerEndpointsAcceptMultipartForTheCurrentUser() throws Exception {
         User viewer = user(UserRole.USER);
         var file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1, 2, 3});
-        for (String path : List.of("/users/me/avatar", "/user/me/avatar",
-                "/users/me/banner", "/user/me/banner")) {
+        for (String path : List.of("/users/me/avatar", "/users/me/banner")) {
             mvc.perform(multipart(HttpMethod.PUT, path).file(file).with(as(viewer)))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.username").value(viewer.getUsername()));
         }
-        verify(images, org.mockito.Mockito.times(2)).setAvatarForUser(file);
-        verify(images, org.mockito.Mockito.times(2)).setBannerForUser(file);
+        verify(images).setAvatarForUser(file);
+        verify(images).setBannerForUser(file);
     }
 }

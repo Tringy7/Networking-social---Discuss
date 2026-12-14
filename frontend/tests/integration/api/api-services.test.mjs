@@ -171,3 +171,33 @@ test('preserves comment list, reply, edit, delete and vote API requests', async 
   assert.deepEqual(JSON.parse(calls[1].body), { postId: '3', content: 'Phản hồi', parentId: '7' });
   assert.deepEqual(JSON.parse(calls[2].body), { content: 'Đã sửa' });
 });
+
+test('maps chat moderation, reactions, read state, privacy, and attachment URLs to their API routes', async (context) => {
+  const calls = mockRequests(context);
+  await modules.chatService.blockUserForChat('alice/one');
+  await modules.chatService.unblockUserForChat('alice/one');
+  await modules.chatService.setMessageReaction(4, 9, '💙');
+  await modules.chatService.removeMessageReaction(4, 9);
+  await modules.chatService.editMessage(4, 9, 'updated');
+  await modules.chatService.hideMessageForCurrentUser(4, 9);
+  await modules.chatService.recallMessageForEveryone(4, 9);
+  await modules.chatService.markConversationAsRead(4, 9);
+  await modules.chatService.updateConversationPreferences(4, { pinned: true, muted: true });
+  await modules.chatService.getChatPrivacySettings();
+  await modules.chatService.updateChatPrivacySettings(false);
+
+  assert.deepEqual(calls.map(({ method, path }) => [method, path]), [
+    ['PUT', '/chat/blocks/alice%2Fone'], ['DELETE', '/chat/blocks/alice%2Fone'],
+    ['PUT', '/chat/4/messages/9/reaction'], ['DELETE', '/chat/4/messages/9/reaction'],
+    ['PATCH', '/chat/4/messages/9'], ['DELETE', '/chat/4/messages/9'],
+    ['DELETE', '/chat/4/messages/9/content'], ['PUT', '/chat/4/read'],
+    ['PATCH', '/chat/4/preferences'], ['GET', '/chat/privacy'], ['PUT', '/chat/privacy'],
+  ]);
+  assert.deepEqual(JSON.parse(calls[2].body), { emoji: '💙' });
+  assert.deepEqual(JSON.parse(calls[4].body), { text: 'updated' });
+  assert.deepEqual(JSON.parse(calls[7].body), { through: 9 });
+  assert.deepEqual(JSON.parse(calls[8].body), { pinned: true, muted: true });
+  assert.deepEqual(JSON.parse(calls[10].body), { allowRequests: false });
+  assert.equal(modules.chatService.getMessageAttachmentUrl(4, 9, 2), 'http://localhost:8080/chat/4/messages/9/attachments/2');
+  assert.equal(modules.chatService.getMessageAttachmentUrl(4, 9, 2, true), 'http://localhost:8080/chat/4/messages/9/attachments/2?download=true');
+});

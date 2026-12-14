@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 import { assertImageRequestSize } from '../utils/imageUploadLimits';
-import { Community, CommunityMember, Post, User, Report, MyReport, CreateReportRequest, NotificationItem } from '../types';
+import { Community, CommunityMember, Post, User, Report, MyReport, CreateReportRequest, NotificationItem, FollowSummary, FollowUserPage } from '../types';
 interface AuthResponse {
   message?: string;
   data?: Partial<User>;
@@ -8,9 +8,10 @@ interface AuthResponse {
 
 interface UserResponse {
   reputation?: User['reputation'];
-  id?: string | number;
+  id: string | number;
   username: string;
   email: string;
+  googleEmail?: string | null;
   provider?: User['provider'];
   role: User['role'];
   status: User['status'];
@@ -23,10 +24,20 @@ interface UserResponse {
     location?: string | null;
     dateOfBirth?: string | null;
     gender?: string;
+    website?: string | null;
+    occupation?: string | null;
+    interests?: string | null;
   };
   privacySettings?: {
     showDateOfBirth?: boolean;
     showLocation?: boolean;
+    showBio?: boolean;
+    showEmail?: boolean;
+    showGender?: boolean;
+    showWebsite?: boolean;
+    showOccupation?: boolean;
+    showInterests?: boolean;
+    showCommunities?: boolean;
   };
 }
 
@@ -34,6 +45,7 @@ interface PublicUserProfileResponse {
   userId: string | number;
   username: string;
   joinedAt: string;
+  email?: string | null;
   profile: {
     displayName?: string | null;
     bio?: string | null;
@@ -42,7 +54,11 @@ interface PublicUserProfileResponse {
     dateOfBirth?: string | null;
     gender?: string | null;
     location?: string | null;
+    website?: string | null;
+    occupation?: string | null;
+    interests?: string | null;
   } | null;
+  communities?: NonNullable<User['communities']>;
   reputation?: User['reputation'];
   role: User['role'];
 }
@@ -94,6 +110,12 @@ export const authService = {
 
   loginSocial: (provider: string, token: string) =>
     apiClient.post<AuthResponse>(`/auth/social/${provider}`, { token }),
+
+  linkGoogle: (token: string) =>
+    apiClient.post<AuthResponse>('/auth/providers/google/link', { token }),
+
+  unlinkGoogle: () =>
+    apiClient.delete<AuthResponse>('/auth/providers/google/link'),
 
   register: (data: {
     username: string;
@@ -165,16 +187,27 @@ export const userService = {
       id: String(response.userId),
       username: response.username,
       displayName: profile?.displayName || response.username,
-      email: '',
+      email: response.email || '',
       avatarUrl: profile?.avatar || '',
       bannerUrl: profile?.banner || '',
       bio: profile?.bio || '',
       location: profile?.location || undefined,
       dateOfBirth: profile?.dateOfBirth || undefined,
       gender: profile?.gender || undefined,
+      website: profile?.website || undefined,
+      occupation: profile?.occupation || undefined,
+      interests: profile?.interests || undefined,
+      communities: response.communities || [],
       privacy: {
         showDateOfBirth: Boolean(profile?.dateOfBirth),
         showLocation: Boolean(profile?.location),
+        showBio: Boolean(profile?.bio),
+        showEmail: Boolean(response.email),
+        showGender: Boolean(profile?.gender),
+        showWebsite: Boolean(profile?.website),
+        showOccupation: Boolean(profile?.occupation),
+        showInterests: Boolean(profile?.interests),
+        showCommunities: Boolean(response.communities?.length),
       },
       role: response.role,
       status: 'ACTIVE',
@@ -189,17 +222,17 @@ export const userService = {
       displayName: data.displayName,
       bio: data.bio,
       location: data.location,
+      website: data.website,
+      occupation: data.occupation,
+      interests: data.interests,
       dateOfBirth: data.dateOfBirth || null,
       gender: data.gender ? API_GENDERS[data.gender] || data.gender : undefined,
       showDateOfBirth: data.privacy?.showDateOfBirth,
       showLocation: data.privacy?.showLocation,
     }),
 
-  updatePrivacy: (privacy: Partial<Pick<User['privacy'], 'showDateOfBirth' | 'showLocation'>>) =>
-    apiClient.patch<Pick<User['privacy'], 'showDateOfBirth' | 'showLocation'>>('/users/me/settings/privacy', {
-      showDateOfBirth: privacy.showDateOfBirth,
-      showLocation: privacy.showLocation,
-    }),
+  updatePrivacy: (privacy: Partial<User['privacy']>) =>
+    apiClient.patch<Partial<User['privacy']>>('/users/me/settings/privacy', privacy),
 
   uploadAvatar: (file: File) => {
     const formData = new FormData();
@@ -214,6 +247,16 @@ export const userService = {
   },
 };
 
+export const followService = {
+  getSummary: (userId: string) => apiClient.get<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow-status`),
+  follow: (userId: string) => apiClient.post<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow`),
+  unfollow: (userId: string) => apiClient.delete<FollowSummary>(`/users/${encodeURIComponent(userId)}/follow`),
+  listFollowers: (userId: string, page = 0) => apiClient.get<FollowUserPage>(
+    `/users/${encodeURIComponent(userId)}/followers?page=${page}&size=20`),
+  listFollowing: (userId: string, page = 0, size = 20) => apiClient.get<FollowUserPage>(
+    `/users/${encodeURIComponent(userId)}/following?page=${page}&size=${size}`),
+};
+
 interface CommunityApiResponse {
   rules?: string | null;
   id: string | number;
@@ -225,6 +268,7 @@ interface CommunityApiResponse {
   category?: string | { id?: number; name?: string; slug?: string } | null;
   categoryName?: string | null;
   visibility: Community['visibility'];
+  requiresJoinApproval?: boolean;
   status?: string;
   communityStatus?: string;
   categoryId?: number | null;
@@ -282,6 +326,7 @@ function mapCommunity(value: CommunityApiResponse): Community {
     bannerUrl: value.bannerUrl || '',
     category: (value.categoryName || categoryName || 'Công nghệ') as Community['category'],
     visibility: value.visibility,
+    requiresJoinApproval: value.requiresJoinApproval ?? false,
     status: mapCommunityStatus(value.status || value.communityStatus),
     memberCount: value.memberCount,
     currentUserRole: value.currentUserRole || value.myRole || (value.joined ? 'MEMBER' : 'NONE'),
@@ -372,6 +417,8 @@ export const communityService = {
     ),
   reviewJoinRequest: (name: string, id: number, approved: boolean) =>
     apiClient.patch<CommunityJoinRequest>(`/communities/${encodeURIComponent(name)}/join-requests/${id}`, { approved }),
+  withdrawJoinRequest: (name: string) =>
+    apiClient.delete(`/communities/${encodeURIComponent(name)}/join-requests/me`),
   listByCategory: async (slug: string): Promise<Community[]> =>
     (await getAllCommunityPages(`/categories/${encodeURIComponent(slug)}/communities`)).map(mapCommunity),
   search: async (query: string): Promise<Community[]> => {
@@ -400,6 +447,7 @@ export const communityService = {
     description: string;
     categoryId: number;
     visibility: Community['visibility'];
+    requiresJoinApproval?: boolean;
   }) => {
     const response = await apiClient.post<CommunityApiResponse>('/communities', {
       rules: data.rules,
@@ -407,6 +455,7 @@ export const communityService = {
       description: data.description,
       categoryId: data.categoryId,
       visibility: data.visibility,
+      requiresJoinApproval: data.requiresJoinApproval ?? false,
     });
     return { ...mapCommunity(response), currentUserRole: 'OWNER' as const };
   },
@@ -425,6 +474,7 @@ export const communityService = {
         description: data.description,
         categoryId,
         visibility: data.visibility,
+        requiresJoinApproval: data.requiresJoinApproval,
       }
     );
     return mapCommunity(response);
@@ -469,6 +519,7 @@ export const communityService = {
 export interface PostPage {
   content: Post[]; page: number; size: number; totalElements: number;
   totalPages: number; first: boolean; last: boolean; empty: boolean;
+  personalizedFeedState?: { since: number; until: number; joinedOffset: number; outsideOffset: number; joinedDone: boolean; outsideDone: boolean };
 }
 export interface TrashedPost { post: Post; deletedAt: string | null; canRestore: boolean; }
 export interface TrashPage extends Omit<PostPage, 'content'> { content: TrashedPost[]; }
@@ -483,14 +534,14 @@ function postFormData(input: import('../types').PostInput): FormData {
 
 export const postService = {
   saved: (page = 0, query = '') => {
-    const params = new URLSearchParams({ page: String(page), size: '20' });
+    const params = new URLSearchParams({ page: String(page), size: '10' });
     if (query.trim()) params.set('q', query.trim());
     return apiClient.get<PostPage>(`/posts/saved?${params}`);
   },
   save: (id: string, saved: boolean) => saved
     ? apiClient.put<Post>(`/posts/${id}/save`)
     : apiClient.delete<Post>(`/posts/${id}/save`),
-  trash: (page = 0) => apiClient.get<TrashPage>(`/posts/trash?page=${page}&size=20`),
+  trash: (page = 0) => apiClient.get<TrashPage>(`/posts/trash?page=${page}&size=10`),
   restore: (id: string) => apiClient.post<Post>(`/posts/${id}/restore`),
   vote: (id: string, type: 'UP' | 'DOWN' | null) => type === null
     ? apiClient.delete<Post>(`/posts/${id}/vote`)
@@ -498,14 +549,26 @@ export const postService = {
   setPinned: (id: string, pinned: boolean) => pinned
     ? apiClient.put<void>(`/posts/${id}/pin`)
     : apiClient.delete<void>(`/posts/${id}/pin`),
-  list: (tab = 'for-you', page = 0) => apiClient.get<PostPage>(`/posts?tab=${encodeURIComponent(tab)}&page=${page}&size=20`),
+  list: (tab = 'for-you', page = 0, seed?: number, feedState?: PostPage['personalizedFeedState']) => {
+    const params = new URLSearchParams({ tab, page: String(page), size: '10' });
+    if (seed != null) params.set('seed', String(seed));
+    if (feedState) {
+      params.set('feedSince', String(feedState.since));
+      params.set('feedUntil', String(feedState.until));
+      params.set('joinedOffset', String(feedState.joinedOffset));
+      params.set('outsideOffset', String(feedState.outsideOffset));
+      params.set('joinedDone', String(feedState.joinedDone));
+      params.set('outsideDone', String(feedState.outsideDone));
+    }
+    return apiClient.get<PostPage>(`/posts?${params}`);
+  },
   getById: (id: string) => apiClient.get<Post>(`/posts/${id}`),
-  search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=20`),
+  search: (query: string, page = 0) => apiClient.get<PostPage>(`/posts?tab=latest&q=${encodeURIComponent(query.trim())}&page=${page}&size=10`),
   create: (input: import('../types').PostInput) => apiClient.post<Post>('/posts', postFormData(input)),
   update: (id: string, input: import('../types').PostInput) => apiClient.patch<Post>(`/posts/${id}`, postFormData(input)),
   delete: (id: string) => apiClient.delete<void>(`/posts/${id}`),
-  listCommunity: (name: string, page = 0) => apiClient.get<PostPage>(`/communities/${encodeURIComponent(name)}/posts?page=${page}&size=20`),
-  listUser: (name: string, page = 0) => apiClient.get<PostPage>(`/users/${encodeURIComponent(name)}/posts?page=${page}&size=20`),
+  listCommunity: (name: string, page = 0) => apiClient.get<PostPage>(`/communities/${encodeURIComponent(name)}/posts?page=${page}&size=10`),
+  listUser: (name: string, page = 0) => apiClient.get<PostPage>(`/users/${encodeURIComponent(name)}/posts?page=${page}&size=10`),
 };
 
 export interface CommentMutationResponse {
@@ -535,8 +598,11 @@ export const commentService = {
     files.forEach(file => body.append('files', file));
     return apiClient.post<CommentMutationResponse>('/comments', body);
   },
-  update: (commentId: string, content: string) =>
-    apiClient.patch<CommentMutationResponse>(`/comments/${commentId}`, { content }),
+  update: (commentId: string, content: string, removeAttachmentIds?: string[]) =>
+    apiClient.patch<CommentMutationResponse>(`/comments/${commentId}`, {
+      content,
+      removeAttachmentIds: removeAttachmentIds?.length ? removeAttachmentIds.map(Number) : undefined,
+    }),
   delete: (commentId: string) => apiClient.delete<{ message: string }>(`/comments/${commentId}`),
   vote: (commentId: string, type: 'UP' | 'DOWN' | null) => type === null
     ? apiClient.delete<CommentMutationResponse>(`/comments/${commentId}/vote`)
@@ -656,6 +722,7 @@ type NotificationResponse = {
   postId: number | null;
   commentId: number | null;
   communityName: string | null;
+  communityAvatarUrl?: string | null;
   reportId: number | null;
   reportTargetType: CreateReportRequest['targetType'] | null;
   reportStatus: 'RESOLVED' | 'REJECTED' | null;
@@ -668,6 +735,7 @@ function mapNotification(item: NotificationResponse): NotificationItem {
   const communityLabel = item.communityName ? `c/${item.communityName}` : 'cộng đồng';
   const messages = {
     COMMUNITY_LOCKED: `Cộng đồng ${communityLabel} của bạn đã bị khóa bởi quản trị viên.`,
+    COMMUNITY_UNLOCKED: `Cộng đồng ${communityLabel} của bạn đã được quản trị viên mở khóa.`,
     COMMUNITY_JOIN_CONFIRMED: `Bạn đã tham gia ${communityLabel}.`,
     COMMUNITY_MEMBER_JOINED: `đã tham gia ${communityLabel}.`,
     COMMUNITY_JOIN_REQUEST_SENT: `Bạn đã gửi yêu cầu tham gia ${communityLabel}. Yêu cầu đang chờ duyệt.`,
@@ -682,7 +750,15 @@ function mapNotification(item: NotificationResponse): NotificationItem {
     REPORT_WARNING: item.reportTargetType === 'COMMUNITY'
       ? `Cảnh cáo từ quản trị viên hệ thống: cộng đồng ${item.communityName ? `c/${item.communityName}` : 'của bạn'} được xác định có vi phạm.`
       : 'Cảnh cáo từ quản trị viên hệ thống: bài viết của bạn được xác định có vi phạm.',
+    NEW_FOLLOWER: 'đang theo dõi bạn.',
+    REPUTATION_BADGE_EARNED: 'Chúc mừng! Bạn đã đạt đủ điểm uy tín và được gắn huy hiệu Uy tín trên hồ sơ.',
   };
+  if (item.type === 'REPUTATION_BADGE_EARNED' && item.actor) {
+    targetUrl = `/u/${encodeURIComponent(item.actor.username)}`;
+  }
+  if (item.type === 'NEW_FOLLOWER' && item.actor) {
+    targetUrl = `/u/${encodeURIComponent(item.actor.username)}`;
+  }
   if (item.type === 'REPORT_SUBMITTED') {
     targetUrl = item.reportTargetType === 'MESSAGE'
       ? `/admin/reports/MESSAGE/${item.reportId}`
@@ -700,17 +776,19 @@ function mapNotification(item: NotificationResponse): NotificationItem {
     targetUrl = query.size ? `/reports/mine?${query}` : '/reports/mine';
   }
   const isMembershipNotification = item.type.startsWith('COMMUNITY_JOIN_') || item.type === 'COMMUNITY_MEMBER_JOINED';
-  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED') && item.communityName) {
+  if ((isMembershipNotification || item.type === 'COMMUNITY_LOCKED' || item.type === 'COMMUNITY_UNLOCKED') && item.communityName) {
     const communityPath = `/c/${encodeURIComponent(item.communityName)}`;
     targetUrl = item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED'
       ? `${communityPath}/moderation?tab=join-requests`
       : communityPath;
   }
-  const showActor = item.type !== 'COMMUNITY_LOCKED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
+  const showActor = item.type !== 'COMMUNITY_LOCKED' && item.type !== 'COMMUNITY_UNLOCKED' && item.type !== 'REPUTATION_BADGE_EARNED' && !item.type.startsWith('REPORT_') && (!isMembershipNotification
     || item.type === 'COMMUNITY_MEMBER_JOINED' || item.type === 'COMMUNITY_JOIN_REQUEST_RECEIVED');
   return {
     id: String(item.id), type: item.type,
     actor: showActor ? item.actor : null,
+    communityName: item.communityName ?? null,
+    communityAvatarUrl: item.communityAvatarUrl ?? null,
     message: messages[item.type], targetUrl, isRead: item.read, createdAt: item.createdAt,
   };
 }
@@ -727,6 +805,10 @@ export const notificationService = {
   markNotificationAsRead: (id: string) => apiClient.put<void>(`/notifications/${encodeURIComponent(id)}/read`),
   markAllNotificationsAsRead: () => apiClient.put<void>('/notifications/read-all'),
   deleteReadNotifications: () => apiClient.delete<void>('/notifications/read'),
+  deleteNotification: (id: string) => apiClient.delete<void>(`/notifications/${encodeURIComponent(id)}`),
+  getFollowPreference: () => apiClient.get<{ enabled: boolean }>('/users/me/settings/notifications/follow'),
+  setFollowPreference: (enabled: boolean) => apiClient.put<{ enabled: boolean }>(
+    '/users/me/settings/notifications/follow', { enabled }),
   getCommunityNotificationPreference: (name: string) => apiClient.get<{ newPostEnabled: boolean }>(
     `/communities/${encodeURIComponent(name)}/notification-preferences`),
   updateCommunityNotificationPreference: (name: string, newPostEnabled: boolean) => apiClient.put<{ newPostEnabled: boolean }>(

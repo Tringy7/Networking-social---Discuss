@@ -115,7 +115,9 @@ public class PostService {
 
         List<PostMedia> postAttachments = postAttachmentService.replaceAttachments(post, request, previousMedia);
 
-        return postSupport.toResponse(post, postContent, postAttachments, user);
+        PostResponseDTO response = postSupport.toResponse(post, postContent, postAttachments, user);
+        if (response != null) notificationEvents.publishPostUpdated(post, sanitizeForBroadcast(response));
+        return response;
     }
 
     // ==================== DELETE ====================
@@ -144,7 +146,9 @@ public class PostService {
         communityAuthorizationService.requireMembership(post.getCommunity(), user);
 
         restore(post, PostStatus.PUBLISHED);
-        return postSupport.toResponse(post, user);
+        PostResponseDTO response = postSupport.toResponse(post, user);
+        if (response != null) notificationEvents.publishPostRestored(post, sanitizeForBroadcast(response));
+        return response;
     }
 
 
@@ -167,7 +171,9 @@ public class PostService {
         }
         PostStatus previous = post.getStatusBeforeModerationRemoval();
         restore(post, previous == null ? PostStatus.PUBLISHED : previous);
-        return postSupport.toResponse(post, userService.getCurrentUser());
+        PostResponseDTO response = postSupport.toResponse(post, userService.getCurrentUser());
+        if (response != null) notificationEvents.publishPostRestored(post, sanitizeForBroadcast(response));
+        return response;
     }
 
     private void restore(Post post, PostStatus status) {
@@ -193,7 +199,9 @@ public class PostService {
             existingVote.setVoteType(type);
         }
         postVoteRepository.flush();
-        return postSupport.toResponse(post, user);
+        PostResponseDTO response = postSupport.toResponse(post, user);
+        if (response != null) notificationEvents.publishPostVoted(post, response.voteScore());
+        return response;
     }
 
     @Transactional
@@ -218,6 +226,7 @@ public class PostService {
         postSupport.requireRead(post, user);
         communityAuthorizationService.requireModeratorOrOwner(post.getCommunity(), user);
         post.setIsPinned(pinned);
+        notificationEvents.publishPostPinned(post, pinned);
     }
 
     private void validateRequest(CreatePostRequestDTO request) {
@@ -241,5 +250,16 @@ public class PostService {
         post.setStatus(PostStatus.DELETED);
         post.setDeletedAt(LocalDateTime.now());
         post.setDeletedByUserId(actor.getId());
+        notificationEvents.publishPostDeleted(post);
+    }
+
+    private PostResponseDTO sanitizeForBroadcast(PostResponseDTO response) {
+        return new PostResponseDTO(
+                response.id(), response.communityName(), response.communityDisplayName(), response.communityAvatar(),
+                response.author(), response.title(), response.type(), response.content(),
+                response.media(), response.linkUrl(),
+                response.voteScore(), response.commentCount(), null, false,
+                response.pinned(), response.status(), response.createdAt(), response.updatedAt(),
+                response.moderationRemoval(), null);
     }
 }

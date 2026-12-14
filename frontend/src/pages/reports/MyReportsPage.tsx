@@ -65,7 +65,7 @@ function MyReportsList({ embedded }: { embedded: boolean }) {
   }
 
   return <section className={`profile-library${embedded ? ' is-embedded' : ''}`} aria-label="Báo cáo của tôi" aria-busy={loading}>
-    {!embedded && <PageHeader title="Báo cáo của tôi" description="Theo dõi trạng thái và kết quả xử lý báo cáo." />}
+    {!embedded && <PageHeader icon={<Flag size={18} />} title="Báo cáo của tôi" description="Theo dõi trạng thái và kết quả xử lý báo cáo." />}
     <div className="workspace-columns"><div className="workspace-primary">
     <div className="library-toolbar report-toolbar" role="group" aria-label="Lọc báo cáo">
       <SlidersHorizontal size={17} aria-hidden="true" />

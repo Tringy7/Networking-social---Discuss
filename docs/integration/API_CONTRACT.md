@@ -11,6 +11,21 @@ Khi 401 có code được coi là hết hạn, client có phiên và endpoint kh
 | Method và đường dẫn | Request | Response | Quyền và lỗi cần xét | UI |
 | --- | --- | --- | --- | --- |
 | POST /auth/login | username, password | AuthResponseDTO và cookie | Sai thông tin/tình trạng tài khoản | LoginPage |
+| POST /auth/register | username, email, password, confirmPassword, displayName? | AuthResponseDTO | Public; tạo PENDING và gửi OTP email | RegisterPage |
+| POST /auth/verify-email | email, code | ApiResponse | Public; kích hoạt account, không phát session cookie | VerifyEmailPage |
+| POST /auth/social/{provider} | token | AuthResponseDTO và cookie | Public; Google token được backend xác minh; email trùng LOCAL chưa liên kết bị từ chối | LoginPage |
+| POST /auth/providers/google/link | token | AuthResponseDTO | Session bắt buộc; xác minh Google token và lưu googleEmail ngay, không gửi OTP | AccountSettingsPage |
+| DELETE /auth/providers/google/link | Không body | AuthResponseDTO | Session bắt buộc; gỡ Google nếu còn phương thức đăng nhập khác | AccountSettingsPage |
+| POST /auth/refresh | refresh_token cookie | ApiResponse và cookie mới | Refresh token hợp lệ, rotation; reuse có thể thu hồi session | apiClient |
+| POST /auth/logout | refresh_token cookie | ApiResponse và cookie bị xóa | Thu hồi session nếu token nhận diện được | useAuthStore |
+| GET /auth/sessions | Không body | List<AuthSessionResponse> | Session hiện tại; chỉ liệt kê phiên của user | LoginSessions |
+| DELETE /auth/sessions/{id} | Session ID | ApiResponse | Session hiện tại; chỉ thu hồi phiên thuộc user | LoginSessions |
+| POST /auth/forgot-password | email | ApiResponse | Public; chỉ local account đang ACTIVE | ForgotPasswordPage |
+| POST /auth/forgot-password/verify | email, code | ApiResponse và reset cookie HttpOnly | Public; OTP giới hạn lần thử | ForgotPasswordPage |
+| POST /auth/forgot-password/reset | password, confirmPassword, reset cookie | ApiResponse và xóa cookies | Reset cookie hợp lệ; thu hồi mọi session | ResetPasswordPage |
+| POST /auth/change-password/request | Không body | ApiResponse | Session; chỉ local account; gửi OTP email | AccountSettingsPage |
+| POST /auth/change-password/verify | code | ApiResponse và change-password cookie | Session + OTP hợp lệ | ChangePasswordDialog |
+| PATCH /auth/change-password | password, confirmPassword, change-password cookie | ApiResponse và xóa cookies | Session + token xác minh; thu hồi mọi session | ChangePasswordDialog |
 | GET /users/me | Không body | UserInfoResponseDTO | Phiên hợp lệ | Khôi phục phiên/settings |
 | GET /users/by-username/{username} | Path username | PublicUserProfileResponseDTO | Lọc privacy tại service; xem chính sách route security hiện hành | UserProfilePage |
 | PATCH /users/me/profile | displayName, bio, location, dateOfBirth, gender và cờ privacy | UserInfoResponseDTO | Người hiện tại; tên ≤50, bio ≤500, vị trí ≤100, ngày sinh quá khứ | EditProfilePage |
@@ -45,3 +60,5 @@ Khi thêm API, đối chiếu mapping cấp class/method, @Valid/constraint, quy
 POST/PATCH bài multipart dùng part `post` là JSON DTO và `files` là danh sách tệp. Query tìm bài là `q`, không phải `search`; tab chỉ nhận for-you/latest/popular/trending, size từ 1 đến 100, q tối đa 200 ký tự. Lịch sử chat dùng query `before` (ID), không phải tên tham số nội bộ beforeMessageId. Gửi chat multipart trả 201; tải attachment redirect 302 với Cache-Control private, no-store.
 
 Login DTO nhận username 3–30 ký tự, chỉ chữ Latin, số và dấu gạch dưới; password ít nhất 8 ký tự. Dù tên biến frontend có emailOrUsername, hợp đồng này không xác nhận đăng nhập bằng email. Ngưỡng reputation là số nguyên dương không quá 2147483647, tăng nghiêm ngặt contributor < trusted < highlyTrusted.
+
+Google link dùng cùng verified Google ID token mà Google Identity Services trả về; backend lấy email đã xác minh từ token và lưu vào `users.google_email`. Local account đăng nhập Google được ánh xạ theo trường này. Google signup lưu email vào cả `users.email` và `users.google_email`; chỉ trùng email chính của một local account chưa liên kết không đủ để đăng nhập/gộp tài khoản. Xem [AUTH module](../backend/modules/AUTH.md) và [AUTH sequence diagrams](../sequence%20diagram/01-authentication-and-sessions.md).

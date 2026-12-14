@@ -47,7 +47,7 @@ class CommentControllerIT extends AbstractApiIntegrationTest {
                 {"content":"  Updated  "}
                 """)).andExpect(status().isOk()).andExpect(jsonPath("$.content").value("Updated"));
         mvc.perform(delete(path).with(as(author))).andExpect(status().isOk());
-        assertThat(comments.findById(comment.getId()).orElseThrow().getStatus()).isEqualTo(CommentStatus.DELETED);
+        assertThat(comments.findById(comment.getId())).isEmpty();
     }
 
     @Test

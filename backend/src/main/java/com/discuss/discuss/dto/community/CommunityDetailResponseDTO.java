@@ -32,6 +32,7 @@ public class CommunityDetailResponseDTO {
     private String categoryName;
 
     private CommunityVisibility visibility;
+    private boolean requiresJoinApproval;
     private CommunityStatus status;
 
     private long memberCount;

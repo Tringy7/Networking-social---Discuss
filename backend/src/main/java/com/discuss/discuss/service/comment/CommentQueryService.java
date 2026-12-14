@@ -21,7 +21,7 @@ public class CommentQueryService {
 
     @Transactional(readOnly = true)
     public List<CommentResponseDTO> listPostComments(Long postId) {
-        User user = userService.getCurrentUser();
+        User user = userService.getCurrentUserOrNull();
         Post post = postSupport.findPublished(postId);
         postSupport.requireRead(post, user);
 

@@ -53,6 +53,12 @@ public class CommunityMemberController {
         return communityMemberService.reviewJoinRequest(name, id, request.approved());
     }
 
+    @DeleteMapping("/{name}/join-requests/me")
+    public ResponseEntity<ApiResponse> withdrawJoinRequest(@PathVariable String name) {
+        communityMemberService.withdrawJoinRequest(name);
+        return ResponseEntity.ok(new ApiResponse("Join request withdrawn successfully"));
+    }
+
     @PostMapping("/{name}/members")
     public ResponseEntity<JoinCommunityResponse> joinCommunity(
             @PathVariable String name

@@ -6,6 +6,7 @@ import com.discuss.discuss.entity.User;
 import com.discuss.discuss.entity.Notification;
 import com.discuss.discuss.enums.NotificationType;
 import com.discuss.discuss.mapper.page.PageMapper;
+import com.discuss.discuss.repository.CommunityRepository;
 import com.discuss.discuss.repository.NotificationRepository;
 import com.discuss.discuss.service.media.MinioService;
 import com.discuss.discuss.service.user.UserService;
@@ -28,7 +29,7 @@ class NotificationServiceTest {
     private final NotificationRepository repository = mock(NotificationRepository.class);
     private final UserService users = mock(UserService.class);
     private final MinioService minio = mock(MinioService.class);
-    private final NotificationService notifications = new NotificationService(repository, users, new PageMapper(), minio, mock(ApplicationEventPublisher.class));
+    private final NotificationService notifications = new NotificationService(repository, mock(CommunityRepository.class), users, new PageMapper(), minio, mock(ApplicationEventPublisher.class));
 
     @Test
     void markingAnAlreadyReadNotificationIsIdempotentForItsRecipient() {

@@ -18,6 +18,12 @@ test('delivers a message between two independent browser accounts', async ({ bro
     await alice.getByRole('textbox', { name: 'Nội dung tin nhắn', exact: true }).fill(message);
     await alice.getByRole('button', { name: 'Gửi', exact: true }).click();
     await expect(alice.getByText(message, { exact: true }).first()).toBeVisible();
+    // A new conversation can arrive while the recipient is on the empty inbox.
+    // Reload to verify the durable cross-account delivery through the inbox API.
+    await bob.reload();
+    const incomingConversation = bob.getByRole('button').filter({ hasText: message });
+    await expect(incomingConversation).toBeVisible();
+    await incomingConversation.click();
     await expect(bob.getByText(message, { exact: true }).first()).toBeVisible();
   } finally {
     await aliceContext.close();

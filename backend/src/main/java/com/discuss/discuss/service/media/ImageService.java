@@ -108,7 +108,8 @@ public class ImageService {
         return storage.storeCommentImage(commentId, file, this::deleteUncommittedImage);
     }
 
-    public record StoredChatImage(String objectKey, String filename, String contentType) {}
+    public record StoredChatImage(String objectKey, String filename, String contentType) {
+    }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public StoredChatImage storeChatImage(long messageId, byte[] bytes, String detectedType, String filename) {
@@ -134,15 +135,13 @@ public class ImageService {
             T entity,
             Function<T, String> getter,
             BiConsumer<T, String> setter,
-            Function<T, T> saver
-    ) {
+            Function<T, T> saver) {
         String ownerPrefix = kind.prefixFor(ownerId);
         String oldKey = getter.apply(entity);
 
         StoredImageDTO stored = storage.store(kind, ownerId, file);
         String newKey = stored.getObjectKey();
 
-        // Đăng ký NGAY sau khi store: mọi lỗi phía sau (setter/save/commit) đều rollback và xóa ảnh mới.
         deleteOnRollback(newKey);
 
         setter.accept(entity, newKey);

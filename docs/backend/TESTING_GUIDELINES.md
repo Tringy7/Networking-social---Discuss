@@ -4,7 +4,7 @@
 
 Backend có ba source root: src/test/unit/java, src/test/integration/java, src/test/e2e/java, được build-helper đăng ký vào test classpath. Unit kiểm tra nghiệp vụ với dependency giả lập; integration kiểm tra Spring/controller/repository/security và hạ tầng; E2E kiểm tra workflow qua HTTP. Có test trong repository không chứng minh workflow đã chạy thành công.
 
-Cần Java 21, Maven; Docker cho Testcontainers và workflow cần hạ tầng thật. Frontend cần Node/npm theo dự án; chạy npm ci và cài Chromium bằng npx playwright install chromium trước browser E2E. Hạ tầng test gồm MySQL, Redis, MinIO và SMTP giả lập; xem fixture trong test support để biết image/cổng chính xác. Một số fixture dùng discuss-minio:local hoặc override discuss.test.minio.image: máy mới phải chuẩn bị image phù hợp. Không dùng dữ liệu phát triển làm dữ liệu test cô lập.
+Cần Java 21, Maven; Docker cho Testcontainers và workflow cần hạ tầng thật. Frontend cần Node/npm theo dự án; chạy npm ci và cài Chromium bằng npx playwright install chromium trước browser E2E. Hạ tầng test gồm MySQL, Redis và SMTP giả lập (Testcontainers); MinIO được mock (MinioClient) nên không cần server hay image MinIO; xem fixture trong test support để biết image/cổng chính xác. Không dùng dữ liệu phát triển làm dữ liệu test cô lập.
 
 ## Lệnh thực thi
 

@@ -20,9 +20,20 @@ export function visibleCommentTree(comments: Comment[]): Comment[] {
   });
 }
 
+export function comparePriorityComments(a: Comment, b: Comment, authorId: string): number {
+  const aIsAuthor = a.author.id === authorId ? 1 : 0;
+  const bIsAuthor = b.author.id === authorId ? 1 : 0;
+  if (aIsAuthor !== bIsAuthor) return bIsAuthor - aIsAuthor;
+  const scoreDiff = (b.voteScore ?? 0) - (a.voteScore ?? 0);
+  if (scoreDiff !== 0) return scoreDiff;
+  return compareComments(a, b);
+}
+
 export function preferredComment(comments: Comment[], authorId: string): Comment | undefined {
-  const roots = comments.filter(comment => comment.parentCommentId === null && comment.status === 'VISIBLE').sort(compareComments);
-  return roots.find(comment => comment.author.id === authorId) ?? roots[0];
+  const roots = comments
+    .filter(comment => comment.parentCommentId === null && comment.status === 'VISIBLE')
+    .sort((a, b) => comparePriorityComments(a, b, authorId));
+  return roots[0];
 }
 
 export function commentPath(comments: Comment[], id: string): string[] {

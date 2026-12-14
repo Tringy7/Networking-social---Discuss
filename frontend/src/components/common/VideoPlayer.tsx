@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Captions } from 'lucide-react';
 import './videoPlayer.css';
 
 type Recognition = EventTarget & {
@@ -19,13 +20,13 @@ type RecognitionResult = Event & {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
 };
 
-type PlayerProps = { src?: string; label?: string; onError?: () => void; onLoaded?: () => void };
+type PlayerProps = { src?: string; label?: string; compact?: boolean; onError?: () => void; onLoaded?: () => void };
 
 export default function VideoPlayer(props: PlayerProps) {
   return <Player key={props.src} {...props} />;
 }
 
-function Player({ src, label = 'Video', onError, onLoaded }: PlayerProps) {
+function Player({ src, label = 'Video', compact = false, onError, onLoaded }: PlayerProps) {
   const video = useRef<CapturableVideo>(null);
   const frame = useRef<HTMLDivElement>(null);
   const session = useRef<Recognition | null>(null);
@@ -155,7 +156,7 @@ function Player({ src, label = 'Video', onError, onLoaded }: PlayerProps) {
     }
   }
 
-  return <div ref={frame} className={expanded ? 'discuss-video discuss-video-expanded' : 'discuss-video'}
+  return <div ref={frame} className={`discuss-video${compact ? ' discuss-video-compact' : ''}${expanded ? ' discuss-video-expanded' : ''}`}
     onKeyDown={event => { if (event.key === 'Escape') setExpanded(false); }}>
     <div className="discuss-video-screen">
       <video ref={video} src={src} aria-label={label} controls playsInline preload="metadata"
@@ -173,9 +174,16 @@ function Player({ src, label = 'Video', onError, onLoaded }: PlayerProps) {
         onLoadedMetadata={onLoaded}
         onRateChange={event => setSpeed(event.currentTarget.playbackRate)}
         onVolumeChange={event => setVolume(event.currentTarget.muted ? 0 : event.currentTarget.volume)} />
+      {compact && (
+        <button type="button" className="discuss-video-cc-fab" aria-pressed={captions}
+          aria-label="Phụ đề tự động" title="Phụ đề tự động tiếng Việt"
+          onClick={event => { event.stopPropagation(); toggleCaptions(); }}>
+          <Captions size={16} aria-hidden="true" />
+        </button>
+      )}
       {captions && caption && <div className="discuss-video-caption">{caption}</div>}
     </div>
-    <div className="discuss-video-controls" aria-label="Điều khiển video">
+    {!compact && <div className="discuss-video-controls" aria-label="Điều khiển video">
       <button type="button" aria-pressed={captions} onClick={toggleCaptions}>Phụ đề tự động</button>
       <label>Tốc độ <select value={speed} onChange={event => {
         if (video.current) video.current.playbackRate = Number(event.target.value);
@@ -189,7 +197,7 @@ function Player({ src, label = 'Video', onError, onLoaded }: PlayerProps) {
         }
       }} /></label>
       <button type="button" onClick={() => void enlarge()}>{expanded || fullscreen ? 'Thu nhỏ' : 'Phóng to'}</button>
-    </div>
+    </div>}
     {message && <p className="discuss-video-status" role="status">{message}</p>}
   </div>;
 }

@@ -35,6 +35,7 @@ import com.discuss.discuss.controller.post.PostController;
 import com.discuss.discuss.controller.post.PostFeedController;
 import com.discuss.discuss.controller.report.ReportController;
 import com.discuss.discuss.controller.user.UserController;
+import com.discuss.discuss.controller.user.UserSettingController;
 import com.discuss.discuss.controller.user.UserSearchController;
 import com.discuss.discuss.entity.User;
 import com.discuss.discuss.exception.GlobalExceptionHandler;
@@ -102,7 +103,7 @@ import java.util.Map;
         ChatPrivacyController.class, ChatWebSocketConfiguration.class,
         ChatServiceConfiguration.class, ChatAttachmentService.class, AttachmentMediaService.class, ChatConversationService.class, ChatMessageService.class, ChatPrivacyService.class, ChatReactionService.class, ChatReportEvidenceService.class, ChatRequestService.class,
         ChatUpdates.class, SessionTokenValidator.class, JwtService.class, GlobalExceptionHandler.class,
-        UserController.class, CommunityMemberController.class, CommunityController.class, PostController.class,
+        UserController.class, UserSettingController.class, CommunityMemberController.class, CommunityController.class, PostController.class,
         CommentController.class,
         ReportController.class, NotificationController.class, ManageUserController.class,
         CommunityNotificationPreferenceController.class, ManageCategoryController.class,

@@ -62,14 +62,12 @@ Community sở hữu CommunityInfo, CommunityMember và các yêu cầu Communit
 | `DELETE` | `/communities/{communitiesName}/members/{username}` | Loại thành viên khỏi cộng đồng |
 | `GET` | `/communities/{name}/join-requests` | Danh sách yêu cầu tham gia |
 | `PATCH` | `/communities/{name}/join-requests/{id}` | Chấp nhận hoặc từ chối yêu cầu tham gia |
+| `DELETE` | `/communities/{name}/join-requests/me` | Người dùng thu hồi yêu cầu tham gia đang chờ |
 | `PUT` | `/communities/{communitiesName}/moderators/{username}` | Bổ nhiệm moderator |
 | `DELETE` | `/communities/{name}/moderators/{username}` | Gỡ vai trò moderator |
 | `PUT` | `/communities/{name}/owner` | Chuyển quyền sở hữu |
 | `GET` | `/categories` | Danh sách danh mục |
-| `GET` | `/explore` | Khám phá cộng đồng |
 | `GET` | `/categories/{slug}/communities` | Cộng đồng theo danh mục |
-| `GET` | `/explore/{slug}` | Alias khám phá cộng đồng theo danh mục |
-| `GET` | `/explore/search` | Tìm kiếm cộng đồng |
 
 Bảng dùng đường dẫn chính; các alias tương thích được ghi riêng khi cần. Request, response và quy tắc quyền xem phần mô tả module và [API contract](../../integration/API_CONTRACT.md).
 

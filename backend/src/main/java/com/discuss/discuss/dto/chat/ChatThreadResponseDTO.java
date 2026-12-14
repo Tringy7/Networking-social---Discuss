@@ -13,6 +13,7 @@ public class ChatThreadResponseDTO {
     private Long id;
     private String peer;
     private String peerDisplayName;
+    private String peerAvatar;
     private ChatRequest.Status status;
     private boolean incoming;
     private boolean blocked;

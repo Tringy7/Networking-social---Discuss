@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ExternalLink } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import type { Post } from '../../types';
 import VideoPlayer from '../common/VideoPlayer';
 import PostMarkdown from './PostMarkdown';
@@ -8,19 +8,24 @@ import ImageLightbox from './ImageLightbox';
 import { httpUrl } from './postUrls';
 
 type BodyPost = Pick<Post, 'title' | 'content' | 'type' | 'media' | 'linkUrl'>;
-export default function PostBody({ post, preview = false }: { post: BodyPost; preview?: boolean }) {
+
+export default function PostBody({ post, preview = false, compact = false, hideContent = false }: { post: BodyPost; preview?: boolean; compact?: boolean; hideContent?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const openedHere = useRef(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+
   const media = post.media || [];
   const mediaUrl = (url: string) => httpUrl(url) || (preview && url.startsWith('blob:') ? url : undefined);
-  const attachments = media.filter((item) => !item.inlineImage && mediaUrl(item.url));
-  const galleryImages = attachments.filter((item) => item.type === 'IMAGE');
-  const videos = attachments.filter((item) => item.type === 'VIDEO');
-  const visibleImages = galleryImages.slice(0, 4);
-  const remainingImages = galleryImages.length - visibleImages.length;
+  const attachments = media.filter((item) => !item.inlineImage && (item.type === 'IMAGE' || item.type === 'VIDEO') && mediaUrl(item.url));
   const images = media.filter((item) => item.type === 'IMAGE' && mediaUrl(item.url));
   const selected = images.findIndex((item) => mediaUrl(item.url) === searchParams.get('image'));
+
+  const currentIndex = attachments.length > 0 ? Math.min(slideIndex, attachments.length - 1) : 0;
+  const currentItem = attachments[currentIndex];
+  const currentUrl = currentItem ? mediaUrl(currentItem.url) : undefined;
+  const hasMultiple = attachments.length > 1;
+
   const selectImage = (index: number, replace = false) => {
     const url = mediaUrl(images[index]?.url || '');
     if (!url) return;
@@ -40,23 +45,100 @@ export default function PostBody({ post, preview = false }: { post: BodyPost; pr
       setSearchParams(params, { replace: true, preventScrollReset: true });
     }
   };
+
+  const goPrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSlideIndex((prev) => Math.max(0, prev - 1));
+  };
+  const goNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSlideIndex((prev) => Math.min(attachments.length - 1, prev + 1));
+  };
+
   const link = httpUrl(post.linkUrl);
-  return <div className="post-body-content">
-    {post.content && <PostMarkdown content={post.content} images={media.filter((item) => item.type === 'IMAGE')} onImageClick={openImage} />}
-    {visibleImages.length > 0 && <div className="post-media-grid" data-count={visibleImages.length} role="group" aria-label={`${galleryImages.length} ảnh đính kèm`}>
-      {visibleImages.map((item, index) => <button key={item.objectKey || item.url} type="button"
-        className="post-gallery-image post-media-tile"
-        aria-label={index === 3 && remainingImages > 0 ? `Xem ảnh ${index + 1}, còn ${remainingImages} ảnh khác` : `Xem ảnh ${index + 1} kích thước lớn`}
-        onClick={() => openImage(mediaUrl(item.url)!)}>
-        <img src={mediaUrl(item.url)} alt={item.caption || `${post.title} — ảnh ${index + 1}`} loading="lazy" />
-        {index === 3 && remainingImages > 0 && <span className="post-media-more" aria-hidden="true">+{remainingImages}</span>}
-      </button>)}
-    </div>}
-    {videos.length > 0 && <div className="post-media-list">
-      {videos.map((item) => <figure key={item.objectKey || item.url} className="post-gallery">
-        <VideoPlayer src={mediaUrl(item.url)} label={item.caption || post.title} />
-      </figure>)}
-    </div>}
+  return <div className={`post-body-content${compact ? ' post-body-compact' : ''}`}>
+    {currentItem && currentUrl && (
+      <div
+        className="post-media-carousel"
+        data-kind={currentItem.type.toLowerCase()}
+        role="region"
+        aria-roledescription={hasMultiple ? 'carousel' : undefined}
+        aria-label={`${attachments.length} tệp đính kèm`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="post-media-stage">
+          {currentItem.type === 'IMAGE' ? (
+            <>
+              <img className="post-media-backdrop" src={currentUrl} alt="" aria-hidden="true" />
+              <button
+                type="button"
+                className="post-media-slide-btn"
+                aria-label={`Xem ảnh ${currentIndex + 1} kích thước lớn`}
+                onClick={() => openImage(currentUrl)}
+              >
+                <img
+                  src={currentUrl}
+                  alt={currentItem.caption || `${post.title} — ảnh ${currentIndex + 1}`}
+                  loading="lazy"
+                />
+              </button>
+            </>
+          ) : (
+            <div className="post-media-video-wrap">
+              <VideoPlayer compact src={currentUrl} label={currentItem.caption || post.title} />
+            </div>
+          )}
+
+          {hasMultiple && (
+            <span className="post-media-counter" aria-live="polite">
+              {currentIndex + 1} / {attachments.length}
+            </span>
+          )}
+
+          {hasMultiple && currentIndex > 0 && (
+            <button
+              type="button"
+              className="post-media-nav post-media-nav--prev"
+              aria-label="Tệp trước"
+              onClick={goPrev}
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+          )}
+
+          {hasMultiple && currentIndex < attachments.length - 1 && (
+            <button
+              type="button"
+              className="post-media-nav post-media-nav--next"
+              aria-label="Tệp tiếp theo"
+              onClick={goNext}
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          )}
+
+          {hasMultiple && (
+            <div className="post-media-dots" role="tablist" aria-label="Chọn tệp đính kèm">
+              {attachments.map((item, index) => (
+                <button
+                  key={item.objectKey || item.url || index}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === currentIndex}
+                  aria-label={`Chuyển đến tệp ${index + 1}`}
+                  className={index === currentIndex ? 'is-active' : undefined}
+                  onClick={(e) => { e.stopPropagation(); setSlideIndex(index); }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        {currentItem.caption && <p className="post-media-caption">{currentItem.caption}</p>}
+      </div>
+    )}
+
+    {!hideContent && post.content && <PostMarkdown content={post.content} images={media.filter((item) => item.type === 'IMAGE')} onImageClick={openImage} />}
+
     {link && <a className="post-link-card" href={link} target="_blank" rel="noopener noreferrer">
       <ExternalLink size={20} /><span><strong>{new URL(link).hostname}</strong><span>{link}</span></span>
     </a>}
