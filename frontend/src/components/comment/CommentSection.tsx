@@ -308,7 +308,7 @@ export default function CommentSection({ post, anchor }: { post: Post; anchor: s
                 <DropdownMenuContent align="start" className="comment-menu">
                   {own && <DropdownMenuItem disabled={pending !== null} onClick={() => setEditDraft({ id: comment.id, text: comment.content, removedAttachmentIds: [] })}><Pencil size={14} /> Chỉnh sửa</DropdownMenuItem>}
                   {canDelete && <DropdownMenuItem disabled={pending !== null} variant="destructive" onClick={() => setDeleting(comment)}><Trash2 size={14} /> Xóa</DropdownMenuItem>}
-                  <DropdownMenuItem onClick={() => setReported(comment)}><Flag size={14} /> Báo cáo</DropdownMenuItem>
+                  {!own && <DropdownMenuItem onClick={() => setReported(comment)}><Flag size={14} /> Báo cáo</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

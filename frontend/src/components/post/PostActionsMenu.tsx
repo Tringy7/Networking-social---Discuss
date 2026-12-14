@@ -53,7 +53,7 @@ export default function PostActionsMenu({ post, onEdit, onDelete, onReport, onSh
               {post.pinned ? <><PinOff size={15} /> Bỏ ghim bài viết</> : <><Pin size={15} /> Ghim bài viết</>}
             </button>}
             <button type="button" role="menuitem" className="side-link" onClick={(e) => { void onShare(e); setShowMenu(false); }}><Share2 size={15} /> Sao chép liên kết</button>
-            {REPORT_CREATION_AVAILABLE && <button type="button" role="menuitem" className="side-link" onClick={() => { setShowMenu(false); onReport(); }}><Flag size={15} /> Báo cáo bài viết</button>}
+            {REPORT_CREATION_AVAILABLE && !isPostOwner && <button type="button" role="menuitem" className="side-link" onClick={() => { setShowMenu(false); onReport(); }}><Flag size={15} /> Báo cáo bài viết</button>}
           </div>}
         </div>
   );
