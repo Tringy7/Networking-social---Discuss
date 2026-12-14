@@ -623,7 +623,7 @@ export function ChatContent({ target, onSelect, floating = false, active = true,
           <div className="chat-empty-icon"><MessageCircle size={25} /></div>
           <h2>Chọn một cuộc trò chuyện</h2>
           <p>Mở một cuộc trò chuyện ở danh sách bên trái hoặc bắt đầu tin nhắn mới với người bạn theo dõi.</p>
-          <button type="button" className="chat-primary chat-empty-action" onClick={openComposer} disabled={busy}><Plus size={16} /> Tin nhắn mới</button>
+          <button type="button" className="chat-primary chat-empty-action" onClick={openComposer} disabled={busy}><Plus size={16} /> Bắt đầu nhắn tin</button>
         </div> : <>
           <header className="chat-peer">
             <button type="button" className="chat-icon-button chat-back" aria-label="Về hộp thư" onClick={() => selectThread({})}><ArrowLeft size={20} /></button>
