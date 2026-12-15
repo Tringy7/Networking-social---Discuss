@@ -2,14 +2,12 @@ import { adminNumber } from './AdminUI.jsx';
 
 const percent = (value, total) => total > 0 ? value / total * 100 : 0;
 
-export default function AdminDashboardCharts({ stats, reports, metrics, children }) {
+export default function AdminDashboardCharts({ stats, metrics, children }) {
   const source = stats.error ? null : stats.data;
-  const reportData = reports.error ? null : reports.data;
   const maxVolume = Math.max(1, ...metrics.map(({ value }) => value ?? 0));
   const active = source?.users.active ?? 0;
   const totalUsers = source?.users.total ?? 0;
   const activeShare = Math.round(percent(active, totalUsers));
-  const maxReports = Math.max(1, ...(reportData?.byType.map(row => row.pending + row.resolved) ?? []));
   const unavailable = state => state.error ? 'Chưa tải được dữ liệu' : state.loading ? 'Đang tải dữ liệu…' : 'Chưa có dữ liệu';
 
   return (
