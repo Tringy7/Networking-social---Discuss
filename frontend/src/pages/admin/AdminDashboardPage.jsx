@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Users, MessagesSquare, FileText, MessageSquare, ShieldAlert, LockKeyhole } from 'lucide-react';
+import { ArrowUpRight, Users, MessagesSquare, FileText, MessageSquare } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '../../components/ui/Card';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
 import { AdminActivityPreview, AdminColumnChart } from '../../components/admin/AdminActivityCharts.jsx';
 import AdminDashboardCharts from '../../components/admin/AdminDashboardCharts.jsx';
 import { useAdminData } from '../../components/admin/AdminDataContext.jsx';
-import { AdminErrorState, AdminLoadingSkeleton, AdminPageHeader, adminNumber } from '../../components/admin/AdminUI.jsx';
+import { AdminErrorState, AdminPageHeader, adminNumber } from '../../components/admin/AdminUI.jsx';
 
 export default function AdminDashboardPage() {
   const { stats, reports, reload } = useAdminData();
@@ -34,46 +33,12 @@ export default function AdminDashboardPage() {
           ))}
         </section>
       )}
-      <AdminDashboardCharts stats={stats} reports={reports} metrics={metrics} />
-      <div className="admin-dashboard-grid admin-activity-grid">
+      <div className="admin-activity-grid">
         <AdminActivityPreview />
+      </div>
+      <AdminDashboardCharts stats={stats} reports={reports} metrics={metrics}>
         <AdminColumnChart title="Khối lượng nội dung" items={metrics.slice(2)} />
-      </div>
-      <div className="admin-dashboard-grid">
-        <section className="admin-surface" aria-labelledby="admin-review-title">
-          <header className="admin-panel-heading">
-            <div><h2 id="admin-review-title">Hàng đợi kiểm duyệt</h2>
-              <p>{adminNumber(reports.data?.pending)} chờ xử lý · {adminNumber(reports.data?.resolved)} đã giải quyết</p>
-            </div>
-            <Link to="/admin/reports" className="admin-button">Xem báo cáo <ArrowUpRight size={14} aria-hidden="true" /></Link>
-          </header>
-          {reports.loading && <AdminLoadingSkeleton />}
-          {reports.error && <AdminErrorState error={reports.error} retry={reports.reload} />}
-          {!reports.loading && !reports.error && reports.data && (
-            <Table className="admin-data-table" aria-label="Báo cáo theo loại đối tượng">
-              <TableHeader><TableRow>
-                <TableHead scope="col">Đối tượng</TableHead>
-                <TableHead scope="col" className="admin-numeric">Chờ xử lý</TableHead>
-                <TableHead scope="col" className="admin-numeric">Đã giải quyết</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>{reports.data.byType.map(({ type, label, pending, resolved }) => (
-                <TableRow key={type}>
-                  <TableHead scope="row">{label}</TableHead>
-                  <TableCell className="admin-numeric"><Link aria-label={`${label}, ${pending} báo cáo chờ xử lý`} to={`/admin/reports?type=${type}&status=PENDING`}>{adminNumber(pending)}</Link></TableCell>
-                  <TableCell className="admin-numeric"><Link aria-label={`${label}, ${resolved} báo cáo đã giải quyết`} to={`/admin/reports?type=${type}&status=RESOLVED`}>{adminNumber(resolved)}</Link></TableCell>
-                </TableRow>
-              ))}</TableBody>
-            </Table>
-          )}
-        </section>
-        <section className="admin-surface" aria-labelledby="admin-restrictions-title">
-          <header className="admin-panel-heading"><h2 id="admin-restrictions-title">Hạn chế đang áp dụng</h2></header>
-          <div className="admin-restriction-list">
-            <Link to="/admin/users?status=SUSPENDED"><LockKeyhole size={16} aria-hidden="true" /><span>Tài khoản bị khóa</span><strong>{adminNumber(data?.users.suspended)}</strong><ArrowUpRight size={14} aria-hidden="true" /></Link>
-            <Link to="/admin/communities?status=BANED"><ShieldAlert size={16} aria-hidden="true" /><span>Cộng đồng bị cấm</span><strong>{adminNumber(data?.communities.suspended)}</strong><ArrowUpRight size={14} aria-hidden="true" /></Link>
-          </div>
-        </section>
-      </div>
+      </AdminDashboardCharts>
     </div>
   );
 }
