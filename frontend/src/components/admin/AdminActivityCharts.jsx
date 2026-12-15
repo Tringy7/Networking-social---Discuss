@@ -56,25 +56,29 @@ export function AdminDistributionChart({ title, items, emptyMessage = 'Chưa có
   );
 }
 
-const activityPreview = [12, 16, 14, 22, 19, 27, 24];
+const activityPreview = [
+  12, 16, 14, 22, 19, 27, 24, 21, 18, 25,
+  29, 26, 23, 20, 28, 31, 27, 24, 22, 26,
+  30, 28, 25, 21, 24, 29, 32, 28, 26, 30,
+];
 const activityPoints = activityPreview.map((value, index) => ({
   x: (index + 0.5) * 400 / activityPreview.length,
-  y: 104 - value * 3,
+  y: 104 - value * 2.6,
 }));
 
 export function AdminActivityPreview() {
   return (
-    <section className="admin-surface admin-chart" aria-label="Xu hướng bài viết trong 7 ngày, dữ liệu minh họa">
-      <h2>Xu hướng bài viết trong 7 ngày</h2>
+    <section className="admin-surface admin-chart" aria-label="Xu hướng bài viết trong 1 tháng, dữ liệu minh họa">
+      <h2>Xu hướng bài viết trong 1 tháng</h2>
       <p>Dữ liệu minh họa · Chờ API thống kê theo ngày</p>
       <figure className="admin-line-figure">
         <svg viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true" className="admin-line-plot">
           {[14, 44, 74, 104].map(y => <line key={y} x1="0" x2="400" y1={y} y2={y} />)}
           <polyline points={activityPoints.map(({ x, y }) => `${x},${y}`).join(' ')} />
-          {activityPoints.map(({ x, y }) => <circle key={x} cx={x} cy={y} r="4" />)}
+          {activityPoints.map(({ x, y }) => <circle key={x} cx={x} cy={y} r="3" />)}
         </svg>
         <ol>{activityPreview.map((value, index) => (
-          <li key={index}><span>Ngày {index + 1}</span><strong>{adminNumber(value)}</strong></li>
+          <li key={index} title={`Ngày ${index + 1}: ${adminNumber(value)} bài viết`}><span>{index + 1}</span><strong>{adminNumber(value)}</strong></li>
         ))}</ol>
       </figure>
     </section>
