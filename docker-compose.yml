@@ -13,13 +13,13 @@ services:
     volumes:
       - ./storage/mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
       interval: 10s
       timeout: 5s
       retries: 5
 
   minio:
-    image: discuss-minio:local
+    image: minio/minio:latest
     container_name: discuss-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
