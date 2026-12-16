@@ -28,7 +28,6 @@ export default function HomePage() {
     feedIds,
     feedTab,
     feedHydratedTab,
-    feedDisplayCount: displayCount,
     setFeedDisplayCount: setDisplayCount,
     hasMore,
     loading,
@@ -42,7 +41,7 @@ export default function HomePage() {
   const navigationType = useNavigationType();
   const quiet = reduced || intensity !== 'full' || navigationType === 'POP';
   const [hasRealtimeUpdates, setHasRealtimeUpdates] = useState(false);
-  const visibleCount = currentTab === 'trending' ? Infinity : displayCount;
+  const visibleCount = Infinity;
   const loadMoreSentinel = useRef<HTMLDivElement>(null);
   const loadingMoreRef = useRef(false);
   const loadFailedRef = useRef(false);
