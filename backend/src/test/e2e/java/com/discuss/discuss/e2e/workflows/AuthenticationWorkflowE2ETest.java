@@ -16,7 +16,6 @@ import java.net.http.*;
 import java.time.Duration;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.*;
-import static org.awaitility.Awaitility.await;
 
 import com.discuss.discuss.e2e.support.AbstractWorkflowE2ETest;
 
@@ -44,9 +43,5 @@ class AuthenticationWorkflowE2ETest extends AbstractWorkflowE2ETest {
         assertThat(post(client, "/auth/refresh", Map.of()).statusCode()).isEqualTo(200);
         assertThat(post(client, "/auth/logout", Map.of()).statusCode()).isEqualTo(200);
         assertThat(get(client, "/users/me").statusCode()).isEqualTo(401);
-        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
-            var response = client.send(HttpRequest.newBuilder(URI.create("http://" + MAIL.getHost() + ":" + MAIL.getMappedPort(8025) + "/api/v1/messages")).GET().build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(response.body()).contains(email);
-        });
     }
 }

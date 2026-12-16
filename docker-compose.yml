@@ -32,6 +32,16 @@ services:
     volumes:
       - ./storage/minio:/data
 
+  redis:
+    image: redis:7-alpine
+    container_name: discuss-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-Tt171005@}
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./storage/redis:/data
+
   backend:
     build:
       context: ./backend
@@ -43,17 +53,22 @@ services:
         condition: service_healthy
       minio:
         condition: service_started
+      redis:
+        condition: service_started
     ports:
       - "8080:8080"
+    env_file:
+      - .env
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-discuss}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-db_discuss}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${MYSQL_USER:-discuss}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-171005}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-db_discuss}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-discuss}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-discuss123}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-171005}
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
-      MINIO_BUCKET: ${MINIO_BUCKET:-discuss-media}
-      JWT_SECRET: ${JWT_SECRET:-change-this-jwt-secret-in-production-min-32-chars}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:-Tt171005@}
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:80}
 
   frontend:
@@ -61,7 +76,10 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_MINIO_ENDPOINT: ${VITE_MINIO_ENDPOINT:-http://localhost:9000}
+        VITE_MINIO_BUCKET: ${VITE_MINIO_BUCKET:-discuss-media}
     container_name: discuss-frontend
     restart: unless-stopped
     depends_on:
