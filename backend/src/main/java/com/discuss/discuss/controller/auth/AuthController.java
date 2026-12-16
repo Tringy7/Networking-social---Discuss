@@ -87,7 +87,7 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE,
                         cookieUtil.clearCookie(CookieUtil.ACCESS_TOKEN_COOKIE, "/").toString())
                 .header(HttpHeaders.SET_COOKIE,
-                        cookieUtil.clearCookie(CookieUtil.REFRESH_TOKEN_COOKIE, "/auth").toString())
+                        cookieUtil.clearCookie(CookieUtil.REFRESH_TOKEN_COOKIE, "/").toString())
                 .body(new ApiResponse("Logout successfully"));
     }
 }

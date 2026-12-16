@@ -240,7 +240,7 @@ class AuthApiIT {
                         .cookie(new Cookie(ACCESS_TOKEN_COOKIE, "expired-access"), cookies.refresh()))
                 .andExpect(status().isOk())
                 .andExpect(cookie().maxAge(ACCESS_TOKEN_COOKIE, 0))
-                .andExpect(cookie().path(REFRESH_TOKEN_COOKIE, "/auth"))
+                .andExpect(cookie().path(REFRESH_TOKEN_COOKIE, "/"))
                 .andExpect(cookie().maxAge(REFRESH_TOKEN_COOKIE, 0));
         mvc.perform(get("/auth/sessions").cookie(cookies.access()))
                 .andExpect(status().isUnauthorized());
@@ -387,7 +387,7 @@ class AuthApiIT {
                 .andExpect(cookie().path(ACCESS_TOKEN_COOKIE, "/"))
                 .andExpect(cookie().httpOnly(REFRESH_TOKEN_COOKIE, true))
                 .andExpect(cookie().secure(REFRESH_TOKEN_COOKIE, true))
-                .andExpect(cookie().path(REFRESH_TOKEN_COOKIE, "/auth"))
+                .andExpect(cookie().path(REFRESH_TOKEN_COOKIE, "/"))
                 .andReturn().getResponse();
         return new SessionCookies(response.getCookie(ACCESS_TOKEN_COOKIE), response.getCookie(REFRESH_TOKEN_COOKIE));
     }
