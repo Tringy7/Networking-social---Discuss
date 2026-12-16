@@ -45,17 +45,18 @@ public class PostQueryService {
 
     @Transactional(readOnly = true)
     public PageResponseDTO<PostResponseDTO> listPosts(String communityName, String username, String tab,
-                                                 int page, int size, String searchKeyword) {
+            int page, int size, String searchKeyword) {
         return listPosts(communityName, username, tab, page, size, searchKeyword, null, null);
     }
 
     @Transactional(readOnly = true)
     public PageResponseDTO<PostResponseDTO> listPosts(String communityName, String username, String tab,
-                                                 int page, int size, String searchKeyword, Long seed,
-                                                 PageResponseDTO.PersonalizedFeedState feedState) {
+            int page, int size, String searchKeyword, Long seed,
+            PageResponseDTO.PersonalizedFeedState feedState) {
         User currentUser = userService.getCurrentUserOrNull();
         Community community = resolveListCommunity(communityName, currentUser);
-        if (username != null) userService.getActiveByUsername(username);
+        if (username != null)
+            userService.getActiveByUsername(username);
 
         if ("for-you".equals(tab) && communityName == null && username == null
                 && searchKeyword == null && currentUser != null) {
@@ -105,19 +106,24 @@ public class PostQueryService {
 
         if (selected.size() < 10) {
             for (Post post : randomCandidates.subList(Math.min(5, randomCandidates.size()), randomCandidates.size())) {
-                if (selected.size() >= 10) break;
-                if (selectedIds.add(post.getId())) selected.add(post);
+                if (selected.size() >= 10)
+                    break;
+                if (selectedIds.add(post.getId()))
+                    selected.add(post);
             }
         }
         if (selected.size() < 10) {
             var visibleFill = postRepository.findAll(
                     postSpecifications.buildVisibleFillFeed(user, selectedIds),
-                    PageRequest.of(0, 10 - selected.size()));
+                    PageRequest.of(page, 10 - selected.size()));
             moreCandidates |= visibleFill.hasNext();
-            for (Post post : visibleFill.getContent()) if (selectedIds.add(post.getId())) selected.add(post);
+            for (Post post : visibleFill.getContent())
+                if (selectedIds.add(post.getId()))
+                    selected.add(post);
         }
 
-        // Mix the 3-2-5 batch so newly created posts are interspersed rather than always pinned to the top.
+        // Mix the 3-2-5 batch so newly created posts are interspersed rather than
+        // always pinned to the top.
         java.util.Collections.shuffle(selected, new java.util.Random(seed ^ (page * 31L)));
 
         List<PostResponseDTO> content = selected.stream().map(post -> postSupport.toResponse(post, user)).toList();
@@ -195,10 +201,12 @@ public class PostQueryService {
     }
 
     private Community resolveListCommunity(String communityName, User currentUser) {
-        if (communityName == null) return null;
+        if (communityName == null)
+            return null;
         Community community = communitySupport.getCommunityByNameAndStatusActive(communityName);
         if (community.getVisibility() == CommunityVisibility.PRIVATE) {
-            if (currentUser == null) throw postSupport.notFound();
+            if (currentUser == null)
+                throw postSupport.notFound();
             communityAuthorizationService.requireMembership(community, currentUser);
         }
         return community;
