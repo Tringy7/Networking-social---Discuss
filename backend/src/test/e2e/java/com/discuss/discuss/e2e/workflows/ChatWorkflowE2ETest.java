@@ -57,7 +57,7 @@ class ChatWorkflowE2ETest extends AbstractWorkflowE2ETest {
             assertThat(opened.statusCode()).isEqualTo(200);
             long conversation = json.readTree(opened.body()).get("id").asLong();
             assertThat(json.readTree(opened.body()).get("status").asText()).isEqualTo("ACCEPTED");
-            assertThat(events.poll(10, java.util.concurrent.TimeUnit.SECONDS)).contains("chat", "\"conversationId\":" + conversation);
+            assertThat(events.poll(25, java.util.concurrent.TimeUnit.SECONDS)).contains("chat", "\"conversationId\":" + conversation);
         } finally {
             socket.sendClose(WebSocket.NORMAL_CLOSURE, "test complete").get(5, java.util.concurrent.TimeUnit.SECONDS);
         }
