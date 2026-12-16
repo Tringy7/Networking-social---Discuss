@@ -22,11 +22,13 @@ import java.util.Map;
 public class ChatWebSocketConfiguration implements WebSocketConfigurer {
     private final ChatUpdates updates;
     private final UserService users;
+    @org.springframework.beans.factory.annotation.Value("${app.cors.allowed-origins:" + SecurityConfiguration.FRONTEND_ORIGIN + "}")
+    private String allowedOrigins;
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(updates, "/chat/events")
-                .setAllowedOrigins(SecurityConfiguration.FRONTEND_ORIGIN)
+                .setAllowedOrigins(SecurityConfiguration.parseAllowedOrigins(allowedOrigins))
                 .addInterceptors(new HandshakeInterceptor() {
                     @Override
                     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,

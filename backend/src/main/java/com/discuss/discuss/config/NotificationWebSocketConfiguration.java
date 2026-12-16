@@ -19,12 +19,14 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class NotificationWebSocketConfiguration implements WebSocketConfigurer {
     private final NotificationPublisher publisher;
+    @org.springframework.beans.factory.annotation.Value("${app.cors.allowed-origins:" + SecurityConfiguration.FRONTEND_ORIGIN + "}")
+    private String allowedOrigins;
     private final UserService users;
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(publisher, "/notifications/events")
-                .setAllowedOrigins(SecurityConfiguration.FRONTEND_ORIGIN)
+                .setAllowedOrigins(SecurityConfiguration.parseAllowedOrigins(allowedOrigins))
                 .addInterceptors(new HandshakeInterceptor() {
                     @Override
                     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,

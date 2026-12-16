@@ -45,10 +45,20 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfiguration {
     static final String FRONTEND_ORIGIN = "http://localhost:5173";
 
+    static String[] parseAllowedOrigins(String raw) {
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toArray(String[]::new);
+    }
+
     private static final String ACCESS_TOKEN_COOKIE = "access_token";
 
     @Value("${jwt.secret}")
     private String jwtKey;
+
+    @Value("${app.cors.allowed-origins:" + FRONTEND_ORIGIN + "}")
+    private String allowedOrigins;
 
     @Bean
     public static AnnotationTemplateExpressionDefaults annotationTemplateExpressionDefaults() {
@@ -110,7 +120,7 @@ public class SecurityConfiguration {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(FRONTEND_ORIGIN, FRONTEND_ORIGIN + "/"));
+        configuration.setAllowedOrigins(Arrays.asList(parseAllowedOrigins(allowedOrigins)));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept",
                 "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"));
