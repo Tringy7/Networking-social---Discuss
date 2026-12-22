@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, matchPath } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
-import { adminModules } from './adminModules.js';
+import { adminModules } from './adminModules.ts';
 
 const adminPages = {
   '/admin': 'Tổng quan',

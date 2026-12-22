@@ -5,8 +5,8 @@ import { useToastStore } from '../../store/useToastStore';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '../ui/collapsible';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from '../ui/dropdown-menu';
 import { Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuSub, SidebarRail, useSidebar } from '../ui/sidebar';
-import { useAdminData } from './AdminDataContext.jsx';
-import { AdminAvatar, adminNumber } from './AdminUI.jsx';
+import { useAdminData } from './AdminDataContext.tsx';
+import { AdminAvatar, adminNumber } from './AdminUI.tsx';
 
 const groups = [
   { label: 'Quản lý dữ liệu', icon: PanelsTopLeft, items: [

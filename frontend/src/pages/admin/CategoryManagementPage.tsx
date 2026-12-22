@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Modal from '../../components/ui/Modal';
 import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
-import { createAdminCategory, deleteAdminCategory, listAdminCategories, updateAdminCategory } from '../../services/adminCategoryService.js';
+import { createAdminCategory, deleteAdminCategory, listAdminCategories, updateAdminCategory } from '../../services/adminCategoryService.ts';
 import { useToastStore } from '../../store/useToastStore';
 import {
   AdminDataTable,
@@ -11,7 +11,7 @@ import {
   AdminEmptyState,
   AdminPageHeader,
   adminNumber,
-} from '../../components/admin/AdminUI.jsx';
+} from '../../components/admin/AdminUI.tsx';
 
 function slugFromName(value) {
   return value

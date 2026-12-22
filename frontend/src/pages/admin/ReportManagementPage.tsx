@@ -2,9 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
-import { getAdminReportDetail, getAdminReportTarget, listAdminReports, rejectAdminReport, resolveAdminReport } from '../../services/adminReportService.js';
+import { getAdminReportDetail, getAdminReportTarget, listAdminReports, rejectAdminReport, resolveAdminReport } from '../../services/adminReportService.ts';
 import { ADMIN_REPORT_TYPES } from '../../services/adminModeration';
-import { useAdminData } from '../../components/admin/AdminDataContext.jsx';
+import { useAdminData } from '../../components/admin/AdminDataContext.tsx';
 import Modal from '../../components/ui/Modal';
 import PostBody from '../../components/post/PostBody';
 import { CommentAttachmentList } from '../../components/comment/CommentAttachments';
@@ -24,7 +24,7 @@ import {
   AdminStatusBadge,
   adminDate,
   adminNumber,
-} from '../../components/admin/AdminUI.jsx';
+} from '../../components/admin/AdminUI.tsx';
 
 const reportTypeLabels = Object.fromEntries(ADMIN_REPORT_TYPES);
 

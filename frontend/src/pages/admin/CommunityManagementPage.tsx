@@ -3,11 +3,11 @@ import { useParams } from 'react-router-dom';
 import { Eye, LockKeyhole, Unlock } from 'lucide-react';
 import EntityBanner from '../../components/ui/EntityBanner';
 import CommunityRulesContent from '../../components/community/CommunityRulesContent';
-import { AdminColumnChart, AdminDistributionChart } from '../../components/admin/AdminActivityCharts.jsx';
-import { listAdminPosts } from '../../services/adminPostService.js';
+import { AdminColumnChart, AdminDistributionChart } from '../../components/admin/AdminActivityCharts.tsx';
+import { listAdminPosts } from '../../services/adminPostService.ts';
 import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
-import { getAdminCommunityDetail, listAdminCommunities, lockAdminCommunity, searchAdminCommunities, unlockAdminCommunity } from '../../services/adminCommunityService.js';
+import { getAdminCommunityDetail, listAdminCommunities, lockAdminCommunity, searchAdminCommunities, unlockAdminCommunity } from '../../services/adminCommunityService.ts';
 import {
   AdminAvatar,
   AdminConfirmDialog,
@@ -25,7 +25,7 @@ import {
   AdminStatusBadge,
   adminDate,
   adminNumber,
-} from '../../components/admin/AdminUI.jsx';
+} from '../../components/admin/AdminUI.tsx';
 
 export function CommunityDetailPage() {
   const { communityId } = useParams();

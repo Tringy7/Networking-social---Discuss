@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import EntityBanner from '../../components/ui/EntityBanner';
 import { adminService } from '../../services';
 import { useAuthStore } from '../../store/useAuthStore';
-import { AdminColumnChart, AdminDistributionChart } from '../../components/admin/AdminActivityCharts.jsx';
+import { AdminColumnChart, AdminDistributionChart } from '../../components/admin/AdminActivityCharts.tsx';
 import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
 import {
@@ -25,7 +25,7 @@ import {
   AdminStatusBadge,
   adminDate,
   adminNumber,
-} from '../../components/admin/AdminUI.jsx';
+} from '../../components/admin/AdminUI.tsx';
 
 function UserIdentity({ user }) {
   return (

@@ -1,4 +1,4 @@
-import { AdminEmptyState, AdminPageHeader } from '../../components/admin/AdminUI.jsx';
+import { AdminEmptyState, AdminPageHeader } from '../../components/admin/AdminUI.tsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 
 export default function AdminModulePage({ module }) {

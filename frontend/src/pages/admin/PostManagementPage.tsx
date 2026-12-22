@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import useAdminQuery from '../../hooks/useAdminQuery';
 import useAdminResource from '../../hooks/useAdminResource';
-import { deleteAdminPost, getAdminPostDetail, listAdminPosts, restoreAdminPost, searchAdminPosts } from '../../services/adminPostService.js';
+import { deleteAdminPost, getAdminPostDetail, listAdminPosts, restoreAdminPost, searchAdminPosts } from '../../services/adminPostService.ts';
 import VideoPlayer from '../../components/common/VideoPlayer';
 import ImageLightbox from '../../components/post/ImageLightbox';
 import PostMarkdown from '../../components/post/PostMarkdown';
@@ -24,7 +24,7 @@ import {
   AdminStatusBadge,
   adminDate,
   adminNumber,
-} from '../../components/admin/AdminUI.jsx';
+} from '../../components/admin/AdminUI.tsx';
 
 const POST_STATUSES = [
   ['', 'Tất cả trạng thái'],

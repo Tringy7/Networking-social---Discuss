@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Users, MessagesSquare, FileText, MessageSquare } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '../../components/ui/Card';
-import { AdminActivityPreview, AdminColumnChart } from '../../components/admin/AdminActivityCharts.jsx';
-import AdminDashboardCharts from '../../components/admin/AdminDashboardCharts.jsx';
-import { useAdminData } from '../../components/admin/AdminDataContext.jsx';
-import { AdminErrorState, AdminPageHeader, adminNumber } from '../../components/admin/AdminUI.jsx';
+import { AdminActivityPreview, AdminColumnChart } from '../../components/admin/AdminActivityCharts.tsx';
+import AdminDashboardCharts from '../../components/admin/AdminDashboardCharts.tsx';
+import { useAdminData } from '../../components/admin/AdminDataContext.tsx';
+import { AdminErrorState, AdminPageHeader, adminNumber } from '../../components/admin/AdminUI.tsx';
 
 export default function AdminDashboardPage() {
   const { stats, reports, reload } = useAdminData();

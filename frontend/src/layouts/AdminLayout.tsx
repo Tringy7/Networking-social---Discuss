@@ -1,9 +1,9 @@
 import { Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
-import { AdminDataProvider } from '../components/admin/AdminDataContext.jsx';
-import AdminHeader from '../components/admin/AdminHeader.jsx';
-import AdminSidebar from '../components/admin/AdminSidebar.jsx';
-import AdminContent from '../components/admin/AdminContent.jsx';
+import { AdminDataProvider } from '../components/admin/AdminDataContext.tsx';
+import AdminHeader from '../components/admin/AdminHeader.tsx';
+import AdminSidebar from '../components/admin/AdminSidebar.tsx';
+import AdminContent from '../components/admin/AdminContent.tsx';
 import { SidebarInset, SidebarProvider } from '../components/ui/sidebar';
 import './admin.css';
 

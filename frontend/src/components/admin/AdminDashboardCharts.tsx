@@ -1,4 +1,4 @@
-import { adminNumber } from './AdminUI.jsx';
+import { adminNumber } from './AdminUI.tsx';
 
 const percent = (value, total) => total > 0 ? value / total * 100 : 0;
 

@@ -1,19 +1,19 @@
 import React from 'react';
 import { Navigate, Route } from 'react-router-dom';
-import { adminModules } from '../components/admin/adminModules.js';
-const AdminLayout = React.lazy(() => import('../layouts/AdminLayout.jsx'));
+import { adminModules } from '../components/admin/adminModules.ts';
+const AdminLayout = React.lazy(() => import('../layouts/AdminLayout.tsx'));
 // Admin Pages
-const AdminDashboardPage = React.lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
-const UserManagementPage = React.lazy(() => import('../pages/admin/UserManagementPage.jsx'));
-const CommunityManagementPage = React.lazy(() => import('../pages/admin/CommunityManagementPage.jsx'));
-const ReportManagementPage = React.lazy(() => import('../pages/admin/ReportManagementPage.jsx'));
-const PostManagementPage = React.lazy(() => import('../pages/admin/PostManagementPage.jsx'));
-const CategoryManagementPage = React.lazy(() => import('../pages/admin/CategoryManagementPage.jsx'));
+const AdminDashboardPage = React.lazy(() => import('../pages/admin/AdminDashboardPage.tsx'));
+const UserManagementPage = React.lazy(() => import('../pages/admin/UserManagementPage.tsx'));
+const CommunityManagementPage = React.lazy(() => import('../pages/admin/CommunityManagementPage.tsx'));
+const ReportManagementPage = React.lazy(() => import('../pages/admin/ReportManagementPage.tsx'));
+const PostManagementPage = React.lazy(() => import('../pages/admin/PostManagementPage.tsx'));
+const CategoryManagementPage = React.lazy(() => import('../pages/admin/CategoryManagementPage.tsx'));
 const ReputationSettingsPage = React.lazy(() => import('../pages/admin/ReputationSettingsPage'));
-const UserDetailPage = React.lazy(() => import('../pages/admin/UserManagementPage.jsx').then(module => ({ default: module.UserDetailPage })));
-const CommunityDetailPage = React.lazy(() => import('../pages/admin/CommunityManagementPage.jsx').then(module => ({ default: module.CommunityDetailPage })));
-const PostDetailPage = React.lazy(() => import('../pages/admin/PostManagementPage.jsx').then(module => ({ default: module.PostDetailPage })));
-const ReportDetailPage = React.lazy(() => import('../pages/admin/ReportManagementPage.jsx').then(module => ({ default: module.ReportDetailPage })));
+const UserDetailPage = React.lazy(() => import('../pages/admin/UserManagementPage.tsx').then(module => ({ default: module.UserDetailPage })));
+const CommunityDetailPage = React.lazy(() => import('../pages/admin/CommunityManagementPage.tsx').then(module => ({ default: module.CommunityDetailPage })));
+const PostDetailPage = React.lazy(() => import('../pages/admin/PostManagementPage.tsx').then(module => ({ default: module.PostDetailPage })));
+const ReportDetailPage = React.lazy(() => import('../pages/admin/ReportManagementPage.tsx').then(module => ({ default: module.ReportDetailPage })));
 const routeLoading = <div className="route-loading" role="status">Đang mở trang quản trị…</div>;
 export const adminRoutes = <>
   <Route path="/admin/login" element={<Navigate to="/login" replace />} />

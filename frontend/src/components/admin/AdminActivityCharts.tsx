@@ -1,4 +1,4 @@
-import { adminNumber } from './AdminUI.jsx';
+import { adminNumber } from './AdminUI.tsx';
 
 export function AdminColumnChart({ title, items, emptyMessage = 'Chưa có số liệu' }) {
   const available = items.filter(({ value }) => Number.isFinite(value));

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import ThemeToggle from '../ui/ThemeToggle';
 import { SidebarTrigger } from '../ui/sidebar';
-import { AdminBreadcrumb } from './AdminContent.jsx';
+import { AdminBreadcrumb } from './AdminContent.tsx';
 
 export default function AdminHeader() {
   return (
