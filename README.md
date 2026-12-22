@@ -8,7 +8,7 @@
 
 **DISCUSS** là ứng dụng web giúp người dùng kết nối theo chủ đề, xây dựng cộng đồng, chia sẻ bài viết và trao đổi qua bình luận. Dự án gồm frontend React và backend Spring Boot, kết hợp REST API, WebSocket, phân quyền cộng đồng và quản lý đăng nhập trên nhiều thiết bị.
 
-[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Tài liệu kỹ thuật](docs/README.md) · [Module và API](#module-và-api) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Cách sử dụng](#hướng-dẫn-sử-dụng) · [Kiểm thử](#kiểm-thử)
+[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Staging](https://discuss-web.duckdns.org/) · [Hướng dẫn triển khai](docs/self-hosting.md) · [CI/CD](.github/workflows/ci-cd.yml) · [Tài liệu kỹ thuật](docs/README.md) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Kiểm thử](#kiểm-thử)
 
 ## Chức năng chính
 
@@ -156,21 +156,21 @@ cd Networking-social---Discuss
 
 Chọn nhánh phát triển phù hợp nếu các tính năng chưa được merge vào `main`.
 
-### 3. Chuẩn bị dịch vụ
+### 3. Khởi chạy nhanh bằng Docker Compose (Khuyên dùng)
 
-Tạo database trong MySQL:
-
-```sql
-CREATE DATABASE discuss CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Khởi động Redis và MinIO. Nếu dùng Docker Compose của dự án, tạo `.env` ở gốc theo `.env.example`, sau đó chạy:
+`docker-compose.yml` đã đóng gói đầy đủ **5 dịch vụ** (`frontend`, `backend`, `mysql`, `redis`, `minio`). Tạo tệp `.env` ở thư mục gốc theo `.env.example`, sau đó chạy:
 
 ```bash
-docker compose up -d minio
+docker compose up -d --build
 ```
 
-**Lưu ý:** compose hiện chỉ chạy MinIO và dùng image nội bộ `discuss-minio:local`. Cần nạp/build image này trước hoặc dùng dịch vụ MinIO đã có. MySQL và Redis phải chuẩn bị riêng.
+Xem hướng dẫn cấu hình chi tiết, biến môi trường, CI/CD và Rollback tại [docs/self-hosting.md](docs/self-hosting.md).
+
+Nếu muốn chạy riêng lẻ ở chế độ phát triển (Local Dev), chỉ cần khởi động các dịch vụ hạ tầng:
+
+```bash
+docker compose up -d mysql redis minio
+```
 
 ### 4. Cấu hình môi trường
 
