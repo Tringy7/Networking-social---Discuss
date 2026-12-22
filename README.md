@@ -8,7 +8,7 @@
 
 **DISCUSS** là ứng dụng web giúp người dùng kết nối theo chủ đề, xây dựng cộng đồng, chia sẻ bài viết và trao đổi qua bình luận. Dự án gồm frontend React và backend Spring Boot, kết hợp REST API, WebSocket, phân quyền cộng đồng và quản lý đăng nhập trên nhiều thiết bị.
 
-[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Staging](https://discuss-web.duckdns.org/) · [Hướng dẫn triển khai](docs/self-hosting.md) · [CI/CD](.github/workflows/ci-cd.yml) · [Tài liệu kỹ thuật](docs/README.md) · [Cài đặt](#cài-đặt-và-chạy-dự-án) · [Kiểm thử](#kiểm-thử)
+[Repository](https://github.com/Tringy7/Networking-social---Discuss) · [Staging](https://discuss-web.duckdns.org/) · [Hướng dẫn triển khai](docs/self-hosting.md) · [Hướng dẫn sử dụng](docs/user-guide.md) · [CI/CD](.github/workflows/ci-cd.yml) · [Tài liệu kỹ thuật](docs/README.md) · [Kiểm thử](#kiểm-thử)
 
 ## Chức năng chính
 
