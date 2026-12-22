@@ -1,4 +1,4 @@
-﻿name: ci-cd.yml
+name: ci-cd.yml
 
 on:
   push:
@@ -178,6 +178,9 @@ jobs:
     name: 2. Static / Analyze (SonarQube)
     runs-on: ubuntu-latest
     needs: [test-client, test-server]
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -190,14 +193,11 @@ jobs:
           path: coverage-artifacts
 
       - name: SonarQube Scan
-        if: ${{ secrets.SONAR_TOKEN != '' && secrets.SONAR_HOST_URL != '' }}
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
         uses: SonarSource/sonarqube-scan-action@v4
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
       - name: Skip notice when SonarQube is not configured
-        if: ${{ secrets.SONAR_TOKEN == '' || secrets.SONAR_HOST_URL == '' }}
+        if: ${{ env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == '' }}
         run: echo "SONAR_TOKEN / SONAR_HOST_URL not configured — skipping SonarQube upload."
 
   # =========================================================================
