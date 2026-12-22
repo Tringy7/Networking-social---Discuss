@@ -2,6 +2,19 @@
 
 Tài liệu này hướng dẫn người dùng và quản trị viên cách thao tác các chức năng chính trên nền tảng mạng xã hội thảo luận theo cộng đồng chủ đề **DISCUSS** (môi trường Staging: https://discuss-web.duckdns.org/).
 
+> **Tài liệu liên quan:** [Trang chủ dự án (README)](../README.md) · [Hướng dẫn cài đặt & triển khai (Self-Hosting)](self-hosting.md) · [Đặc tả luồng nghiệp vụ chính](dac-ta-chuc-nang-luong-chinh.md) · [Kiến trúc hệ thống](backend/architecture/SYSTEM_ARCHITECTURE.md)
+
+---
+
+## Tài khoản dùng thử (Staging / Local)
+
+| Vai trò | Tên đăng nhập | Mật khẩu | Phạm vi kiểm tra |
+| --- | --- | --- | --- |
+| **Thành viên (User)** | `user` | `Tt171005@` | Đăng bài Markdown, bình luận, vote, theo dõi, nhắn tin 1–1, tạo/tham gia cộng đồng, báo cáo vi phạm |
+| **Quản trị viên (Admin)** | `admin` | `Tt171005@` | Toàn quyền hệ thống tại `/admin`: Dashboard, quản lý User/Cộng đồng/Bài viết/Danh mục/Báo cáo & Audit Log |
+
+*(Ngoài ra có thể tự đăng ký tài khoản mới kèm xác minh OTP qua email hoặc đăng nhập bằng Google.)*
+
 ---
 
 ## 1. Đăng ký, Đăng nhập và Quản lý phiên

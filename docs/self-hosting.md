@@ -2,6 +2,8 @@
 
 Tài liệu này hướng dẫn cách cài đặt, cấu hình và triển khai hệ thống **DISCUSS** (gồm 5 dịch vụ: `frontend`, `backend`, `mysql`, `redis`, `minio`) trên máy cục bộ hoặc máy chủ VPS bằng **Docker Compose** và **GitHub Actions**.
 
+> **Tài liệu liên quan:** [Trang chủ dự án (README)](../README.md) · [Hướng dẫn sử dụng & Tài khoản dùng thử](user-guide.md) · [Đặc tả luồng nghiệp vụ chính](dac-ta-chuc-nang-luong-chinh.md) · [Kiến trúc hệ thống](backend/architecture/SYSTEM_ARCHITECTURE.md)
+
 ---
 
 ## 1. Yêu cầu môi trường
