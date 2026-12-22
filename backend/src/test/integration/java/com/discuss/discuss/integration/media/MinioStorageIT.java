@@ -40,4 +40,17 @@ class MinioStorageIT {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.deleteFile("k"))
                 .isInstanceOf(RuntimeException.class).hasMessageContaining("Could not delete file");
     }
+
+    @Test void shouldPreferPublicBaseUrlWhenBuildingFileUrl() {
+        var service = new MinioService(mock(MinioClient.class));
+        ReflectionTestUtils.setField(service, "endpoint", "http://minio:9000");
+        ReflectionTestUtils.setField(service, "defaultBucket", "discuss-media");
+
+        assertThat(service.buildFileUrl("posts/1/a.jpg"))
+                .isEqualTo("http://minio:9000/discuss-media/posts/1/a.jpg");
+
+        ReflectionTestUtils.setField(service, "publicBaseUrl", "http://localhost:9000/discuss-media/");
+        assertThat(service.buildFileUrl("/posts/1/a.jpg"))
+                .isEqualTo("http://localhost:9000/discuss-media/posts/1/a.jpg");
+    }
 }

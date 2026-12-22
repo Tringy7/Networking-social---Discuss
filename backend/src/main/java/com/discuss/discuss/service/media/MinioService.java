@@ -20,8 +20,19 @@ public class MinioService {
     @Value("${minio.endpoint:http://localhost:9000}")
     private String endpoint;
 
+    @Value("${minio.public-base-url:}")
+    private String publicBaseUrl;
+
+    @Value("${minio.access-key:minioadmin}")
+    private String accessKey;
+
+    @Value("${minio.secret-key:minioadmin123}")
+    private String secretKey;
+
     @Value("${minio.bucket:discuss-media}")
     private String defaultBucket;
+
+    private volatile MinioClient presignClient;
 
     /**
      * Delete a file from MinIO by its object key
@@ -50,7 +61,7 @@ public class MinioService {
 
     public String getPresignedUrl(String objectKey, int expiryMinutes, Map<String, String> responseParameters) {
         try {
-            return minioClient.getPresignedObjectUrl(
+            return resolvePresignClient().getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
                             .method(Method.GET)
                             .bucket(defaultBucket)
@@ -62,6 +73,33 @@ public class MinioService {
         } catch (Exception e) {
             log.error("Failed to generate presigned URL: {}", e.getMessage(), e);
             throw new RuntimeException("Could not generate presigned URL: " + e.getMessage(), e);
+        }
+    }
+
+    // Sign presigned URLs against the public origin so S3 v4 Host signatures stay valid outside Docker.
+    private MinioClient resolvePresignClient() {
+        if (publicBaseUrl == null || publicBaseUrl.isBlank()) {
+            return minioClient;
+        }
+        MinioClient client = presignClient;
+        if (client != null) {
+            return client;
+        }
+        synchronized (this) {
+            if (presignClient == null) {
+                java.net.URI uri = java.net.URI.create(publicBaseUrl.trim());
+                String publicOrigin = uri.getScheme() + "://" + uri.getAuthority();
+                if (endpoint != null && publicOrigin.equalsIgnoreCase(endpoint.replaceAll("/+$", ""))) {
+                    presignClient = minioClient;
+                } else {
+                    presignClient = MinioClient.builder()
+                            .endpoint(publicOrigin)
+                            .region("us-east-1")
+                            .credentials(accessKey, secretKey)
+                            .build();
+                }
+            }
+            return presignClient;
         }
     }
 
@@ -98,9 +136,10 @@ public class MinioService {
             return null;
         }
 
-        return endpoint.replaceAll("/+$", "")
-                + "/" + defaultBucket
-                + "/" + objectKey;
+        String base = (publicBaseUrl != null && !publicBaseUrl.isBlank())
+                ? publicBaseUrl.replaceAll("/+$", "")
+                : endpoint.replaceAll("/+$", "") + "/" + defaultBucket;
+        return base + "/" + objectKey.replaceAll("^/+", "");
     }
 }
 
