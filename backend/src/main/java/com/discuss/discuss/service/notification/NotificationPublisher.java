@@ -60,6 +60,23 @@ public class NotificationPublisher extends TextWebSocketHandler {
         this.postRepository = postRepository;
     }
 
+    public void revokeSession(String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) return;
+        TextMessage payload = new TextMessage("{\"type\":\"session.revoked\"}");
+        sessions.forEach((bucket, clients) -> {
+            if (bucket == GUEST_BUCKET) return;
+            clients.values().forEach(client -> {
+                if (client.token() != null && sessionId.equals(client.token().getClaimAsString("sid"))) {
+                    send(bucket, client, payload);
+                    try {
+                        client.session().close(CloseStatus.POLICY_VIOLATION);
+                    } catch (IOException ignored) {
+                    }
+                }
+            });
+        });
+    }
+
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws IOException {
         Long userId;

@@ -4,14 +4,17 @@
 
 ---
 
-## 1. MODULE XÁC THỰC & PHIÊN (`AUTH` — Đăng ký, OTP, Login, Refresh, Google)
-- **Luồng đi:** `Client nhập form` → `Backend validate & tạo user PENDING (BCrypt)` → `Sinh OTP 6 số lưu Redis (TTL 5p)` → `Gửi mail` → `User nhập OTP` → `Kích hoạt ACTIVE + tạo Profile & Privacy mặc định` → `Lưu AuthSession + RefreshToken hash vào MySQL` → `Trả HttpOnly Cookie (access_token + refresh_token)`.
+## 1. MODULE XÁC THỰC & PHIÊN (`AUTH` — Đăng ký, OTP, Login, Refresh, Session, Google)
+- **Luồng đi:** `Client đăng nhập` → `Tạo AuthSession (lưu thông tin thiết bị/trình duyệt) + băm Refresh Token vào MySQL + ký Access Token (JWT gắn sessionId)` → `Trả HttpOnly Cookie (access_token + refresh_token)`.
+- **Cơ chế 3 thành phần (`Access Token` – `Refresh Token` – `AuthSession`):**
+  1. **`Access Token` (JWT):** Dùng xác thực nhanh từng request, có gắn mã `sessionId` bên trong.
+  2. **`Refresh Token`:** Lưu dạng mã băm trong DB để xin cấp lại Access Token khi hết hạn.
+  3. **`AuthSession`:** Lưu phiên đăng nhập cùng thông tin thiết bị/trình duyệt. Nhờ có `AuthSession`, **Admin hoặc người dùng có thể thu hồi phiên ngay lập tức khi lộ token mà không phải chờ JWT tự hết hạn**, đồng thời hỗ trợ **kiểm tra và đăng xuất từng thiết bị đang đăng nhập**.
+- **Luồng Refresh:** `Kiểm tra AuthSession (còn hiệu lực, chưa bị thu hồi)` → `Kiểm tra Refresh Token (hợp lệ, chưa hết hạn, chưa bị dùng lại)` → Nếu đạt hết thì xoay vòng cấp token mới **gắn tiếp vào đúng `AuthSession` đó**; nếu `AuthSession` đã bị thu hồi (hoặc phát hiện tái sử dụng Refresh Token cũ) thì **hủy phiên hoàn toàn**, buộc người dùng đăng nhập lại để tạo `AuthSession` mới.
 - **Cách nói 1vs1:**
-  > *"Thưa thầy, khi người dùng đăng ký, em không kích hoạt ngay mà tạo tài khoản trạng thái `PENDING`, băm mật khẩu bằng BCrypt và sinh mã OTP 6 số lưu trên **Redis có TTL 5 phút**. Sau khi nhập đúng OTP, tài khoản chuyển `ACTIVE` và tự động khởi tạo sẵn hồ sơ + cài đặt riêng tư mặc định.  
-  > Khi đăng nhập (local hoặc Google OAuth2), em lưu phiên trong bảng `auth_sessions`, băm `refresh_token` lưu vào `refresh_tokens`, rồi phát cặp token qua **HttpOnly Cookie** để chống JS đọc trộm khi bị XSS."*
-- **Nếu thầy hỏi vặn (Điểm ăn tiền):**
-  - *Nhập sai OTP nhiều lần thì sao?* → Khóa sau **5 lần nhập sai liên tiếp**, lần thứ 6 dù nhập đúng cũng bị từ chối, kèm **cooldown** chống spam nút gửi lại OTP.
-  - *Token hết hạn hoặc bị lộ thì sao?* → Dùng **Refresh Token Rotation**: mỗi lần refresh sẽ xoay vòng ra token mới trong cùng session; nếu phát hiện token cũ đã dùng bị gửi lại (reuse), hệ thống **thu hồi toàn bộ session đó ngay lập tức**.
+  > *"Thưa thầy, khi đăng nhập thành công, hệ thống vận hành theo 3 thành phần: **Access Token**, **Refresh Token** và **AuthSession**. Trong đó `AuthSession` lưu thông tin phiên kèm thiết bị/trình duyệt đang đăng nhập.  
+  > Thiết kế này giải quyết 2 bài toán lớn: thứ nhất là nếu lộ token thì Admin hoặc người dùng có thể **thu hồi ngay lập tức mà không cần chờ JWT hết hạn**; thứ hai là người dùng có thể **xem và quản lý các phiên đăng nhập trên nhiều máy khác nhau**.  
+  > Khi làm mới phiên (Refresh), hệ thống kiểm tra `AuthSession` trước rồi kiểm tra `Refresh Token`; nếu hợp lệ hết thì cấp token mới gắn lại vào chính `AuthSession` đó. Còn nếu phiên đã bị thu hồi thì mất luôn, bắt buộc đăng nhập lại để tạo một `AuthSession` mới. Ngoài ra, luồng đăng ký có xác minh OTP 6 số lưu trên Redis (TTL 5 phút, khóa sau 5 lần nhập sai)."*
 
 ---
 

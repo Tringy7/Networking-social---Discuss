@@ -3,6 +3,7 @@ package com.discuss.discuss.controller.auth;
 import com.discuss.discuss.dto.auth.AuthSessionResponse;
 import com.discuss.discuss.dto.common.ApiResponse;
 import com.discuss.discuss.service.auth.TokenService;
+import com.discuss.discuss.service.notification.NotificationPublisher;
 import com.discuss.discuss.utils.CookieUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +24,7 @@ public class AuthSessionController {
 
     private final TokenService tokenService;
     private final CookieUtil cookieUtil;
+    private final NotificationPublisher notificationPublisher;
 
     @GetMapping
     public ResponseEntity<List<AuthSessionResponse>> sessions() {
@@ -32,6 +34,7 @@ public class AuthSessionController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse> revokeSession(@PathVariable String id) {
         boolean current = tokenService.revokeSession(id);
+        notificationPublisher.revokeSession(id);
         return ResponseEntity.ok()
                 .headers(current ? cookieUtil.buildClearedAuthHeaders() : new HttpHeaders())
                 .body(new ApiResponse("Session revoked successfully"));

@@ -56,12 +56,22 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<ApiResponse> refresh(
+    public ResponseEntity<?> refresh(
             @CookieValue(name = CookieUtil.REFRESH_TOKEN_COOKIE, defaultValue = "") String refreshToken) {
-        if (refreshToken.isBlank()) throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);
-        AuthResult result = tokenService.refreshToken(refreshToken);
-        return ResponseEntity.ok().headers(cookieUtil.buildAuthHeaders(result))
-                .body(new ApiResponse("Token refreshed successfully"));
+        try {
+            if (refreshToken.isBlank()) throw new AuthException(AuthErrorCode.INVALID_REFRESH_TOKEN);
+            AuthResult result = tokenService.refreshToken(refreshToken);
+            return ResponseEntity.ok().headers(cookieUtil.buildAuthHeaders(result))
+                    .body(new ApiResponse("Token refreshed successfully"));
+        } catch (AuthException ex) {
+            return ResponseEntity.status(ex.getError().getStatus())
+                    .headers(cookieUtil.buildClearedAuthHeaders())
+                    .body(java.util.Map.of(
+                            "code", ex.getError().name(),
+                            "status", ex.getError().getStatus().value(),
+                            "message", ex.getMessage()
+                    ));
+        }
     }
 
     @PostMapping("/social/{provider}")

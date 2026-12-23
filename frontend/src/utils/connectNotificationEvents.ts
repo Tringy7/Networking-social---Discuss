@@ -165,6 +165,19 @@ export function connectNotificationEvents(sync: () => Promise<void>) {
       }
       if (!ready) return;
 
+      if (type === 'session.revoked') {
+        stopped = true;
+        connection.close();
+        fetch(API_BASE_URL.replace(/\/$/, '') + '/auth/logout', {
+          method: 'POST',
+          credentials: 'include',
+        }).catch(() => {});
+        window.dispatchEvent(new CustomEvent('auth:expired', {
+          detail: new Error('Phiên đăng nhập này đã bị đăng xuất từ thiết bị khác.'),
+        }));
+        return;
+      }
+
       if (type === 'notification.created') {
         window.dispatchEvent(new CustomEvent('discuss:realtime-content-change', { detail: { type } }));
         pending = true;
