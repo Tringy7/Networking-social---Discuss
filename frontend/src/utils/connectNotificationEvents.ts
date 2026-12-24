@@ -166,15 +166,27 @@ export function connectNotificationEvents(sync: () => Promise<void>) {
       if (!ready) return;
 
       if (type === 'session.revoked') {
+        console.log('[AUTH] Nhận session.revoked qua WebSocket -> bắt đầu gọi /auth/logout');
         stopped = true;
         connection.close();
         fetch(API_BASE_URL.replace(/\/$/, '') + '/auth/logout', {
           method: 'POST',
           credentials: 'include',
-        }).catch(() => {});
-        window.dispatchEvent(new CustomEvent('auth:expired', {
-          detail: new Error('Phiên đăng nhập này đã bị đăng xuất từ thiết bị khác.'),
-        }));
+        })
+          .then((res) => {
+            console.log('[AUTH] Đã chạy vào /auth/logout thành công, status =', res.status);
+          })
+          .catch((err) => {
+            console.error('[AUTH] Gọi /auth/logout bị lỗi:', err);
+          })
+          .finally(() => {
+            window.dispatchEvent(new CustomEvent('auth:expired', {
+              detail: new Error('Phiên đăng nhập này đã bị đăng xuất từ thiết bị khác.'),
+            }));
+            if (window.location.pathname !== '/login') {
+              window.location.replace('/login');
+            }
+          });
         return;
       }
 

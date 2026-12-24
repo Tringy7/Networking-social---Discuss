@@ -6,6 +6,7 @@ import AppRoutes from './routes';
 import ToastContainer from './components/ui/ToastContainer';
 import { useAuthStore } from './store/useAuthStore';
 import { useToastStore } from './store/useToastStore';
+import { API_BASE_URL } from './services/apiClient';
 
 export default function App() {
   const animationIntensity = useSettingsStore((state) => state.settings.animationIntensity);
@@ -22,6 +23,16 @@ export default function App() {
         detail instanceof Error ? detail.message : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
         'warning'
       );
+      fetch(API_BASE_URL.replace(/\/$/, '') + '/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      })
+        .catch(() => {})
+        .finally(() => {
+          if (window.location.pathname !== '/login') {
+            window.location.replace('/login');
+          }
+        });
     };
 
     window.addEventListener('auth:expired', handleExpiredSession);
