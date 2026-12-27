@@ -57,7 +57,7 @@ public class CookieUtil {
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Strict")
-                .path("/auth/forgot-password/reset")
+                .path("/")
                 .maxAge(Duration.ofMinutes(expirationMinutes))
                 .build();
     }
@@ -65,7 +65,7 @@ public class CookieUtil {
     public ResponseCookie buildChangePasswordTokenCookie(String token) {
         return ResponseCookie.from(CHANGE_PASSWORD_TOKEN_COOKIE, token)
                 .httpOnly(true).secure(secure).sameSite("Strict")
-                .path("/auth/change-password")
+                .path("/")
                 .maxAge(Duration.ofMinutes(expirationMinutes)).build();
     }
 

@@ -52,7 +52,7 @@ public class PasswordController {
             @Valid @RequestBody ForgotPasswordDTO request) {
         localAuthService.resetPassword(resetPasswordToken, request.getPassword());
         ResponseCookie resetPasswordCookie = cookieUtil.clearCookie(
-                CookieUtil.RESET_PASSWORD_TOKEN_COOKIE, "/auth/forgot-password/reset");
+                CookieUtil.RESET_PASSWORD_TOKEN_COOKIE, "/");
         return ResponseEntity.ok().headers(cookieUtil.buildClearedAuthHeaders())
                 .header(HttpHeaders.SET_COOKIE, resetPasswordCookie.toString())
                 .body(new ApiResponse("Password has been reset successfully"));
@@ -62,7 +62,7 @@ public class PasswordController {
     public ResponseEntity<ApiResponse> requestChangePassword() {
         localAuthService.requestChangePasswordOtp();
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookieUtil.clearCookie(
-                        CookieUtil.CHANGE_PASSWORD_TOKEN_COOKIE, "/auth/change-password").toString())
+                        CookieUtil.CHANGE_PASSWORD_TOKEN_COOKIE, "/").toString())
                 .body(new ApiResponse("An OTP has been sent to your account email address."));
     }
 
@@ -81,7 +81,7 @@ public class PasswordController {
         localAuthService.changePassword(token, request.getPassword());
         return ResponseEntity.ok().headers(cookieUtil.buildClearedAuthHeaders())
                 .header(HttpHeaders.SET_COOKIE, cookieUtil.clearCookie(
-                        CookieUtil.CHANGE_PASSWORD_TOKEN_COOKIE, "/auth/change-password").toString())
+                        CookieUtil.CHANGE_PASSWORD_TOKEN_COOKIE, "/").toString())
                 .body(new ApiResponse("Password changed successfully."));
     }
 }
