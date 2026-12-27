@@ -68,7 +68,8 @@ export const RegisterPage: React.FC = () => {
     if (requestInFlight.current) return;
     const errors: Record<string, string> = {};
     if (!username.trim()) errors.username = 'Vui lòng nhập tên đăng nhập.';
-    else if (username.length < 3) errors.username = 'Tên đăng nhập phải có ít nhất 3 ký tự.';
+    else if (username.trim().length < 3) errors.username = 'Tên đăng nhập phải có ít nhất 3 ký tự.';
+    else if (!/^[a-zA-Z0-9_]+$/.test(username.trim())) errors.username = 'Tên đăng nhập chỉ gồm chữ cái, số và dấu gạch dưới (_), không chứa dấu gạch nối (-).';
     const emailInput = e.currentTarget.elements.namedItem('email') as HTMLInputElement;
     if (!email.trim()) errors.email = 'Vui lòng nhập địa chỉ email.';
     else if (emailInput.validity.typeMismatch) errors.email = 'Vui lòng nhập địa chỉ email hợp lệ.';
@@ -129,6 +130,7 @@ export const RegisterPage: React.FC = () => {
           }}
           leftIcon={<User className="w-4 h-4" />}
           placeholder="Chọn tên đăng nhập của bạn"
+          helperText="Chỉ gồm chữ cái, số và dấu gạch dưới (_), không dùng dấu gạch nối (-)."
           error={fieldErrors.username}
           required
         />
