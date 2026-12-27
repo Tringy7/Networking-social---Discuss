@@ -8,6 +8,29 @@ import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { getApiFieldErrors } from '../../utils/apiFieldErrors';
 import { AuthError, AuthHeading, AuthSwitch } from '../../components/auth/AuthFormParts';
 
+export interface PasswordStrength {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: string;
+  tone: 'weak' | 'fair' | 'good' | 'strong';
+}
+
+export function getPasswordStrength(password: string): PasswordStrength {
+  if (!password) return { score: 0, label: '', tone: 'weak' };
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+  if (/\d/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password) || password.length >= 12) score += 1;
+  const clamped = Math.max(1, Math.min(4, score)) as 1 | 2 | 3 | 4;
+  const levels: Record<1 | 2 | 3 | 4, { label: string; tone: PasswordStrength['tone'] }> = {
+    1: { label: 'Yếu', tone: 'weak' },
+    2: { label: 'Trung bình', tone: 'fair' },
+    3: { label: 'Khá', tone: 'good' },
+    4: { label: 'Mạnh', tone: 'strong' },
+  };
+  return { score: clamped, ...levels[clamped] };
+}
+
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const {
@@ -29,6 +52,7 @@ export const RegisterPage: React.FC = () => {
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const requestInFlight = useRef(false);
+  const passwordStrength = getPasswordStrength(password);
 
   const clearFieldError = (field: string) => {
     setFieldErrors((current) => {
@@ -147,36 +171,51 @@ export const RegisterPage: React.FC = () => {
           required
         />
 
-        <Input
-          label="Mật khẩu"
-          name="password"
-          autoComplete="new-password"
-          disabled={isLoading}
-          type={showPassword ? 'text' : 'password'}
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            updateRegistrationDraft({ password: e.target.value });
-            setError('');
-            clearFieldError('password');
-          }}
-          leftIcon={<Lock className="w-4 h-4" />}
-          rightIcon={
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              aria-pressed={showPassword}
-              className="auth-password-toggle"
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          }
-          placeholder="Tạo mật khẩu"
-          helperText="Sử dụng ít nhất 8 ký tự cho mật khẩu."
-          error={fieldErrors.password}
-          required
-        />
+        <div>
+          <Input
+            label="Mật khẩu"
+            name="password"
+            autoComplete="new-password"
+            disabled={isLoading}
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              updateRegistrationDraft({ password: e.target.value });
+              setError('');
+              clearFieldError('password');
+            }}
+            leftIcon={<Lock className="w-4 h-4" />}
+            rightIcon={
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-pressed={showPassword}
+                className="auth-password-toggle"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            }
+            placeholder="Tạo mật khẩu"
+            helperText="Sử dụng ít nhất 8 ký tự cho mật khẩu."
+            error={fieldErrors.password}
+            required
+          />
+          {passwordStrength.score > 0 && (
+            <div className={`auth-password-strength auth-password-strength--${passwordStrength.tone}`} role="status" aria-live="polite">
+              <div className="auth-password-strength-bars" aria-hidden="true">
+                {[1, 2, 3, 4].map((level) => (
+                  <span
+                    key={level}
+                    className={`auth-password-strength-bar${level <= passwordStrength.score ? ' is-active' : ''}`}
+                  />
+                ))}
+              </div>
+              <span className="auth-password-strength-label">Độ mạnh mật khẩu: <strong>{passwordStrength.label}</strong></span>
+            </div>
+          )}
+        </div>
 
         <Input
           label="Xác nhận mật khẩu"
